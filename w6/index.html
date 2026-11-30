@@ -33,7 +33,7 @@
 </head>
 <body class="text-slate-800 flex justify-center items-start py-4 px-3 sm:py-8">
 
-  <!-- 主容器 (模擬手機 App 比例) -->
+  <!-- 主容器 -->
   <main class="w-full max-w-md glass-card rounded-3xl shadow-2xl overflow-hidden relative border border-slate-200/80">
     
     <!-- 頂部導覽列 -->
@@ -64,6 +64,16 @@
 
     <!-- ==================== 視圖 1：建立新投票 ==================== -->
     <section id="createView" class="p-5 space-y-4">
+      <!-- 朋友快速輸入代碼進入投票 -->
+      <div class="bg-slate-900/5 border border-slate-200/80 rounded-2xl p-2.5 flex items-center gap-2">
+        <input id="joinCodeInput" type="text" placeholder="收到朋友的投票代碼？貼上 P... 直接投票"
+          class="w-full bg-white px-3 py-2 rounded-xl border border-slate-200 text-xs font-mono font-bold text-slate-700 focus:outline-none focus:border-rose-500" />
+        <button type="button" onclick="joinByCode()"
+          class="shrink-0 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition">
+          進入投票
+        </button>
+      </div>
+
       <!-- 發起人 (Host) & 投票題目 -->
       <div class="grid grid-cols-3 gap-2.5">
         <div class="col-span-1">
@@ -145,34 +155,50 @@
     </section>
 
     <!-- ==================== 視圖 2：建立成功 & 分享面板 ==================== -->
-    <section id="shareView" class="hidden p-6 text-center space-y-5">
-      <div class="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-2xl flex items-center justify-center mx-auto text-3xl shadow-inner">
+    <section id="shareView" class="hidden p-6 text-center space-y-4">
+      <div class="w-14 h-14 bg-emerald-100 text-emerald-600 rounded-2xl flex items-center justify-center mx-auto text-2xl shadow-inner">
         🎉
       </div>
       <div>
         <h2 class="text-xl font-black text-slate-900">投票已建立完成！</h2>
-        <p id="shareHostSubtitle" class="text-xs text-slate-500 mt-1">照片已存入 Google Drive，傳送連結到群組開始投票</p>
+        <p id="shareHostSubtitle" class="text-xs text-slate-500 mt-1">照片已存入 Google Drive，傳送連結或代碼給朋友</p>
       </div>
 
+      <!-- 投票代碼 -->
+      <div class="bg-amber-50 p-3 rounded-2xl border border-amber-200 flex items-center justify-between">
+        <div class="text-left">
+          <span class="text-[10px] font-bold uppercase text-amber-700 block">投票代碼 (可直接貼入首頁進入)</span>
+          <span id="shareCodeText" class="font-mono font-black text-base text-slate-900">P...</span>
+        </div>
+        <button type="button" onclick="copyPollCode()"
+          class="bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition">
+          複製代碼
+        </button>
+      </div>
+
+      <!-- 專屬分享網址 -->
       <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-200 text-left">
-        <span class="text-[10px] font-bold uppercase text-slate-400 block mb-1">專屬分享網址</span>
+        <span class="text-[10px] font-bold uppercase text-slate-400 block mb-1">專屬分享網址 (需部署至 GitHub Pages)</span>
         <div class="flex items-center gap-2">
           <input id="shareUrlInput" type="text" readonly
             class="w-full bg-white px-3 py-2 rounded-xl border border-slate-200 text-xs font-mono text-slate-600 focus:outline-none" />
           <button type="button" onclick="copyShareUrl()"
             class="shrink-0 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition">
-            複製
+            複製網址
           </button>
         </div>
+        <p id="codepenWarning" class="hidden text-[11px] text-rose-600 font-bold mt-2">
+          ⚠️ 偵測到目前在 CodePen 預覽視窗中，請改傳上方「投票代碼」給朋友，或上傳至 GitHub Pages 後再分享網址。
+        </p>
       </div>
 
-      <div class="pt-2 space-y-2.5">
+      <div class="pt-1 space-y-2">
         <button id="enterPollBtn" type="button"
           class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-rose-500 to-amber-500 text-white font-extrabold text-sm shadow-lg shadow-rose-500/20 hover:opacity-95 transition">
           立即進入投票 / 開票畫面 →
         </button>
         <button type="button" onclick="goHome()"
-          class="w-full py-2.5 rounded-xl text-xs font-bold text-slate-400 hover:text-slate-600 transition">
+          class="w-full py-2 rounded-xl text-xs font-bold text-slate-400 hover:text-slate-600 transition">
           + 再建立一個新投票
         </button>
       </div>
@@ -205,7 +231,6 @@
 
       <!-- 雙圖對決區 -->
       <div class="grid grid-cols-2 gap-3.5 relative">
-        <!-- 中央 VS 徽章 -->
         <div class="absolute left-1/2 top-[38%] -translate-x-1/2 -translate-y-1/2 z-10 w-9 h-9 rounded-full bg-slate-900 text-white font-black text-xs flex items-center justify-center border-2 border-white shadow-lg">
           VS
         </div>
@@ -220,7 +245,6 @@
           </div>
           <p id="voteLabelA" class="mt-2.5 text-center font-extrabold text-sm text-slate-800 truncate">選項 A</p>
           
-          <!-- 開票結果長條圖 (開票後顯示) -->
           <div id="resultBoxA" class="hidden mt-2 pt-2 border-t border-slate-100">
             <div class="flex justify-between text-xs font-black mb-1">
               <span id="percentA" class="text-rose-600">0%</span>
@@ -242,7 +266,6 @@
           </div>
           <p id="voteLabelB" class="mt-2.5 text-center font-extrabold text-sm text-slate-800 truncate">選項 B</p>
 
-          <!-- 開票結果長條圖 (開票後顯示) -->
           <div id="resultBoxB" class="hidden mt-2 pt-2 border-t border-slate-100">
             <div class="flex justify-between text-xs font-black mb-1">
               <span id="percentB" class="text-indigo-600">0%</span>
@@ -302,10 +325,7 @@
   </div>
 
   <script>
-    // ==========================================
-    // 1. 核心設定與狀態變數
-    // ==========================================
-    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbyRLaC-I4AYzaTDaY97fB3aVc88NCS5j6MAF8vFBlTqj_Xg2gIbW1SydNmRXlAwsp9tWw/exec";
+    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbwDQNkhkgjNHRk7Ym7YkprKpdk_oF5XmzZjmM9IrBGtcMOIY45cUwAyij8Qp0Rg4mS77w/exec";
 
     let imageBase64A = "";
     let imageBase64B = "";
@@ -315,14 +335,10 @@
     let secretClickCount = 0;
     let secretClickTimer = null;
 
-    // ==========================================
-    // 2. 初始化路由判斷 (?poll=P...)
-    // ==========================================
     window.addEventListener("DOMContentLoaded", () => {
-      setQuickTime(30); // 預設截止時間為 30 分鐘後
+      setQuickTime(30);
       setupSecretAdminTrigger();
 
-      // 帶入上次記憶的發起人暱稱
       const savedHost = localStorage.getItem("snappick_last_host");
       if (savedHost) {
         document.getElementById("hostInput").value = savedHost;
@@ -331,7 +347,7 @@
       const params = new URLSearchParams(window.location.search);
       const pollId = params.get("poll") || params.get("pollId");
       if (pollId) {
-        loadPollView(pollId);
+        loadPollView(pollId.trim());
       } else {
         showSection("createView");
       }
@@ -354,9 +370,22 @@
       showSection("createView");
     }
 
-    // ==========================================
-    // 3. 拍照上傳 + Canvas 1:1 裁切與 800px 壓縮
-    // ==========================================
+    function joinByCode() {
+      let raw = document.getElementById("joinCodeInput").value.trim();
+      if (!raw) {
+        showToast("⚠️ 請輸入投票代碼（例如 P...）");
+        return;
+      }
+      if (raw.includes("poll=")) {
+        const match = raw.match(/[?&]poll=([^&]+)/);
+        if (match) raw = match[1];
+      }
+      try {
+        window.history.pushState({}, "", `?poll=${encodeURIComponent(raw)}`);
+      } catch (e) {}
+      loadPollView(raw);
+    }
+
     function handleImageSelect(event, side) {
       const file = event.target.files[0];
       if (!file) return;
@@ -403,9 +432,6 @@
       document.getElementById("endTimeInput").value = localISOTime;
     }
 
-    // ==========================================
-    // 4. 建立投票並上傳至 GAS (含 host 欄位)
-    // ==========================================
     async function createPoll() {
       const host = document.getElementById("hostInput").value.trim() || "匿名房主";
       const title = document.getElementById("pollTitle").value.trim() || "幫我二選一！選哪一個好？";
@@ -428,9 +454,7 @@
         return;
       }
 
-      // 記住發起人暱稱
       localStorage.setItem("snappick_last_host", host);
-
       const pollId = "P" + Date.now().toString(36).toUpperCase() + Math.random().toString(36).substring(2, 5).toUpperCase();
 
       setLoading(true, "正在上傳照片至 Google Drive 並建立投票...");
@@ -462,13 +486,17 @@
         }
 
         const finalPollId = result.pollId || pollId;
-        // 暫存本機建立的 host 資訊，確保即使舊版 GAS 尚未回傳 host 欄位也能正確顯示
         localStorage.setItem(`host_${finalPollId}`, host);
 
         const shareUrl = `${window.location.origin}${window.location.pathname}?poll=${finalPollId}`;
 
-        document.getElementById("shareHostSubtitle").textContent = `發起人「${host}」的投票已存入雲端，快分享到群組！`;
+        document.getElementById("shareHostSubtitle").textContent = `發起人「${host}」的投票已存入雲端！`;
+        document.getElementById("shareCodeText").textContent = finalPollId;
         document.getElementById("shareUrlInput").value = shareUrl;
+
+        const isCodePen = window.location.hostname.includes("cdpn.io") || window.location.hostname.includes("codepen");
+        document.getElementById("codepenWarning").classList.toggle("hidden", !isCodePen);
+
         document.getElementById("enterPollBtn").onclick = () => {
           try {
             window.history.pushState({}, "", `?poll=${finalPollId}`);
@@ -486,9 +514,6 @@
       }
     }
 
-    // ==========================================
-    // 5. 讀取投票資料與倒數計時開票邏輯
-    // ==========================================
     async function loadPollView(pollId) {
       currentPollId = pollId;
       showSection("voteView");
@@ -638,9 +663,6 @@
       }
     }
 
-    // ==========================================
-    // 6. 執行投票 (POST)
-    // ==========================================
     async function castVote(option) {
       if (!currentPollData) return;
 
@@ -687,9 +709,6 @@
       }
     }
 
-    // ==========================================
-    // 7. 隱藏管理員提前開票彩蛋 (連點右上角 3 下)
-    // ==========================================
     function setupSecretAdminTrigger() {
       const btn = document.getElementById("secretAdminBtn");
       btn.addEventListener("click", () => {
@@ -746,9 +765,13 @@
       }
     }
 
-    // ==========================================
-    // 8. 工具函式 (複製連結、Loading、Toast)
-    // ==========================================
+    function copyPollCode() {
+      const code = document.getElementById("shareCodeText").textContent;
+      navigator.clipboard.writeText(code).then(() => {
+        showToast(`📋 已複製代碼 ${code}！`);
+      });
+    }
+
     function copyShareUrl() {
       const input = document.getElementById("shareUrlInput");
       navigator.clipboard.writeText(input.value).then(() => {
@@ -759,7 +782,7 @@
     function copyCurrentVoteLink() {
       const url = `${window.location.origin}${window.location.pathname}?poll=${currentPollId}`;
       navigator.clipboard.writeText(url).then(() => {
-        showToast("📋 已複製投票連結，快貼到群組吧！");
+        showToast(`📋 已複製連結（代碼：${currentPollId}）`);
       });
     }
 
