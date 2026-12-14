@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>SnapMap — Friends Selfie Footprint Map</title>
+  <title>TripSnap — Collaborative Trip Itinerary & Selfie Map</title>
 
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -19,11 +19,12 @@
     // =========================================================================
     // [0. Backend API URL (Strictly Locked Variable Name)]
     // =========================================================================
-   const GAS_API_URL = "https://script.google.com/macros/s/AKfycbyV1p2EvNQz5zuBrBzrcNu5TOerBgYMtMFXYGkWnun6D7uRb8gO8w9C1MgzxaCs1PFo/exec";
+    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbyV1p2EvNQz5zuBrBzrcNu5TOerBgYMtMFXYGkWnun6D7uRb8gO8w9C1MgzxaCs1PFo/exec";
+
     // =========================================================================
-    // [1. Custom Style & Color Theme (Edit these 3 items to restyle)]
+    // [1. Custom Style & Color Theme]
     // =========================================================================
-    const SITE_TITLE   = "SnapMap Friends Selfie Map";
+    const SITE_TITLE   = "TripSnap — Live Group Trip Planner";
     const VISUAL_STYLE = "Soft Pink Glassmorphism";
     const THEME_COLORS = {
       bg:        "#ffdde1",
@@ -75,7 +76,7 @@
 
     /* Pink Glassmorphism Floating Card */
     .pink-glass {
-      background: rgba(255, 255, 255, 0.90);
+      background: rgba(255, 255, 255, 0.92);
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
       border: 1px solid rgba(255, 224, 230, 0.95);
@@ -148,6 +149,22 @@
       z-index: 10;
     }
 
+    /* Itinerary Numbered Stop Badge on Map */
+    .stop-pin-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 9999px;
+      background: linear-gradient(135deg, #ff6b81 0%, #ff8e53 100%);
+      color: #FFFFFF;
+      font-weight: 900;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 3px solid #FFFFFF;
+      box-shadow: 0 4px 12px rgba(255, 107, 129, 0.45);
+    }
+
     /* Current Position Pulse Dot */
     .current-pos-dot {
       width: 20px;
@@ -201,15 +218,15 @@
     <div class="w-full max-w-sm rounded-3xl p-7 shadow-2xl pink-glass">
       <div class="text-center mb-6">
         <div class="w-14 h-14 mx-auto mb-3 rounded-2xl btn-primary flex items-center justify-center text-2xl shadow-md">
-          📸
+          🗺️
         </div>
         <span id="styleBadge" class="inline-block px-3 py-1 rounded-full text-xs font-extrabold mb-2 bg-[#fff0f3] text-[#ff6b81] border border-[#ffe0e6]">
-          Soft Pink Glassmorphism
+          多人即時行程表 × 足跡地圖
         </span>
         <h1 id="modalSiteTitle" class="text-2xl font-black tracking-tight text-[#2c3e50]">
-          SnapMap Friends Selfie Map
+          TripSnap — Live Group Trip Planner
         </h1>
-        <p class="text-xs mt-1.5 font-medium text-slate-500">Enter your nickname and room code to share live selfie check-ins</p>
+        <p class="text-xs mt-1.5 font-medium text-slate-500">Enter a Room Code to co-edit schedules, vote on stops & share check-ins</p>
       </div>
 
       <form id="loginForm" class="space-y-4">
@@ -226,13 +243,13 @@
         </div>
 
         <div>
-          <label class="block text-xs font-extrabold text-[#ff6b81] uppercase tracking-wider mb-1.5">Room Code</label>
+          <label class="block text-xs font-extrabold text-[#ff6b81] uppercase tracking-wider mb-1.5">Trip Room Code</label>
           <input
             type="text"
             id="roomCodeInput"
             required
             maxlength="24"
-            placeholder="e.g., TRIP2026"
+            placeholder="e.g., TAINAN2026"
             class="w-full px-4 py-3 rounded-2xl bg-[#fff6f8] border border-[#ffe0e6] focus:outline-none focus:ring-2 focus:ring-[#ff6b81] focus:bg-white text-sm font-bold text-[#2c3e50] uppercase transition"
           />
         </div>
@@ -241,7 +258,7 @@
           type="submit"
           class="w-full py-3.5 rounded-2xl font-black text-sm btn-primary mt-2 cursor-pointer tracking-wide"
         >
-          🚀 Enter Footprint Map
+          🚀 Join Group Trip Room
         </button>
       </form>
     </div>
@@ -251,24 +268,36 @@
   <header id="topBar" class="hidden fixed top-4 left-4 right-4 z-30 flex items-center justify-between px-4 py-3 rounded-2xl pink-glass max-w-xl mx-auto">
     <div class="flex items-center gap-2.5 overflow-hidden">
       <div class="w-9 h-9 rounded-xl flex items-center justify-center text-white font-bold text-sm shrink-0 btn-primary">
-        📍
+        🗓️
       </div>
       <div class="truncate">
         <div class="flex items-center gap-1.5">
           <span class="text-xs font-black px-2 py-0.5 rounded-md bg-[#fff0f3] text-[#ff6b81] border border-[#ffe0e6]" id="displayRoom">ROOM</span>
           <span class="text-sm font-black truncate text-[#2c3e50]" id="displayUser">User</span>
         </div>
-        <p class="text-[11px] text-slate-500 font-medium truncate" id="headerSubTitle">Tap anywhere on the map to fine-tune pin location</p>
+        <p class="text-[11px] text-slate-500 font-bold truncate" id="headerSubTitle">
+          Budget: <span id="topBudget" class="text-[#ff6b81]">$0</span> · Done: <span id="topDone" class="text-emerald-600">0/0</span>
+        </p>
       </div>
     </div>
 
-    <button
-      id="copyInviteBtn"
-      type="button"
-      class="shrink-0 px-3.5 py-2 rounded-xl text-xs font-black bg-[#fff0f3] border border-[#ffe0e6] text-[#ff6b81] hover:bg-[#ff6b81] hover:text-white transition cursor-pointer flex items-center gap-1"
-    >
-      <span>🔗 Copy Invite Link</span>
-    </button>
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button
+        id="toggleDrawerBtn"
+        type="button"
+        class="px-3 py-2 rounded-xl text-xs font-black btn-primary cursor-pointer flex items-center gap-1"
+      >
+        <span>📋 Itinerary</span>
+      </button>
+      <button
+        id="copyInviteBtn"
+        type="button"
+        class="px-2.5 py-2 rounded-xl text-xs font-black bg-[#fff0f3] border border-[#ffe0e6] text-[#ff6b81] hover:bg-[#ff6b81] hover:text-white transition cursor-pointer"
+        title="Copy Invite Link"
+      >
+        🔗
+      </button>
+    </div>
   </header>
 
   <!-- Toast Notification -->
@@ -276,22 +305,65 @@
     Notification
   </div>
 
+  <!-- Collaborative Itinerary Slide-Up Drawer (多人即時行程表) -->
+  <section id="itineraryDrawer" class="hidden fixed inset-x-0 bottom-0 z-40 max-w-xl mx-auto rounded-t-3xl pink-glass p-5 max-h-[76vh] flex flex-col shadow-2xl transition-transform">
+    <div class="flex items-center justify-between mb-3">
+      <div>
+        <h2 class="text-base font-black text-[#2c3e50]">🗓️ Shared Trip Itinerary (多人共編行程)</h2>
+        <p class="text-[11px] text-slate-500 font-medium">Tap a stop to locate on map · Vote 👍 on favorites</p>
+      </div>
+      <button id="closeDrawerBtn" type="button" class="w-8 h-8 rounded-full bg-[#fff0f3] text-[#ff6b81] font-black text-sm flex items-center justify-center cursor-pointer">✕</button>
+    </div>
+
+    <!-- Day Selector Tabs -->
+    <div class="flex gap-2 mb-3">
+      <button data-day="1" class="day-tab flex-1 py-2 rounded-xl text-xs font-black btn-primary cursor-pointer">Day 1</button>
+      <button data-day="2" class="day-tab flex-1 py-2 rounded-xl text-xs font-black bg-[#fff0f3] text-[#ff6b81] cursor-pointer">Day 2</button>
+      <button data-day="3" class="day-tab flex-1 py-2 rounded-xl text-xs font-black bg-[#fff0f3] text-[#ff6b81] cursor-pointer">Day 3</button>
+    </div>
+
+    <!-- Itinerary Stops List -->
+    <div id="itineraryList" class="flex-1 overflow-y-auto space-y-2.5 pr-1 mb-3">
+      <div class="text-center py-8 text-xs text-slate-400 font-bold">No stops planned for this day yet!</div>
+    </div>
+
+    <!-- Add New Stop Form (Uses current map pin coordinates) -->
+    <form id="addStopForm" class="pt-3 border-t border-[#ffe0e6] space-y-2">
+      <div class="flex gap-2">
+        <input type="time" id="stopTimeInput" value="10:00" required class="px-2.5 py-2 rounded-xl bg-[#fff6f8] border border-[#ffe0e6] text-xs font-bold text-[#2c3e50]" />
+        <input type="text" id="stopPlaceInput" required placeholder="Add stop at current map pin..." class="flex-1 px-3 py-2 rounded-xl bg-[#fff6f8] border border-[#ffe0e6] text-xs font-bold text-[#2c3e50] focus:outline-none focus:ring-2 focus:ring-[#ff6b81]" />
+        <input type="number" id="stopCostInput" min="0" placeholder="$ Cost" class="w-20 px-2.5 py-2 rounded-xl bg-[#fff6f8] border border-[#ffe0e6] text-xs font-bold text-[#2c3e50]" />
+      </div>
+      <button type="submit" id="addStopSubmitBtn" class="w-full py-2.5 rounded-xl btn-primary font-black text-xs cursor-pointer">
+        ➕ Add Stop at Selected Map Pin (同步給旅伴)
+      </button>
+    </form>
+  </section>
+
   <!-- 3. Bottom Floating Control Bar -->
-  <footer id="bottomBar" class="hidden fixed bottom-6 left-4 right-4 z-30 flex items-center justify-center gap-3">
+  <footer id="bottomBar" class="hidden fixed bottom-6 left-4 right-4 z-30 flex items-center justify-center gap-2.5">
     <button
       id="relocateBtn"
       type="button"
-      class="px-4 py-3.5 rounded-full pink-glass font-black text-sm flex items-center gap-1.5 active:scale-95 hover:border-[#ff6b81] transition cursor-pointer text-[#2c3e50]"
+      class="px-4 py-3.5 rounded-full pink-glass font-black text-xs sm:text-sm flex items-center gap-1.5 active:scale-95 hover:border-[#ff6b81] transition cursor-pointer text-[#2c3e50]"
     >
-      <span>🎯 Relocate</span>
+      <span>🎯 GPS</span>
+    </button>
+
+    <button
+      id="quickAddStopBtn"
+      type="button"
+      class="px-4 py-3.5 rounded-full pink-glass font-black text-xs sm:text-sm flex items-center gap-1.5 active:scale-95 border-[#ff6b81] text-[#ff6b81] transition cursor-pointer"
+    >
+      <span>➕ Plan Stop</span>
     </button>
 
     <button
       id="openCameraBtn"
       type="button"
-      class="px-6 py-3.5 rounded-full btn-primary font-black text-sm flex items-center gap-2 cursor-pointer"
+      class="px-5 py-3.5 rounded-full btn-primary font-black text-xs sm:text-sm flex items-center gap-1.5 cursor-pointer"
     >
-      <span>📸 Selfie Check-In Here</span>
+      <span>📸 Selfie Check-In</span>
     </button>
 
     <!-- Hidden Front-Camera File Input -->
@@ -379,6 +451,14 @@
     let activePopupInterval = null;
     let activeClusterKey = null;
     let pinLayerGroup = null;
+    let stopLayerGroup = null;
+
+    // Collaborative Itinerary State
+    let selectedDay = 1;
+    let tripStops = []; // Stored & synced via GAS using tagged captions [PLAN|...] + local instant merge
+
+    // Transparent 1x1 pixel image used when syncing text-only itinerary stops to existing GAS backend
+    const DUMMY_PLAN_PIXEL = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=";
 
     // =========================================================================
     // Helper: Show Toast Notification
@@ -412,7 +492,7 @@
     }
 
     // =========================================================================
-    // 1. Check URL Parameters on Load (?room=xxx or #room=xxx)
+    // 1. Check URL Parameters on Load
     // =========================================================================
     window.addEventListener("DOMContentLoaded", () => {
       const params = new URLSearchParams(window.location.search);
@@ -437,12 +517,12 @@
         attributionControl: true
       }).setView([currentLat, currentLng], 16);
 
-      // Official OpenStreetMap Tile Layer
       L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
         maxZoom: 19,
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
       }).addTo(map);
 
+      stopLayerGroup = L.layerGroup().addTo(map);
       pinLayerGroup = L.layerGroup().addTo(map);
 
       const posIcon = L.divIcon({
@@ -457,13 +537,11 @@
         zIndexOffset: 1000
       }).addTo(map);
 
-      // Allow tapping anywhere on the map to adjust check-in coordinates
       map.on("click", (e) => {
         updateCurrentPosition(e.latlng.lat, e.latlng.lng, false);
-        showToast("📍 Pin location fine-tuned");
+        showToast("📍 Pin location updated — ready to add stop or check in!");
       });
 
-      // Clear slideshow interval when popup closes
       map.on("popupclose", () => {
         if (activePopupInterval) {
           clearInterval(activePopupInterval);
@@ -486,7 +564,7 @@
 
     function locateUserGPS() {
       if (!navigator.geolocation) {
-        showToast("⚠️ GPS is not supported by your browser. Tap the map to pick a spot.");
+        showToast("⚠️ GPS not supported. Tap the map to pick a spot.");
         return;
       }
       showToast("📡 Fetching your current location...");
@@ -495,8 +573,7 @@
           updateCurrentPosition(pos.coords.latitude, pos.coords.longitude, true);
           showToast("✅ Centered on your current location");
         },
-        (err) => {
-          console.warn("GPS error:", err);
+        () => {
           showToast("⚠️ Unable to get GPS. Tap anywhere on the map to set your spot.");
         },
         { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
@@ -504,7 +581,7 @@
     }
 
     // =========================================================================
-    // Login Form Submission & URL Parameter Update Without Reload
+    // Login Form Submission
     // =========================================================================
     document.getElementById("loginForm").addEventListener("submit", (e) => {
       e.preventDefault();
@@ -541,6 +618,157 @@
       if (syncTimer) clearInterval(syncTimer);
       syncTimer = setInterval(fetchRoomPins, 5000);
     });
+
+    // =========================================================================
+    // Itinerary Drawer Controls & Multi-User Actions
+    // =========================================================================
+    const drawerEl = document.getElementById("itineraryDrawer");
+    document.getElementById("toggleDrawerBtn").addEventListener("click", () => {
+      drawerEl.classList.toggle("hidden");
+    });
+    document.getElementById("quickAddStopBtn").addEventListener("click", () => {
+      drawerEl.classList.remove("hidden");
+      document.getElementById("stopPlaceInput").focus();
+    });
+    document.getElementById("closeDrawerBtn").addEventListener("click", () => {
+      drawerEl.classList.add("hidden");
+    });
+
+    document.querySelectorAll(".day-tab").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        selectedDay = Number(btn.dataset.day);
+        document.querySelectorAll(".day-tab").forEach((b) => {
+          b.className = "day-tab flex-1 py-2 rounded-xl text-xs font-black bg-[#fff0f3] text-[#ff6b81] cursor-pointer";
+        });
+        btn.className = "day-tab flex-1 py-2 rounded-xl text-xs font-black btn-primary cursor-pointer";
+        renderItinerary();
+      });
+    });
+
+    // Add a new itinerary stop synced to the room via GAS_API_URL
+    document.getElementById("addStopForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const place = document.getElementById("stopPlaceInput").value.trim();
+      const time = document.getElementById("stopTimeInput").value || "10:00";
+      const cost = Number(document.getElementById("stopCostInput").value) || 0;
+      if (!place) return;
+
+      const submitBtn = document.getElementById("addStopSubmitBtn");
+      submitBtn.disabled = true;
+      submitBtn.textContent = "⏳ Syncing stop to group...";
+
+      const stopId = "STOP_" + Date.now();
+      // Encode itinerary metadata into caption so your existing GAS backend stores & shares it automatically!
+      const encodedCaption = `[PLAN]|${stopId}|${selectedDay}|${time}|${cost}|${place}`;
+
+      try {
+        await fetch(GAS_API_URL, {
+          method: "POST",
+          body: JSON.stringify({
+            action: "checkin",
+            room: roomCode,
+            userName: userName,
+            lat: currentLat,
+            lng: currentLng,
+            caption: encodedCaption,
+            photoBase64: DUMMY_PLAN_PIXEL
+          })
+        });
+        document.getElementById("stopPlaceInput").value = "";
+        document.getElementById("stopCostInput").value = "";
+        showToast(`✅ Added "${place}" to Day ${selectedDay}!`);
+        await fetchRoomPins();
+      } catch (err) {
+        showToast("❌ Failed to sync stop");
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "➕ Add Stop at Selected Map Pin (同步給旅伴)";
+      }
+    });
+
+    // Vote or toggle completion status for a stop (broadcasted to room)
+    window.sendPlanEvent = async function (eventType, stopId, lat, lng) {
+      showToast(eventType === "VOTE" ? "👍 Voted!" : "✅ Status updated!");
+      const encodedCaption = `[${eventType}]|${stopId}`;
+      try {
+        await fetch(GAS_API_URL, {
+          method: "POST",
+          body: JSON.stringify({
+            action: "checkin",
+            room: roomCode,
+            userName: userName,
+            lat: lat,
+            lng: lng,
+            caption: encodedCaption,
+            photoBase64: DUMMY_PLAN_PIXEL
+          })
+        });
+        await fetchRoomPins();
+      } catch (err) {
+        console.error(err);
+      }
+    };
+
+    window.flyToStop = function (lat, lng) {
+      updateCurrentPosition(lat, lng, true);
+      drawerEl.classList.add("hidden");
+      showToast("📍 Centered on itinerary stop");
+    };
+
+    function renderItinerary() {
+      const listEl = document.getElementById("itineraryList");
+      const totalCost = tripStops.reduce((sum, s) => sum + s.cost, 0);
+      const doneCount = tripStops.filter((s) => s.done).length;
+
+      document.getElementById("topBudget").textContent = `$${totalCost.toLocaleString()}`;
+      document.getElementById("topDone").textContent = `${doneCount}/${tripStops.length}`;
+
+      // Render numbered stop markers on map
+      if (stopLayerGroup) {
+        stopLayerGroup.clearLayers();
+        tripStops.forEach((stop) => {
+          const stopIcon = L.divIcon({
+            className: "",
+            html: `<div class="stop-pin-badge">D${stop.day}</div>`,
+            iconSize: [38, 38],
+            iconAnchor: [19, 19]
+          });
+          L.marker([stop.lat, stop.lng], { icon: stopIcon })
+            .bindPopup(`<div class="p-3 text-xs font-bold"><span class="text-[#ff6b81]">Day ${stop.day} · ${stop.time}</span><br/>${stop.place} ($${stop.cost})</div>`)
+            .addTo(stopLayerGroup);
+        });
+      }
+
+      const dayStops = tripStops
+        .filter((s) => s.day === selectedDay)
+        .sort((a, b) => a.time.localeCompare(b.time));
+
+      if (dayStops.length === 0) {
+        listEl.innerHTML = `<div class="text-center py-8 text-xs text-slate-400 font-bold">No stops planned for Day ${selectedDay} yet. Tap the map & add one below!</div>`;
+        return;
+      }
+
+      listEl.innerHTML = dayStops.map((stop) => `
+        <div class="p-3 rounded-2xl bg-white border ${stop.done ? 'border-emerald-200 opacity-70' : 'border-[#ffe0e6]'} flex items-center justify-between gap-2 shadow-sm">
+          <div class="flex items-start gap-2.5 overflow-hidden">
+            <button onclick="sendPlanEvent('DONE', '${stop.id}', ${stop.lat}, ${stop.lng})" class="mt-0.5 w-6 h-6 rounded-full border-2 flex items-center justify-center text-xs font-black shrink-0 cursor-pointer ${stop.done ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-[#ff6b81] text-transparent'}">
+              ✓
+            </button>
+            <div onclick="flyToStop(${stop.lat}, ${stop.lng})" class="cursor-pointer truncate">
+              <div class="flex items-center gap-1.5">
+                <span class="px-1.5 py-0.5 rounded bg-[#fff0f3] text-[#ff6b81] text-[11px] font-black">${stop.time}</span>
+                <span class="font-black text-xs text-[#2c3e50] truncate ${stop.done ? 'line-through' : ''}">${stop.place}</span>
+              </div>
+              <p class="text-[11px] text-slate-400 font-medium mt-0.5">By ${stop.author} · Est. $${stop.cost.toLocaleString()}</p>
+            </div>
+          </div>
+
+          <button onclick="sendPlanEvent('VOTE', '${stop.id}', ${stop.lat}, ${stop.lng})" class="shrink-0 px-2.5 py-1.5 rounded-full bg-[#fff0f3] hover:bg-[#ff6b81] text-[#ff6b81] hover:text-white text-xs font-black transition cursor-pointer">
+            👍 ${stop.votes}
+          </button>
+        </div>
+      `).join("");
+    }
 
     // =========================================================================
     // 3. Top & Bottom Control Bar Events
@@ -623,7 +851,6 @@
       document.getElementById("cameraInput").click();
     });
 
-    // Submit Check-In (POST to GAS_API_URL — Locked API Payload Keys)
     document.getElementById("publishBtn").addEventListener("click", async () => {
       if (!selfieBase64) return;
 
@@ -665,7 +892,7 @@
     });
 
     // =========================================================================
-    // 5. Fetch Room Pins (GET) & 50m Clustering with Slideshow Popup
+    // 5. Fetch Room Pins (GET) — Separates Selfie Pins & Collaborative Itinerary
     // =========================================================================
     async function fetchRoomPins() {
       if (!roomCode || !GAS_API_URL) return;
@@ -674,7 +901,47 @@
         const res = await fetch(`${GAS_API_URL}?room=${encodeURIComponent(roomCode)}`);
         const data = await res.json();
         if (data && data.success && Array.isArray(data.pins)) {
-          renderClusteredPins(data.pins);
+          const selfiePins = [];
+          const stopsMap = new Map();
+          const voteCounts = {};
+          const doneToggles = {};
+
+          data.pins.forEach((pin) => {
+            const cap = String(pin.caption || "");
+            if (cap.startsWith("[PLAN]|")) {
+              const parts = cap.split("|");
+              const id = parts[1];
+              stopsMap.set(id, {
+                id,
+                day: Number(parts[2]) || 1,
+                time: parts[3] || "10:00",
+                cost: Number(parts[4]) || 0,
+                place: parts.slice(5).join("|") || "Trip Stop",
+                author: pin.userName || "Friend",
+                lat: parseFloat(pin.lat),
+                lng: parseFloat(pin.lng),
+                votes: 1,
+                done: false
+              });
+            } else if (cap.startsWith("[VOTE]|")) {
+              const id = cap.split("|")[1];
+              voteCounts[id] = (voteCounts[id] || 0) + 1;
+            } else if (cap.startsWith("[DONE]|")) {
+              const id = cap.split("|")[1];
+              doneToggles[id] = (doneToggles[id] || 0) + 1;
+            } else {
+              selfiePins.push(pin);
+            }
+          });
+
+          tripStops = Array.from(stopsMap.values()).map((stop) => ({
+            ...stop,
+            votes: stop.votes + (voteCounts[stop.id] || 0),
+            done: Boolean((doneToggles[stop.id] || 0) % 2 === 1)
+          }));
+
+          renderItinerary();
+          renderClusteredPins(selfiePins);
         }
       } catch (err) {
         console.error("Failed to sync pins:", err);
@@ -773,7 +1040,6 @@
       container.className = "flex flex-col select-none";
       L.DomEvent.disableClickPropagation(container);
 
-      // Photo Section
       const imgWrap = document.createElement("div");
       imgWrap.className = "relative w-full h-56 bg-[#fff6f8] overflow-hidden";
 
@@ -783,7 +1049,6 @@
       img.className = "w-full h-full object-cover";
       imgWrap.appendChild(img);
 
-      // Slideshow Controls & Counter Badge
       if (total > 1) {
         const counterBadge = document.createElement("div");
         counterBadge.className = "absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold text-white bg-[#2c3e50]/75 backdrop-blur";
@@ -820,7 +1085,6 @@
 
       container.appendChild(imgWrap);
 
-      // Info Section (Nickname, Timestamp, Caption)
       const infoBox = document.createElement("div");
       infoBox.className = "p-3.5";
 
