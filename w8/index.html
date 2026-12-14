@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>SpotGuess — Travel Spot Mystery Map</title>
+  <title>SpotGuess — Interactive Travel Spot Mystery Map</title>
 
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -24,7 +24,7 @@
     // =========================================================================
     // [1. Custom Style & Color Theme]
     // =========================================================================
-    const SITE_TITLE   = "SpotGuess — Guess the Travel Spot";
+    const SITE_TITLE   = "SpotGuess — Interactive Travel Mystery";
     const VISUAL_STYLE = "Soft Pink Glassmorphism";
     const THEME_COLORS = {
       bg:        "#ffdde1",
@@ -130,14 +130,42 @@
       border-top: 8px solid #FFFFFF;
     }
 
-    /* Current Position Pulse Dot */
+    /* Player Guess Pin on Map */
+    .guess-pin-badge {
+      padding: 4px 9px;
+      border-radius: 9999px;
+      background: #2c3e50;
+      color: #FFFFFF;
+      font-size: 11px;
+      font-weight: 800;
+      white-space: nowrap;
+      border: 2px solid #FFFFFF;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+      transform: translate(-50%, -100%);
+    }
+
+    /* Current Selector Pulse Dot */
     .current-pos-dot {
-      width: 20px;
-      height: 20px;
+      width: 22px;
+      height: 22px;
       background-color: var(--primary-color);
       border: 3px solid #FFFFFF;
       border-radius: 50%;
-      box-shadow: 0 0 0 6px rgba(255, 107, 129, 0.32), 0 3px 8px rgba(0, 0, 0, 0.25);
+      box-shadow: 0 0 0 7px rgba(255, 107, 129, 0.35), 0 3px 8px rgba(0, 0, 0, 0.28);
+    }
+
+    /* Floating Emoji Animation */
+    @keyframes floatUpEmoji {
+      0% { transform: translateY(0) scale(0.8); opacity: 1; }
+      100% { transform: translateY(-90px) scale(1.4); opacity: 0; }
+    }
+    .floating-emoji {
+      position: absolute;
+      bottom: 12px;
+      font-size: 24px;
+      pointer-events: none;
+      animation: floatUpEmoji 1.6s ease-out forwards;
+      z-index: 30;
     }
 
     /* Custom Scrollbar */
@@ -160,16 +188,16 @@
     <div class="w-full max-w-sm rounded-3xl p-7 shadow-2xl pink-glass">
       <div class="text-center mb-6">
         <div class="w-16 h-16 mx-auto mb-3 rounded-2xl btn-primary flex items-center justify-center text-3xl shadow-md">
-          ✈️
+          🧭
         </div>
         <span id="styleBadge" class="inline-block px-3 py-1 rounded-full text-xs font-extrabold mb-2 bg-[#fff0f3] text-[#ff6b81] border border-[#ffe0e6]">
-          Travel Spot Guessing Game
+          Interactive Travel Spot Mystery
         </span>
         <h1 id="modalSiteTitle" class="text-2xl font-black tracking-tight text-[#2c3e50]">
-          SpotGuess — Guess the Travel Spot
+          SpotGuess — Interactive Travel Mystery
         </h1>
         <p class="text-xs mt-1.5 font-medium text-slate-500">
-          Host snaps a photo at a travel spot — friends guess which destination or landmark it is!
+          Guess the spot by name OR drop a pin on the map using the Hot/Cold radar!
         </p>
       </div>
 
@@ -202,7 +230,7 @@
           type="submit"
           class="w-full py-3.5 rounded-2xl font-black text-sm btn-primary mt-2 cursor-pointer tracking-wide"
         >
-          🧭 Join Travel Room
+          🎮 Enter Interactive Room
         </button>
       </form>
     </div>
@@ -224,18 +252,18 @@
           <span class="text-xs font-black px-2 py-0.5 rounded-md bg-[#fff0f3] text-[#ff6b81] border border-[#ffe0e6]" id="displayRoom">ROOM</span>
           <span class="text-sm font-black truncate text-[#2c3e50]" id="displayUser">Traveler</span>
         </div>
-        <p class="text-[11px] text-slate-500 font-bold truncate" id="roundStatusSub">Waiting for a travel spot photo...</p>
+        <p class="text-[11px] text-slate-500 font-bold truncate" id="roundStatusSub">Tap map or post a travel spot!</p>
       </div>
     </div>
 
     <div class="flex items-center gap-1.5 shrink-0">
       <button
-        id="relocateBtn"
+        id="openLeaderboardBtn"
         type="button"
         class="px-2.5 py-2 rounded-xl text-xs font-black bg-[#fff0f3] border border-[#ffe0e6] text-[#ff6b81] hover:bg-[#ff6b81] hover:text-white transition cursor-pointer"
-        title="Center GPS"
+        title="Scores"
       >
-        🎯
+        🏆
       </button>
       <button
         id="openHostModalBtn"
@@ -255,23 +283,31 @@
     </div>
   </header>
 
-  <!-- 3. Floating Travel Spot Guessing Panel -->
+  <!-- Floating Map Action Pill (Appears when inspecting map to lock a pin guess!) -->
+  <div id="mapPinActionBar" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 px-3 py-1.5 rounded-full pink-glass shadow-lg">
+    <button id="relocateBtn" type="button" class="text-xs font-black text-[#2c3e50] hover:text-[#ff6b81] px-2 py-1 cursor-pointer">
+      🎯 My GPS
+    </button>
+    <span class="text-slate-300">|</span>
+    <button id="lockMapGuessBtn" type="button" class="px-3 py-1 rounded-full btn-primary text-xs font-black cursor-pointer">
+      📍 Guess This Map Spot
+    </button>
+  </div>
+
+  <!-- 3. Floating Interactive Game Panel -->
   <section id="gamePanel" class="hidden fixed inset-x-3 bottom-3 z-30 max-w-lg mx-auto rounded-3xl p-4 pink-glass flex flex-col gap-2.5 transition-all duration-300">
-    <!-- Panel Header & Map Collapse Toggle -->
-    <div class="flex items-center justify-between">
+    <!-- Panel Header & Hot/Cold Radar + Map Collapse Toggle -->
+    <div class="flex items-center justify-between gap-1">
       <div class="flex items-center gap-1.5 flex-wrap">
         <span id="hostBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-[#fff0f3] text-[#ff6b81] border border-[#ffe0e6]">
           👑 Host: —
         </span>
-        <span id="roundNumberBadge" class="text-[11px] font-bold text-slate-400">
-          Spot #0
-        </span>
-        <span id="distanceBadge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-50 text-amber-600 border border-amber-200">
-          📏 — away
+        <span id="radarBadge" class="hidden px-2.5 py-0.5 rounded-full text-[10px] font-black bg-amber-50 text-amber-600 border border-amber-200">
+          🧭 Tap map for radar
         </span>
       </div>
 
-      <div class="flex items-center gap-1.5">
+      <div class="flex items-center gap-1.5 shrink-0">
         <button
           id="toggleBlurBtn"
           type="button"
@@ -291,10 +327,10 @@
 
     <!-- Collapsible Game Content -->
     <div id="gamePanelBody" class="flex flex-col gap-2.5">
-      <!-- Travel Spot Photo + Hint Split Row -->
+      <!-- Travel Spot Photo + Hint + Reaction Bar -->
       <div class="flex gap-3 items-stretch">
-        <!-- Square Mystery Travel Spot Photo -->
-        <div class="relative w-32 h-32 sm:w-36 sm:h-36 shrink-0 rounded-2xl overflow-hidden bg-[#fff6f8] border-2 border-[#ffe0e6] flex items-center justify-center">
+        <!-- Square Mystery Travel Spot Photo with Floating Emoji Layer -->
+        <div id="photoContainer" class="relative w-32 h-32 sm:w-36 sm:h-36 shrink-0 rounded-2xl overflow-hidden bg-[#fff6f8] border-2 border-[#ffe0e6] flex items-center justify-center">
           <div id="emptyStageState" class="text-center p-2">
             <div class="text-2xl mb-1">🏞️</div>
             <p class="text-[10px] font-black text-[#2c3e50]">No Spot Yet</p>
@@ -304,39 +340,51 @@
             src=""
             alt="Mystery Travel Spot"
             class="hidden w-full h-full object-cover transition-all duration-700 cursor-pointer"
-            title="Tap to zoom travel spot photo"
+            title="Tap to zoom photo"
           />
         </div>
 
-        <!-- Right Side: Travel Clue & Winner Box -->
+        <!-- Right Side: Travel Clue, Quick Reactions & Winner Box -->
         <div class="flex-1 flex flex-col justify-between overflow-hidden">
           <div id="hintBox" class="p-2.5 rounded-2xl bg-[#fff6f8] border border-[#ffe0e6]">
-            <p class="text-[10px] font-black uppercase text-[#ff6b81]">🧭 Travel Clue</p>
+            <div class="flex items-center justify-between">
+              <p class="text-[10px] font-black uppercase text-[#ff6b81]">🧭 Travel Clue</p>
+              <span id="roundNumberBadge" class="text-[10px] font-bold text-slate-400">Spot #0</span>
+            </div>
             <p id="hintText" class="text-xs font-bold text-[#2c3e50] mt-0.5 break-words">
               Tap "📸 Post Spot" to snap a travel spot and challenge friends!
             </p>
-            <p id="hostAnswerPeek" class="hidden mt-1.5 inline-block text-[10px] font-black px-2 py-0.5 rounded bg-emerald-100 text-emerald-700">
+            <p id="hostAnswerPeek" class="hidden mt-1 inline-block text-[10px] font-black px-2 py-0.5 rounded bg-emerald-100 text-emerald-700">
               Spot: —
             </p>
           </div>
 
-          <div id="winnerBanner" class="hidden mt-1.5 p-2.5 rounded-2xl bg-[#2c3e50] text-white shadow-md">
-            <p class="text-[10px] font-extrabold uppercase text-[#ff8e53]">🎉 Destination Guessed!</p>
+          <!-- Live Interactive Reaction Buttons -->
+          <div id="reactionBar" class="hidden flex items-center justify-between gap-1 mt-1.5">
+            <button type="button" onclick="sendReaction('🔥')" class="flex-1 py-1 rounded-xl bg-white hover:bg-[#fff0f3] border border-[#ffe0e6] text-xs cursor-pointer active:scale-90 transition">🔥</button>
+            <button type="button" onclick="sendReaction('😱')" class="flex-1 py-1 rounded-xl bg-white hover:bg-[#fff0f3] border border-[#ffe0e6] text-xs cursor-pointer active:scale-90 transition">😱</button>
+            <button type="button" onclick="sendReaction('🤔')" class="flex-1 py-1 rounded-xl bg-white hover:bg-[#fff0f3] border border-[#ffe0e6] text-xs cursor-pointer active:scale-90 transition">🤔</button>
+            <button type="button" onclick="sendReaction('😂')" class="flex-1 py-1 rounded-xl bg-white hover:bg-[#fff0f3] border border-[#ffe0e6] text-xs cursor-pointer active:scale-90 transition">😂</button>
+          </div>
+
+          <!-- Winner Banner -->
+          <div id="winnerBanner" class="hidden mt-1.5 p-2 rounded-2xl bg-[#2c3e50] text-white shadow-md">
+            <p class="text-[10px] font-extrabold uppercase text-[#ff8e53]">🎉 Destination Solved!</p>
             <p id="winnerText" class="text-xs font-black truncate">Winner!</p>
             <p id="answerRevealText" class="text-[11px] font-bold text-[#ffdde1] truncate">Spot: —</p>
           </div>
         </div>
       </div>
 
-      <!-- Live Guesses Feed -->
+      <!-- Live Guesses & Map Pin Feed -->
       <div class="rounded-2xl bg-white/75 border border-[#ffe0e6] p-2.5">
-        <div class="flex items-center justify-between mb-1.5">
-          <span class="text-[10px] font-black uppercase tracking-wider text-[#ff6b81]">💬 Live Spot Guesses</span>
+        <div class="flex items-center justify-between mb-1">
+          <span class="text-[10px] font-black uppercase tracking-wider text-[#ff6b81]">💬 Live Guesses & Map Pins</span>
           <span id="guessCountBadge" class="text-[10px] font-bold text-slate-400">0 guesses</span>
         </div>
-        <div id="guessFeed" class="h-28 overflow-y-auto guess-scroll space-y-1.5 pr-1">
-          <div class="text-center py-6 text-[11px] text-slate-400 font-bold">
-            Everyone's travel spot guesses will appear here live!
+        <div id="guessFeed" class="h-24 overflow-y-auto guess-scroll space-y-1.5 pr-1">
+          <div class="text-center py-5 text-[11px] text-slate-400 font-bold">
+            Type a spot name below OR tap the map to drop a pin guess!
           </div>
         </div>
       </div>
@@ -349,7 +397,7 @@
         id="guessInput"
         maxlength="40"
         autocomplete="off"
-        placeholder="Guess which travel spot this is..."
+        placeholder="Type travel spot name..."
         class="flex-1 px-4 py-2.5 rounded-full bg-[#fff6f8] border border-[#ffe0e6] focus:outline-none focus:ring-2 focus:ring-[#ff6b81] focus:bg-white text-xs sm:text-sm font-bold text-[#2c3e50] transition"
       />
       <button
@@ -361,6 +409,19 @@
       </button>
     </form>
   </section>
+
+  <!-- Live Leaderboard Modal -->
+  <div id="leaderboardModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-5 bg-[#2c3e50]/60 backdrop-blur-md">
+    <div class="w-full max-w-sm rounded-3xl p-6 shadow-2xl pink-glass">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-lg font-black text-[#2c3e50]">🏆 Room Leaderboard</h2>
+        <button id="closeLeaderboardBtn" type="button" class="text-slate-400 hover:text-[#ff6b81] text-lg font-bold px-2 cursor-pointer">✕</button>
+      </div>
+      <div id="leaderboardList" class="space-y-2 max-h-64 overflow-y-auto">
+        <p class="text-xs text-slate-400 text-center py-6 font-bold">No points scored yet — be the first to solve a spot!</p>
+      </div>
+    </div>
+  </div>
 
   <!-- Fullscreen Photo Zoom Lightbox -->
   <div id="zoomModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-5 bg-[#2c3e50]/80 backdrop-blur-md">
@@ -394,7 +455,7 @@
         <div id="hostPhotoPlaceholder" class="text-center p-4">
           <div class="text-3xl mb-1">🏞️</div>
           <p class="text-xs font-black text-[#ff6b81]">Tap to Snap or Upload Travel Photo</p>
-          <p class="text-[11px] text-slate-400 mt-0.5">Tap map first to set the spot's pin!</p>
+          <p class="text-[11px] text-slate-400 mt-0.5">Secretly pinned at your current map spot!</p>
         </div>
       </div>
 
@@ -417,7 +478,7 @@
             type="text"
             id="hintInput"
             maxlength="50"
-            placeholder="e.g., Famous night market in Kaohsiung"
+            placeholder="e.g., Famous harbor art park in Kaohsiung"
             class="w-full px-3.5 py-2.5 rounded-xl bg-[#fff6f8] border border-[#ffe0e6] focus:outline-none focus:ring-2 focus:ring-[#ff6b81] focus:bg-white text-sm font-bold text-[#2c3e50]"
           />
         </div>
@@ -483,6 +544,8 @@
     let currentRoundState = null;
     let manualClearBlur = false;
     let isPanelMinimized = false;
+    let seenReactionIds = new Set();
+    let playerScores = {};
 
     const DUMMY_GUESS_PIXEL = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=";
 
@@ -538,6 +601,17 @@
       return div.innerHTML;
     }
 
+    function spawnFloatingEmoji(emoji) {
+      const container = document.getElementById("photoContainer");
+      if (!container) return;
+      const el = document.createElement("span");
+      el.className = "floating-emoji";
+      el.textContent = emoji;
+      el.style.left = `${15 + Math.random() * 65}%`;
+      container.appendChild(el);
+      setTimeout(() => el.remove(), 1650);
+    }
+
     // =========================================================================
     // 1. Check URL Parameters on Load
     // =========================================================================
@@ -574,8 +648,8 @@
       const posIcon = L.divIcon({
         className: "",
         html: '<div class="current-pos-dot"></div>',
-        iconSize: [20, 20],
-        iconAnchor: [10, 10]
+        iconSize: [22, 22],
+        iconAnchor: [11, 11]
       });
 
       userPosMarker = L.marker([currentLat, currentLng], {
@@ -583,9 +657,10 @@
         zIndexOffset: 1000
       }).addTo(map);
 
+      // Tapping map moves your selector pin and updates the Hot/Cold proximity radar!
       map.on("click", (e) => {
         updateCurrentPosition(e.latlng.lat, e.latlng.lng, false);
-        showToast("📍 Travel spot pin updated on map");
+        updateProximityRadar();
       });
     }
 
@@ -600,19 +675,43 @@
       }
     }
 
+    function updateProximityRadar() {
+      const radarEl = document.getElementById("radarBadge");
+      if (!currentRoundState || isNaN(currentRoundState.lat) || (currentRoundState.lat === 0 && currentRoundState.lng === 0)) {
+        radarEl.classList.add("hidden");
+        return;
+      }
+
+      const meters = Math.round(getDistanceMeters(currentLat, currentLng, currentRoundState.lat, currentRoundState.lng));
+      radarEl.classList.remove("hidden");
+
+      if (meters <= 150) {
+        radarEl.textContent = `🔥 Burning Hot! (${meters}m)`;
+        radarEl.className = "px-2.5 py-0.5 rounded-full text-[10px] font-black bg-rose-100 text-rose-600 border border-rose-300";
+      } else if (meters <= 600) {
+        radarEl.textContent = `🌡️ Getting Warm (${meters}m)`;
+        radarEl.className = "px-2.5 py-0.5 rounded-full text-[10px] font-black bg-amber-100 text-amber-700 border border-amber-300";
+      } else {
+        const distLabel = meters < 1000 ? `${meters}m` : `${(meters / 1000).toFixed(1)}km`;
+        radarEl.textContent = `❄️ Cold (${distLabel} away)`;
+        radarEl.className = "px-2.5 py-0.5 rounded-full text-[10px] font-black bg-sky-50 text-sky-600 border border-sky-200";
+      }
+    }
+
     function locateUserGPS() {
       if (!navigator.geolocation) {
-        showToast("⚠️ GPS not supported. Tap the map to pick a travel spot.");
+        showToast("⚠️ GPS not supported. Tap the map to pick a spot.");
         return;
       }
       showToast("📡 Fetching your GPS location...");
       navigator.geolocation.getCurrentPosition(
         (pos) => {
           updateCurrentPosition(pos.coords.latitude, pos.coords.longitude, true);
+          updateProximityRadar();
           showToast("✅ Centered on your GPS location");
         },
         () => {
-          showToast("⚠️ Unable to get GPS. Tap anywhere on the map to pick a spot.");
+          showToast("⚠️ Unable to get GPS. Tap anywhere on the map.");
         },
         { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
       );
@@ -641,6 +740,7 @@
 
       document.getElementById("loginModal").classList.add("hidden");
       document.getElementById("topBar").classList.remove("hidden");
+      document.getElementById("mapPinActionBar").classList.remove("hidden");
       document.getElementById("gamePanel").classList.remove("hidden");
       document.getElementById("displayRoom").textContent = roomCode;
       document.getElementById("displayUser").textContent = userName;
@@ -675,7 +775,104 @@
       }
     });
 
-    // Collapse / Expand Game Panel so players can inspect the map freely
+    // Lock in a Map Pin Guess (interactive map challenge!)
+    document.getElementById("lockMapGuessBtn").addEventListener("click", async () => {
+      if (!currentRoundState) {
+        showToast("⚠️ Wait for a host to post a travel spot first!");
+        return;
+      }
+      if (currentRoundState.hostName === userName) {
+        showToast("👑 You are the host for this spot!");
+        return;
+      }
+
+      const meters = Math.round(getDistanceMeters(currentLat, currentLng, currentRoundState.lat, currentRoundState.lng));
+      const distText = meters < 1000 ? `${meters}m` : `${(meters / 1000).toFixed(1)}km`;
+      const isCloseHit = meters <= 200;
+
+      const btn = document.getElementById("lockMapGuessBtn");
+      btn.disabled = true;
+      showToast(isCloseHit ? `🎯 Bullseye! Only ${distText} away!` : `📍 Pin dropped (${distText} from spot)`);
+
+      const payloadCaption = `[MAPPIN]|${currentRoundState.roundId}|${meters}`;
+
+      try {
+        await fetch(GAS_API_URL, {
+          method: "POST",
+          body: JSON.stringify({
+            action: "checkin",
+            room: roomCode,
+            userName: userName,
+            lat: currentLat,
+            lng: currentLng,
+            caption: payloadCaption,
+            photoBase64: DUMMY_GUESS_PIXEL
+          })
+        });
+        await syncGameState();
+      } catch (err) {
+        console.error(err);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    // Send Live Reaction Emoji
+    window.sendReaction = async function (emoji) {
+      if (!currentRoundState) return;
+      spawnFloatingEmoji(emoji);
+      const reactId = "E" + Date.now();
+      seenReactionIds.add(reactId);
+      const payloadCaption = `[REACT]|${currentRoundState.roundId}|${reactId}|${emoji}`;
+      try {
+        await fetch(GAS_API_URL, {
+          method: "POST",
+          body: JSON.stringify({
+            action: "checkin",
+            room: roomCode,
+            userName: userName,
+            lat: currentLat,
+            lng: currentLng,
+            caption: payloadCaption,
+            photoBase64: DUMMY_GUESS_PIXEL
+          })
+        });
+      } catch (err) {
+        console.error(err);
+      }
+    };
+
+    // Leaderboard Modal
+    document.getElementById("openLeaderboardBtn").addEventListener("click", () => {
+      renderLeaderboard();
+      document.getElementById("leaderboardModal").classList.remove("hidden");
+    });
+    document.getElementById("closeLeaderboardBtn").addEventListener("click", () => {
+      document.getElementById("leaderboardModal").classList.add("hidden");
+    });
+
+    function renderLeaderboard() {
+      const listEl = document.getElementById("leaderboardList");
+      const entries = Object.entries(playerScores).sort((a, b) => b[1] - a[1]);
+      if (entries.length === 0) {
+        listEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-6 font-bold">No points scored yet — guess a spot name (+100) or drop a pin within 200m (+50)!</p>`;
+        return;
+      }
+      listEl.innerHTML = entries.map(([name, pts], idx) => {
+        const medal = idx === 0 ? "🥇" : idx === 1 ? "🥈" : idx === 2 ? "🥉" : `#${idx + 1}`;
+        return `
+          <div class="flex items-center justify-between px-4 py-3 rounded-2xl bg-white border border-[#ffe0e6]">
+            <div class="flex items-center gap-2.5">
+              <span class="text-base font-black">${medal}</span>
+              <span class="text-sm font-black text-[#2c3e50]">${escapeHtml(name)}</span>
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-[#fff0f3] text-[#ff6b81] text-xs font-black">${pts} pts</span>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // Collapse / Expand Game Panel
     document.getElementById("togglePanelSizeBtn").addEventListener("click", () => {
       isPanelMinimized = !isPanelMinimized;
       const bodyEl = document.getElementById("gamePanelBody");
@@ -804,7 +1001,7 @@
           isPanelMinimized = false;
           document.getElementById("gamePanelBody").classList.remove("hidden");
           document.getElementById("togglePanelSizeBtn").textContent = "🗺️ View Map";
-          showToast("🎉 Travel spot posted! Let friends guess where it is!");
+          showToast("🎉 Travel spot posted! Friends can guess by name or map pin!");
           await syncGameState();
         } else {
           showToast("❌ Failed to post spot: " + (result.error || "Unknown error"));
@@ -819,7 +1016,7 @@
     });
 
     // =========================================================================
-    // 5. Submit Player Guess
+    // 5. Submit Text Guess
     // =========================================================================
     document.getElementById("guessForm").addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -885,7 +1082,7 @@
     }
 
     // =========================================================================
-    // 6. Sync Game State & Render Map Pins + UI
+    // 6. Sync Game State & Render Map Pins + Feed + Scores
     // =========================================================================
     async function syncGameState() {
       if (!roomCode || !GAS_API_URL) return;
@@ -896,7 +1093,8 @@
         if (!data || !data.success || !Array.isArray(data.pins)) return;
 
         const rounds = [];
-        const guessesByRound = {};
+        const eventsByRound = {};
+        const scores = {};
 
         data.pins.forEach((pin, idx) => {
           const cap = String(pin.caption || "");
@@ -925,31 +1123,70 @@
             const parts = cap.split("|");
             const targetRoundId = parts[1];
             const guessText = parts.slice(2).join("|");
-            if (!guessesByRound[targetRoundId]) guessesByRound[targetRoundId] = [];
-            guessesByRound[targetRoundId].push({
+            if (!eventsByRound[targetRoundId]) eventsByRound[targetRoundId] = [];
+            eventsByRound[targetRoundId].push({
+              type: "guess",
               userName: pin.userName || "Traveler",
               text: guessText,
               timestamp: pin.timestamp || "",
               order: idx
             });
+          } else if (cap.startsWith("[MAPPIN]|")) {
+            const parts = cap.split("|");
+            const targetRoundId = parts[1];
+            const meters = Number(parts[2]) || 0;
+            if (!eventsByRound[targetRoundId]) eventsByRound[targetRoundId] = [];
+            eventsByRound[targetRoundId].push({
+              type: "mappin",
+              userName: pin.userName || "Traveler",
+              meters,
+              lat: parseFloat(pin.lat),
+              lng: parseFloat(pin.lng),
+              timestamp: pin.timestamp || "",
+              order: idx
+            });
+          } else if (cap.startsWith("[REACT]|")) {
+            const parts = cap.split("|");
+            const targetRoundId = parts[1];
+            const reactId = parts[2];
+            const emoji = parts[3] || "🔥";
+            if (currentRoundState && currentRoundState.roundId === targetRoundId && !seenReactionIds.has(reactId)) {
+              seenReactionIds.add(reactId);
+              spawnFloatingEmoji(emoji);
+            }
           }
         });
 
         const enrichedRounds = rounds.map((r) => {
-          const rGuesses = guessesByRound[r.roundId] || [];
+          const rEvents = eventsByRound[r.roundId] || [];
           const normalizedTarget = normalizeAnswer(r.secretAnswer);
           let firstWinner = null;
-          const annotatedGuesses = rGuesses.map((g) => {
-            const isCorrect = normalizedTarget.length > 0 && normalizeAnswer(g.text) === normalizedTarget;
-            if (isCorrect && !firstWinner) {
-              firstWinner = g;
+          const pinBonusAwarded = new Set();
+
+          const annotatedEvents = rEvents.map((ev) => {
+            if (ev.type === "guess") {
+              const isCorrect = normalizedTarget.length > 0 && normalizeAnswer(ev.text) === normalizedTarget;
+              if (isCorrect && !firstWinner) {
+                firstWinner = ev;
+                scores[ev.userName] = (scores[ev.userName] || 0) + 100;
+              }
+              return { ...ev, isCorrect };
             }
-            return { ...g, isCorrect };
+            if (ev.type === "mappin") {
+              const isClose = ev.meters <= 200;
+              if (isClose && !pinBonusAwarded.has(ev.userName)) {
+                pinBonusAwarded.add(ev.userName);
+                scores[ev.userName] = (scores[ev.userName] || 0) + 50;
+              }
+              return { ...ev, isClose };
+            }
+            return ev;
           });
-          return { ...r, guesses: annotatedGuesses, winner: firstWinner };
+
+          return { ...r, events: annotatedEvents, winner: firstWinner };
         });
 
-        renderMapPins(enrichedRounds);
+        playerScores = scores;
 
         if (enrichedRounds.length === 0) {
           currentRoundState = null;
@@ -963,53 +1200,62 @@
         }
 
         currentRoundState = latestRound;
+        renderMapPins(enrichedRounds);
         renderActiveRound();
+        updateProximityRadar();
       } catch (err) {
         console.error("Sync error:", err);
       }
     }
 
+    // Secret pin stays HIDDEN while active so players must deduce it!
+    // Once solved, the photo pin & all players' map pin guesses appear on the map.
     function renderMapPins(rounds) {
       if (!pinLayerGroup) return;
       pinLayerGroup.clearLayers();
 
-      rounds.forEach((r) => {
+      rounds.forEach((r, index) => {
         if (isNaN(r.lat) || isNaN(r.lng) || (r.lat === 0 && r.lng === 0)) return;
+        const isLatest = index === rounds.length - 1;
         const isSolved = Boolean(r.winner);
 
-        const pinHtml = isSolved
-          ? `<div class="selfie-pin-wrapper">
-               <img src="${r.photoUrl}" alt="${escapeHtml(r.secretAnswer)}" class="selfie-pin-avatar" />
-               <div class="selfie-pin-pointer"></div>
-             </div>`
-          : `<div class="selfie-pin-wrapper">
-               <div class="selfie-pin-avatar flex items-center justify-center text-xl font-black text-[#ff6b81]">❓</div>
-               <div class="selfie-pin-pointer"></div>
-             </div>`;
+        // Show solved travel spots on the map; keep active secret spot hidden until solved!
+        if (isSolved) {
+          const pinHtml = `
+            <div class="selfie-pin-wrapper">
+              <img src="${r.photoUrl}" alt="${escapeHtml(r.secretAnswer)}" class="selfie-pin-avatar" />
+              <div class="selfie-pin-pointer"></div>
+            </div>
+          `;
+          const customIcon = L.divIcon({
+            className: "",
+            html: pinHtml,
+            iconSize: [54, 60],
+            iconAnchor: [27, 60],
+            popupAnchor: [0, -62]
+          });
+          L.marker([r.lat, r.lng], { icon: customIcon })
+            .bindPopup(`<div class="p-2.5 text-xs font-bold text-[#2c3e50]"><span class="text-[#ff6b81] font-black">Spot #${r.roundNumber} · Solved!</span><br/><b>${escapeHtml(r.secretAnswer)}</b></div>`)
+            .addTo(pinLayerGroup);
+        }
 
-        const customIcon = L.divIcon({
-          className: "",
-          html: pinHtml,
-          iconSize: [54, 60],
-          iconAnchor: [27, 60],
-          popupAnchor: [0, -62]
-        });
+        // For the active round, show players' dropped map pin guesses so everyone sees where friends guessed!
+        if (isLatest) {
+          const latestPinByPlayer = {};
+          r.events.filter((e) => e.type === "mappin").forEach((p) => {
+            latestPinByPlayer[p.userName] = p;
+          });
 
-        const popupHtml = isSolved
-          ? `<div class="p-2.5 text-xs font-bold text-[#2c3e50]">
-               <span class="text-[#ff6b81] font-black">Spot #${r.roundNumber} · Discovered!</span><br/>
-               Location: <b>${escapeHtml(r.secretAnswer)}</b><br/>
-               <span class="text-[11px] text-slate-400">Guessed by: ${escapeHtml(r.winner.userName)}</span>
-             </div>`
-          : `<div class="p-2.5 text-xs font-bold text-[#2c3e50]">
-               <span class="text-[#ff6b81] font-black">Mystery Travel Spot!</span><br/>
-               Posted by: ${escapeHtml(r.hostName)}<br/>
-               <span class="text-[11px] text-slate-400">Guess the spot in the panel below!</span>
-             </div>`;
-
-        L.marker([r.lat, r.lng], { icon: customIcon })
-          .bindPopup(popupHtml)
-          .addTo(pinLayerGroup);
+          Object.values(latestPinByPlayer).forEach((p) => {
+            const distLabel = p.meters < 1000 ? `${p.meters}m` : `${(p.meters / 1000).toFixed(1)}km`;
+            const guessIcon = L.divIcon({
+              className: "",
+              html: `<div class="guess-pin-badge">📍 ${escapeHtml(p.userName)} (${distLabel})</div>`,
+              iconSize: [0, 0]
+            });
+            L.marker([p.lat, p.lng], { icon: guessIcon }).addTo(pinLayerGroup);
+          });
+        }
       });
     }
 
@@ -1022,18 +1268,11 @@
       document.getElementById("roundNumberBadge").textContent = `Spot #${r.roundNumber}`;
       document.getElementById("roundStatusSub").textContent = isSolved
         ? `🎉 Discovered by ${r.winner.userName}!`
-        : "Guess which travel spot this is!";
-
-      const distBadge = document.getElementById("distanceBadge");
-      if (!isNaN(r.lat) && !isNaN(r.lng) && !(r.lat === 0 && r.lng === 0)) {
-        const meters = Math.round(getDistanceMeters(currentLat, currentLng, r.lat, r.lng));
-        distBadge.textContent = meters < 1000 ? `📏 ${meters}m away` : `📏 ${(meters / 1000).toFixed(1)}km away`;
-        distBadge.classList.remove("hidden");
-      } else {
-        distBadge.classList.add("hidden");
-      }
+        : "Guess spot name or drop a map pin!";
 
       document.getElementById("emptyStageState").classList.add("hidden");
+      document.getElementById("reactionBar").classList.remove("hidden");
+
       const imgEl = document.getElementById("mysteryPhotoImg");
       if (imgEl.src !== r.photoUrl) {
         imgEl.src = r.photoUrl;
@@ -1052,7 +1291,7 @@
       const peekEl = document.getElementById("hostAnswerPeek");
       if (isHost && !isSolved) {
         peekEl.classList.remove("hidden");
-        peekEl.textContent = `Spot: ${r.secretAnswer}`;
+        peekEl.textContent = `Secret: ${r.secretAnswer}`;
       } else {
         peekEl.classList.add("hidden");
       }
@@ -1067,12 +1306,12 @@
       }
 
       const feedEl = document.getElementById("guessFeed");
-      document.getElementById("guessCountBadge").textContent = `${r.guesses.length} ${r.guesses.length === 1 ? "guess" : "guesses"}`;
+      document.getElementById("guessCountBadge").textContent = `${r.events.length} actions`;
 
-      if (r.guesses.length === 0) {
+      if (r.events.length === 0) {
         feedEl.innerHTML = `
-          <div class="text-center py-6 text-[11px] text-slate-400 font-bold">
-            No guesses yet — be the first to guess ${escapeHtml(r.hostName)}'s travel spot!
+          <div class="text-center py-5 text-[11px] text-slate-400 font-bold">
+            No guesses yet — type a spot name or tap the map & hit "📍 Guess This Map Spot"!
           </div>
         `;
         return;
@@ -1080,25 +1319,38 @@
 
       const wasAtBottom = feedEl.scrollHeight - feedEl.scrollTop <= feedEl.clientHeight + 40;
 
-      feedEl.innerHTML = r.guesses.map((g) => {
-        if (g.isCorrect) {
+      feedEl.innerHTML = r.events.map((ev) => {
+        if (ev.type === "mappin") {
+          const distLabel = ev.meters < 1000 ? `${ev.meters}m` : `${(ev.meters / 1000).toFixed(1)}km`;
           return `
-            <div class="px-3 py-2 rounded-xl bg-gradient-to-r from-[#ff6b81] to-[#ff8e53] text-white shadow-sm flex items-center justify-between gap-2">
-              <div class="text-[11px] font-black">
-                🎉 ${escapeHtml(g.userName)} guessed "${escapeHtml(g.text)}" — CORRECT!
+            <div class="px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-between gap-2">
+              <div class="text-[11px] font-bold text-amber-800 truncate">
+                📍 <b>${escapeHtml(ev.userName)}</b> dropped a pin — <b>${distLabel}</b> away ${ev.isClose ? "🎯 (+50 pts!)" : ""}
               </div>
-              <span class="text-[10px] opacity-85 shrink-0">${escapeHtml(g.timestamp)}</span>
+              <span class="text-[10px] text-amber-500 shrink-0">${escapeHtml(ev.timestamp)}</span>
             </div>
           `;
         }
-        const isMe = g.userName === userName;
+
+        if (ev.isCorrect) {
+          return `
+            <div class="px-3 py-2 rounded-xl bg-gradient-to-r from-[#ff6b81] to-[#ff8e53] text-white shadow-sm flex items-center justify-between gap-2">
+              <div class="text-[11px] font-black">
+                🎉 ${escapeHtml(ev.userName)} guessed "${escapeHtml(ev.text)}" — CORRECT! (+100 pts)
+              </div>
+              <span class="text-[10px] opacity-85 shrink-0">${escapeHtml(ev.timestamp)}</span>
+            </div>
+          `;
+        }
+
+        const isMe = ev.userName === userName;
         return `
           <div class="px-3 py-1.5 rounded-xl ${isMe ? 'bg-[#fff0f3] border border-[#ffe0e6]' : 'bg-white border border-slate-100'} flex items-center justify-between gap-2">
             <div class="text-[11px] truncate">
-              <span class="font-black ${isMe ? 'text-[#ff6b81]' : 'text-[#2c3e50]'}">${escapeHtml(g.userName)}:</span>
-              <span class="font-bold text-slate-700 ml-1">${escapeHtml(g.text)}</span>
+              <span class="font-black ${isMe ? 'text-[#ff6b81]' : 'text-[#2c3e50]'}">${escapeHtml(ev.userName)}:</span>
+              <span class="font-bold text-slate-700 ml-1">${escapeHtml(ev.text)}</span>
             </div>
-            <span class="text-[10px] text-slate-400 shrink-0">${escapeHtml(g.timestamp)}</span>
+            <span class="text-[10px] text-slate-400 shrink-0">${escapeHtml(ev.timestamp)}</span>
           </div>
         `;
       }).join("");
