@@ -1,336 +1,785 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Noël Together — Shared Christmas Tree & Wishlist Maker</title>
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts: Playfair Display & Plus Jakarta Sans -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <!-- Font Awesome -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <!-- Canvas Confetti for Dec 25 Unwrapping -->
-    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Noël Tree — Interactive Christmas Wishlist Game</title>
+  <style>
+    /* =========================================================
+       DESIGN TOKENS & RESET (Zero External Dependencies)
+       ========================================================= */
+    :root {
+      --bg-deep: #07131a;
+      --bg-mid: #0d2229;
+      --bg-pine: #112d28;
+      --surface-glass: rgba(13, 30, 36, 0.78);
+      --surface-card: #fcf8ef;
+      --surface-card-border: #e7dcc6;
+      --text-light: #f6f3ea;
+      --text-muted: #a6bcc2;
+      --text-dark: #1d2b28;
+      --gold: #f5c85b;
+      --gold-deep: #d39623;
+      --crimson: #c8333a;
+      --emerald: #208c61;
+      --border-soft: rgba(245, 200, 91, 0.22);
+      --shadow-lg: 0 22px 50px rgba(0, 0, 0, 0.55);
+      --radius-lg: 22px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-serif: Georgia, "Times New Roman", serif;
+    }
 
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: {
-                        serif: ['"Playfair Display"', 'Georgia', 'serif'],
-                        sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
-                    },
-                    colors: {
-                        evergreen: {
-                            950: '#091310',
-                            900: '#0F1E19',
-                            800: '#172A24',
-                            700: '#213B33',
-                        },
-                        gold: {
-                            300: '#FDE68A',
-                            400: '#FBBF24',
-                            500: '#D97706',
-                            warm: '#F5D076'
-                        }
-                    }
-                }
-            }
-        }
-    </script>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
 
-    <style>
-        body {
-            background: radial-gradient(circle at 50% 0%, #1C352D 0%, #0F1E19 55%, #09120F 100%);
-            color: #F8FAFC;
-            min-height: 100vh;
-            overflow-x: hidden;
-        }
+    html, body {
+      min-height: 100%;
+      font-family: var(--font-sans);
+      color: var(--text-light);
+      background: radial-gradient(circle at 50% 0%, #173a35 0%, #0b1c22 52%, #060f14 100%);
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
 
-        /* Frosted Glassmorphism */
-        .glass-panel {
-            background: rgba(23, 42, 36, 0.65);
-            backdrop-filter: blur(14px);
-            -webkit-backdrop-filter: blur(14px);
-            border: 1px solid rgba(245, 208, 118, 0.18);
-            box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.55);
-        }
+    button, input, textarea {
+      font-family: inherit;
+    }
 
-        .glass-card {
-            background: rgba(15, 30, 25, 0.72);
-            backdrop-filter: blur(10px);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-        }
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+      color: inherit;
+    }
 
-        /* Fairy Lights Twinkle Animations */
-        @keyframes twinkle {
-            0%, 100% { opacity: 1; transform: scale(1); filter: drop-shadow(0 0 6px currentColor); }
-            50% { opacity: 0.35; transform: scale(0.85); filter: drop-shadow(0 0 1px currentColor); }
-        }
-        .fairy-light-1 { animation: twinkle 2.4s infinite ease-in-out; }
-        .fairy-light-2 { animation: twinkle 3.1s infinite ease-in-out 0.8s; }
-        .fairy-light-3 { animation: twinkle 2.7s infinite ease-in-out 1.5s; }
+    .hidden {
+      display: none !important;
+    }
 
-        /* Star Topper Glow */
-        @keyframes starPulse {
-            0%, 100% { filter: drop-shadow(0 0 14px rgba(253, 224, 71, 0.9)) drop-shadow(0 0 28px rgba(245, 158, 11, 0.6)); transform: scale(1); }
-            50% { filter: drop-shadow(0 0 22px rgba(253, 224, 71, 1)) drop-shadow(0 0 40px rgba(245, 158, 11, 0.85)); transform: scale(1.06); }
-        }
-        .star-glow {
-            transform-origin: 250px 58px;
-            animation: starPulse 3s infinite ease-in-out;
-        }
+    /* =========================================================
+       BACKGROUND SNOW & CONFETTI CANVASES
+       ========================================================= */
+    #snow-canvas, #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+    }
+    #snow-canvas { z-index: 1; }
+    #confetti-canvas { z-index: 90; }
 
-        /* Ornament Gentle Sway & Hover */
-        @keyframes gentleSway {
-            0%, 100% { transform: rotate(-2.5deg); }
-            50% { transform: rotate(2.5deg); }
-        }
-        .ornament-node {
-            cursor: grab;
-            transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.2s ease;
-            transform-origin: top center;
-        }
-        .ornament-node:hover {
-            transform: scale(1.18) translateY(-2px);
-            filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.65));
-            z-index: 30;
-        }
-        .ornament-node:active {
-            cursor: grabbing;
-        }
+    /* =========================================================
+       TOP HEADER BAR
+       ========================================================= */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(7, 19, 26, 0.82);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-soft);
+      padding: 10px 16px;
+    }
 
-        /* Gift Shake Animation for Sealed Modal */
-        @keyframes giftShake {
-            0%, 100% { transform: rotate(0deg); }
-            15% { transform: rotate(-10deg) scale(1.05); }
-            30% { transform: rotate(10deg) scale(1.05); }
-            45% { transform: rotate(-8deg); }
-            60% { transform: rotate(8deg); }
-            75% { transform: rotate(-4deg); }
-        }
-        .shake-gift {
-            animation: giftShake 0.9s ease-in-out;
-        }
+    .topbar-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
 
-        /* Snow Canvas */
-        #snow-canvas {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100vw;
-            height: 100vh;
-            pointer-events: none;
-            z-index: 1;
-        }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
 
-        /* Custom Scrollbar */
-        ::-webkit-scrollbar { width: 6px; height: 6px; }
-        ::-webkit-scrollbar-track { background: rgba(15, 30, 25, 0.4); }
-        ::-webkit-scrollbar-thumb { background: rgba(245, 208, 118, 0.25); border-radius: 999px; }
-        ::-webkit-scrollbar-thumb:hover { background: rgba(245, 208, 118, 0.45); }
-    </style>
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #f7d373, #cf8d1c);
+      color: #16241d;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      box-shadow: 0 4px 14px rgba(245, 200, 91, 0.3);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-family: var(--font-serif);
+      font-size: 1.18rem;
+      font-weight: 700;
+      color: #fdf2d0;
+      line-height: 1.15;
+    }
+
+    .brand-sub {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    .countdown-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border-soft);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 0.82rem;
+    }
+
+    .countdown-pill strong {
+      font-variant-numeric: tabular-nums;
+      color: var(--gold);
+      letter-spacing: 0.3px;
+    }
+
+    .topbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 0.84rem;
+      font-weight: 600;
+      transition: transform 0.14s ease, background 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: var(--text-light);
+    }
+    .btn-ghost:hover {
+      background: rgba(255, 255, 255, 0.13);
+    }
+
+    .btn-gold {
+      background: linear-gradient(135deg, #f8d679, #d99722);
+      color: #16221c;
+      box-shadow: 0 6px 18px rgba(217, 151, 34, 0.32);
+    }
+    .btn-gold:hover {
+      filter: brightness(1.06);
+    }
+
+    .btn-emerald {
+      background: linear-gradient(135deg, #27a372, #17734f);
+      color: #ffffff;
+      box-shadow: 0 6px 16px rgba(23, 115, 79, 0.3);
+    }
+    .btn-emerald:hover {
+      filter: brightness(1.08);
+    }
+
+    .btn-crimson {
+      background: linear-gradient(135deg, #dc434a, #a8232a);
+      color: #ffffff;
+    }
+
+    .btn-toggle-active {
+      background: rgba(245, 200, 91, 0.22);
+      border: 1px solid var(--gold);
+      color: #ffe8a3;
+    }
+
+    /* =========================================================
+       MAIN CONTAINER & LOBBY VIEW
+       ========================================================= */
+    main {
+      position: relative;
+      z-index: 10;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 22px 16px 60px;
+    }
+
+    .lobby-wrap {
+      max-width: 540px;
+      margin: 26px auto;
+      background: var(--surface-glass);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-lg);
+      padding: 32px 26px;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .lobby-hero {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .lobby-hero-emoji {
+      font-size: 3rem;
+      line-height: 1;
+      margin-bottom: 10px;
+      display: inline-block;
+      filter: drop-shadow(0 6px 14px rgba(245, 200, 91, 0.25));
+    }
+
+    .lobby-hero h1 {
+      font-family: var(--font-serif);
+      font-size: 1.9rem;
+      color: #fdf2d0;
+      margin-bottom: 8px;
+    }
+
+    .lobby-hero p {
+      font-size: 0.92rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: rgba(0, 0, 0, 0.28);
+      padding: 5px;
+      border-radius: 12px;
+      margin-bottom: 20px;
+    }
+
+    .tab-btn {
+      padding: 10px;
+      border-radius: 9px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      transition: background 0.18s, color 0.18s;
+    }
+
+    .tab-btn.active {
+      background: linear-gradient(135deg, #f8d679, #d99722);
+      color: #16221c;
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: #e6d8b5;
+      margin-bottom: 6px;
+    }
+
+    .form-input, .form-textarea {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(5, 14, 19, 0.72);
+      color: var(--text-light);
+      font-size: 0.94rem;
+      outline: none;
+      transition: border-color 0.18s;
+    }
+
+    .form-input:focus, .form-textarea:focus {
+      border-color: var(--gold);
+    }
+
+    .form-textarea {
+      resize: vertical;
+      min-height: 86px;
+    }
+
+    .divider {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 20px 0;
+      color: var(--text-muted);
+      font-size: 0.78rem;
+    }
+
+    .divider::before, .divider::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    /* =========================================================
+       TREE WORKSPACE VIEW
+       ========================================================= */
+    .room-banner {
+      background: var(--surface-glass);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      padding: 14px 18px;
+      margin-bottom: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .room-meta h2 {
+      font-family: var(--font-serif);
+      font-size: 1.4rem;
+      color: #fdf2d0;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .code-badge {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.82rem;
+      background: rgba(245, 200, 91, 0.16);
+      border: 1px solid rgba(245, 200, 91, 0.45);
+      color: var(--gold);
+      padding: 3px 10px;
+      border-radius: 999px;
+      letter-spacing: 0.8px;
+    }
+
+    .room-hint {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .room-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .stage-card {
+      position: relative;
+      background: var(--surface-glass);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-lg);
+      padding: 18px 12px 24px;
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      overflow: hidden;
+    }
+
+    .stage-status-bar {
+      width: 100%;
+      max-width: 560px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 0.8rem;
+    }
+
+    .lock-pill {
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .lock-pill.locked {
+      background: rgba(200, 51, 58, 0.2);
+      border: 1px solid rgba(220, 67, 74, 0.45);
+      color: #ffb8bb;
+    }
+
+    .lock-pill.unlocked {
+      background: rgba(245, 200, 91, 0.22);
+      border: 1px solid rgba(245, 200, 91, 0.55);
+      color: #ffe9a8;
+    }
+
+    .tree-svg-wrap {
+      width: 100%;
+      max-width: 540px;
+      aspect-ratio: 5 / 6;
+      position: relative;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    #christmas-tree-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      overflow: visible;
+      filter: drop-shadow(0 18px 28px rgba(0, 0, 0, 0.55));
+    }
+
+    /* Animated SVG Elements */
+    @keyframes starPulse {
+      0%, 100% { filter: drop-shadow(0 0 10px rgba(253, 224, 71, 0.85)); transform: scale(1); }
+      50% { filter: drop-shadow(0 0 22px rgba(253, 224, 71, 1)); transform: scale(1.06); }
+    }
+    .star-topper {
+      transform-origin: 250px 56px;
+      animation: starPulse 3s ease-in-out infinite;
+    }
+
+    @keyframes twinkle {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.28; }
+    }
+    .light-a { animation: twinkle 2.2s ease-in-out infinite; }
+    .light-b { animation: twinkle 2.9s ease-in-out infinite 0.7s; }
+    .light-c { animation: twinkle 2.5s ease-in-out infinite 1.4s; }
+
+    @keyframes gentleSway {
+      0%, 100% { transform: rotate(-2.2deg); }
+      50% { transform: rotate(2.2deg); }
+    }
+
+    .ornament-group {
+      cursor: grab;
+      touch-action: none;
+    }
+    .ornament-group:active {
+      cursor: grabbing;
+    }
+    .ornament-sway {
+      transform-origin: 20px 2px;
+      animation: gentleSway 3.8s ease-in-out infinite;
+    }
+    .ornament-group:hover .ornament-sway {
+      filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.7));
+    }
+
+    /* =========================================================
+       MODALS & WISHLIST DRAWER
+       ========================================================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(3, 10, 14, 0.76);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 460px;
+      max-height: 92vh;
+      overflow-y: auto;
+      background: #10252d;
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      box-shadow: var(--shadow-lg);
+      position: relative;
+    }
+
+    .modal-cream {
+      background: var(--surface-card);
+      color: var(--text-dark);
+      border: 2px solid var(--gold);
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.1);
+      color: inherit;
+      font-size: 1.1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal-cream .modal-close {
+      background: rgba(0, 0, 0, 0.08);
+    }
+
+    .modal-title {
+      font-family: var(--font-serif);
+      font-size: 1.38rem;
+      margin-bottom: 4px;
+      color: #fdf2d0;
+    }
+    .modal-cream .modal-title {
+      color: #193029;
+    }
+
+    /* Ornament Creator Pickers */
+    .preview-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: rgba(0, 0, 0, 0.26);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      margin: 14px 0;
+    }
+
+    .preview-circle {
+      width: 60px;
+      height: 60px;
+      border-radius: 14px;
+      background: radial-gradient(circle, #183d33, #0b1c22);
+      border: 1px solid var(--border-soft);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .style-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .style-btn {
+      padding: 8px 6px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(0, 0, 0, 0.24);
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-light);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .style-btn.selected {
+      border-color: var(--gold);
+      background: rgba(245, 200, 91, 0.2);
+      color: #ffe8a3;
+    }
+
+    .color-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .color-dot {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.35);
+      transition: transform 0.15s;
+    }
+    .color-dot.selected {
+      border-color: #ffffff;
+      transform: scale(1.14);
+      box-shadow: 0 0 0 3px rgba(245, 200, 91, 0.55);
+    }
+
+    /* Wax Seal & Wish Reveal Card */
+    .wax-seal {
+      width: 74px;
+      height: 74px;
+      margin: 6px auto 14px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 32% 30%, #e1464d, #8c171d);
+      border: 3px solid #f5c85b;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2rem;
+      box-shadow: 0 10px 24px rgba(140, 23, 29, 0.45);
+    }
+
+    .wish-paper {
+      background: #ffffff;
+      border: 1px solid var(--surface-card-border);
+      border-radius: 14px;
+      padding: 18px;
+      margin: 16px 0;
+      text-align: left;
+      font-family: var(--font-serif);
+      font-size: 1.05rem;
+      line-height: 1.6;
+      color: #1f332c;
+      white-space: pre-wrap;
+      word-break: break-word;
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.04);
+    }
+
+    /* Drawer */
+    .drawer-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 14px;
+      max-height: 58vh;
+      overflow-y: auto;
+    }
+
+    .drawer-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(0, 0, 0, 0.28);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      text-align: left;
+      width: 100%;
+    }
+    .drawer-item:hover {
+      border-color: var(--gold);
+    }
+
+    .code-block {
+      width: 100%;
+      min-height: 135px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.74rem;
+      background: #061015;
+      color: #b7e4c7;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 10px;
+      padding: 10px;
+      resize: vertical;
+    }
+
+    /* Toast */
+    #toast-container {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      z-index: 95;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .toast {
+      background: #102a33;
+      border: 1px solid var(--gold);
+      color: #fdf2d0;
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5);
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 0.22s, transform 0.22s;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @media (max-width: 640px) {
+      .topbar-inner { justify-content: center; }
+      .lobby-wrap { padding: 24px 18px; }
+      .room-banner { padding: 12px 14px; }
+    }
+  </style>
 </head>
-<body class="font-sans antialiased selection:bg-amber-400/30 selection:text-amber-200">
+<body>
+  <!-- Background Snow & Celebration Confetti -->
+  <canvas id="snow-canvas"></canvas>
+  <canvas id="confetti-canvas"></canvas>
+  <div id="toast-container"></div>
 
-    <!-- Falling Snow Background Canvas -->
-    <canvas id="snow-canvas"></canvas>
-
-    <!-- Toast Notification Stack -->
-    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 pointer-events-none"></div>
-
-    <!-- TOP NAVIGATION HEADER -->
-    <header class="relative z-30 border-b border-amber-200/10 bg-evergreen-950/70 backdrop-blur-md sticky top-0">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
-            <!-- Brand -->
-            <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center text-evergreen-950 shadow-lg shadow-amber-500/20">
-                    <i class="fa-solid fa-tree text-lg"></i>
-                </div>
-                <div>
-                    <h1 class="font-serif text-lg sm:text-xl font-bold tracking-tight text-amber-100 flex items-center gap-2">
-                        Noël Together
-                        <span class="hidden sm:inline-block text-[11px] font-sans font-medium uppercase tracking-widest px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/25">
-                            Dec 25 Time-Capsule
-                        </span>
-                    </h1>
-                    <p class="text-xs text-emerald-200/60 hidden md:block">Decorate a shared tree & seal your secret wishes until Christmas Day</p>
-                </div>
-            </div>
-
-            <!-- Right Controls -->
-            <div class="flex items-center gap-2 sm:gap-3">
-                <!-- Snow Toggle -->
-                <button id="btn-snow-toggle" onclick="toggleSnow()" title="Toggle Falling Snow"
-                    class="px-3 py-1.5 rounded-lg glass-card hover:bg-emerald-800/40 text-xs font-medium text-emerald-100 flex items-center gap-1.5 transition">
-                    <i class="fa-regular fa-snowflake text-sky-300"></i>
-                    <span class="hidden sm:inline">Snow: On</span>
-                </button>
-
-                <!-- Dec 25 Unlock Preview Toggle -->
-                <label class="cursor-pointer px-3 py-1.5 rounded-lg glass-card hover:bg-amber-500/10 border border-amber-400/30 flex items-center gap-2 transition select-none">
-                    <input type="checkbox" id="toggle-dec25-preview" onchange="handlePreviewToggle(this.checked)" class="sr-only peer">
-                    <div class="w-8 h-4 bg-evergreen-950 rounded-full peer peer-checked:bg-amber-500 relative transition-colors border border-amber-200/20">
-                        <div class="w-3 h-3 bg-white rounded-full absolute top-0.5 left-0.5 transition-transform peer-checked:translate-x-4"></div>
-                    </div>
-                    <span class="text-xs font-semibold text-amber-200 flex items-center gap-1">
-                        <span>🎄 Preview Dec 25 Unlock</span>
-                    </span>
-                </label>
-
-                <!-- Leave / Switch Tree Button (Shown when inside a room) -->
-                <button id="btn-leave-room" onclick="leaveRoom()" class="hidden px-3 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/30 text-rose-200 text-xs font-medium transition flex items-center gap-1.5">
-                    <i class="fa-solid fa-arrow-right-from-bracket"></i>
-                    <span class="hidden sm:inline">Switch Tree</span>
-                </button>
-            </div>
+  <!-- =========================================================
+       TOP HEADER BAR
+       ========================================================= -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">🎄</div>
+        <div>
+          <div class="brand-title">Noël Tree</div>
+          <div class="brand-sub">Shared Christmas Wishlist Game</div>
         </div>
-    </header>
+      </div>
 
-    <!-- MAIN CONTENT -->
-    <main class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+      <div class="countdown-pill" id="header-countdown-pill">
+        <span>⏳</span>
+        <span id="countdown-prefix">Dec 25 in</span>
+        <strong id="countdown-display">--d --h --m --s</strong>
+      </div>
 
-        <!-- ========================================================= -->
-        <!-- VIEW 1: LOBBY / CREATE OR JOIN A CHRISTMAS TREE ROOM      -->
-        <!-- ========================================================= -->
-        <section id="view-lobby" class="max-w-xl mx-auto my-4 sm:my-10">
-            <div class="glass-panel rounded-3xl p-6 sm:p-9 relative overflow-hidden">
-                <!-- Decorative ambient corner glow -->
-                <div class="absolute -top-24 -right-24 w-48 h-48 bg-amber-400/15 rounded-full blur-3xl pointer-events-none"></div>
-                <div class="absolute -bottom-24 -left-24 w-48 h-48 bg-emerald-400/15 rounded-full blur-3xl pointer-events-none"></div>
+      <div class="topbar-actions">
+        <button type="button" id="btn-preview-unlock" class="btn btn-ghost" onclick="togglePreviewUnlock()">
+          🔓 Preview Dec 25 Unlock
+        </button>
+        <button type="button" class="btn btn-ghost" onclick="openCloudSyncModal()">
+          ☁️ Cloud Sync
+        </button>
+        <button type="button" id="btn-switch-tree" class="btn btn-ghost hidden" onclick="returnToLobby()">
+          ↩ Switch Tree
+        </button>
+      </div>
+    </div>
+  </header>
 
-                <div class="text-center mb-7">
-                    <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-amber-300/20 to-emerald-500/20 border border-amber-300/30 text-3xl mb-4 shadow-inner">
-                        🎄
-                    </div>
-                    <h2 class="font-serif text-2xl sm:text-3xl font-bold text-amber-100">Gather Around the Tree</h2>
-                    <p class="text-sm text-emerald-100/75 mt-2 max-w-md mx-auto">
-                        Create a shared holiday tree for your friends or family, hang secret wishlist ornaments on its branches, and unwrap them together on <strong class="text-amber-300">December 25th</strong>.
-                    </p>
-                </div>
+  <main>
+    <!-- =========================================================
+         VIEW 1: LANDING / ROOM SETUP
+         ========================================================= -->
+    <section id="view-lobby" class="lobby-wrap">
+      <div class="lobby-hero">
+        <div class="lobby-hero-emoji">🎄✨</div>
+        <h1>Decorate &amp; Seal Your Wishes</h1>
+        <p>Create a shared Christmas tree for your friends, hang custom ornaments with secret wishlists, and unwrap them together on <strong>December 25</strong>.</p>
+      </div>
 
-                <!-- Lobby Mode Switch Tabs -->
-                <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-evergreen-950/80 border border-white/10 mb-6">
-                    <button id="tab-btn-create" onclick="switchLobbyTab('create')"
-                        class="py-2.5 px-4 rounded-lg text-xs sm:text-sm font-semibold bg-gradient-to-r from-amber-500 to-amber-600 text-evergreen-950 shadow transition">
-                        ✨ Plant a New Tree
-                    </button>
-                    <button id="tab-btn-join" onclick="switchLobbyTab('join')"
-                        class="py-2.5 px-4 rounded-lg text-xs sm:text-sm font-semibold text-emerald-200/75 hover:text-white transition">
-                        🔑 Join with Invite Code
-                    </button>
-                </div>
+      <div class="tabs">
+        <button type="button" id="tab-create" class="tab-btn active" onclick="setLobbyTab('create')">✨ Create New Tree</button>
+        <button type="button" id="tab-join" class="tab-btn" onclick="setLobbyTab('join')">🔑 Join Room Code</button>
+      </div>
 
-                <!-- FORM A: CREATE NEW TREE -->
-                <form id="form-create-tree" onsubmit="handleCreateTree(event)" class="space-y-4">
-                    <div>
-                        <label class="block text-xs font-semibold uppercase tracking-wider text-amber-200/80 mb-1.5">Tree Name</label>
-                        <input type="text" id="input-tree-name" required maxlength="36" placeholder="e.g., Cozy Cabin Crew 2026"
-                            class="w-full px-4 py-3 rounded-xl bg-evergreen-950/90 border border-emerald-400/20 text-white placeholder-emerald-200/30 text-sm focus:outline-none focus:border-amber-400 transition">
-                    </div>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div>
-                            <label class="block text-xs font-semibold uppercase tracking-wider text-amber-200/80 mb-1.5">Your Name</label>
-                            <input type="text" id="input-creator-name" required maxlength="18" placeholder="e.g., Clara"
-                                class="w-full px-4 py-3 rounded-xl bg-evergreen-950/90 border border-emerald-400/20 text-white placeholder-emerald-200/30 text-sm focus:outline-none focus:border-amber-400 transition">
-                        </div>
-                        <div>
-                            <label class="block text-xs font-semibold uppercase tracking-wider text-amber-200/80 mb-1.5">Invite Code</label>
-                            <div class="flex gap-2">
-                                <input type="text" id="input-create-code" required maxlength="10"
-                                    class="w-full px-3.5 py-3 rounded-xl bg-evergreen-950/90 border border-emerald-400/20 text-amber-300 font-mono font-bold tracking-wider uppercase text-center text-sm focus:outline-none focus:border-amber-400 transition">
-                                <button type="button" onclick="regenerateInviteCode()" title="Generate New Code"
-                                    class="px-3.5 rounded-xl bg-evergreen-800 hover:bg-evergreen-700 border border-white/10 text-amber-200 transition">
-                                    <i class="fa-solid fa-dice"></i>
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="pt-1">
-                        <label class="flex items-center gap-2.5 cursor-pointer text-xs text-emerald-100/80 select-none">
-                            <input type="checkbox" id="chk-seed-friends" checked class="rounded accent-amber-500 w-4 h-4">
-                            <span>Pre-decorate with 4 sample friends' wishlist ornaments so the tree feels lively right away</span>
-                        </label>
-                    </div>
-
-                    <button type="submit"
-                        class="w-full py-3.5 rounded-xl bg-gradient-to-r from-amber-400 via-amber-500 to-amber-600 hover:from-amber-300 hover:to-amber-500 text-evergreen-950 font-bold text-sm shadow-lg shadow-amber-500/20 transition transform active:scale-[0.99] flex items-center justify-center gap-2">
-                        <i class="fa-solid fa-sparkles"></i> Create & Enter Christmas Tree
-                    </button>
-                </form>
-
-                <!-- FORM B: JOIN EXISTING TREE -->
-                <form id="form-join-tree" onsubmit="handleJoinTree(event)" class="space-y-4 hidden">
-                    <div>
-                        <label class="block text-xs font-semibold uppercase tracking-wider text-amber-200/80 mb-1.5">Friend's Tree Invite Code</label>
-                        <input type="text" id="input-join-code" required maxlength="10" placeholder="e.g., XMAS-2026"
-                            class="w-full px-4 py-3.5 rounded-xl bg-evergreen-950/90 border border-emerald-400/20 text-amber-300 font-mono font-bold tracking-widest uppercase text-center text-base focus:outline-none focus:border-amber-400 transition">
-                    </div>
-
-                    <div>
-                        <label class="block text-xs font-semibold uppercase tracking-wider text-amber-200/80 mb-1.5">Your Nickname</label>
-                        <input type="text" id="input-join-name" required maxlength="18" placeholder="e.g., Leo"
-                            class="w-full px-4 py-3 rounded-xl bg-evergreen-950/90 border border-emerald-400/20 text-white placeholder-emerald-200/30 text-sm focus:outline-none focus:border-amber-400 transition">
-                    </div>
-
-                    <button type="submit"
-                        class="w-full py-3.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-bold text-sm shadow-lg shadow-emerald-600/20 transition transform active:scale-[0.99] flex items-center justify-center gap-2">
-                        <i class="fa-solid fa-door-open"></i> Join Friends' Tree
-                    </button>
-                </form>
-
-                <!-- Quick 1-Click Demo Tree Button -->
-                <div class="mt-6 pt-5 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-3">
-                    <span class="text-xs text-emerald-200/60">Want to explore immediately?</span>
-                    <button type="button" onclick="launchInstantDemo()"
-                        class="px-4 py-2 rounded-lg bg-white/5 hover:bg-white/10 border border-amber-300/25 text-amber-200 text-xs font-semibold transition flex items-center gap-1.5">
-                        <span>🎁 Launch Demo Tree (XMAS-2026)</span>
-                    </button>
-                </div>
-            </div>
-        </section>
-
-        <!-- ========================================================= -->
-        <!-- VIEW 2: INTERACTIVE SHARED CHRISTMAS TREE STUDIO          -->
-        <!-- ========================================================= -->
-        <section id="view-tree-room" class="hidden space-y-6">
-
-            <!-- ROOM TOP BANNER: TREE INFO, INVITE CODE & LIVE DEC 25 COUNTDOWN -->
-            <div class="glass-panel rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
-                <div class="space-y-1">
-                    <div class="flex flex-wrap items-center gap-2.5">
-                        <h2 id="display-tree-title" class="font-serif text-xl sm:text-2xl font-bold text-amber-100">Cozy Cabin Tree</h2>
-                        <button onclick="copyInviteInfo()" title="Click to copy invite code"
-                            class="px-3 py-1 rounded-full bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/35 text-amber-300 font-mono text-xs font-bold tracking-wider flex items-center gap-1.5 transition">
-                            <i class="fa-solid fa-ticket"></i>
-                            <span id="display-room-code">XMAS-2026</span>
-                            <i class="fa-regular fa-copy text-[11px] opacity-80"></i>
-                        </button>
-                    </div>
-                    <p class="text-xs text-emerald-200/75">
-                        Signed in as <strong id="display-user-name" class="text-white">Guest</strong> •
-                        <span class="text-amber-200/90">Click anywhere on the pine tree branches to hang your wishlist ornament, or drag ornaments to rearrange!</span>
-                    </p>
-                </div>
-
-                <!-- Countdown Timer to Dec 25 -->
-                <div class="w-full lg:w-auto flex items-center justify-between lg:justify-end gap-3 bg-evergreen-950/80 border border-amber-300/20 rounded-xl px-4 py-2.5">
-                    <div class="flex items-center gap-2">
-                        <span class="text-lg">⏳</span>
-                        <div>
-                            <div id="countdown-label" class="text-[10px] uppercase tracking-wider font-semibold text-amber-300/80">Unlocks December 25</div>
-                            <div id="countdown-timer" class="font-mono text-sm sm:text-base font-bold text-white tracking-tight">
-                                09d 04h 28m 15s
-                            </div>
-                        </div>
-                    </div>
-                    <button onclick="openOrnamentCreator()"
-                        class="px-3.5 py-2 rounded-lg bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-evergreen-950 font-bold text-xs shadow transition flex items-center gap-1.5 shrink-0">
-                        <i class="fa-solid fa-plus"></i>
-                        <span>Hang Wishlist</span>
-                    </button>
+      <!-- Create Tree Form -->
+      <form id="form-create" onsubmit="handleCreateTree(event)">
+        <div class="form-group">
+          <label class="form-label" for="input-tree-name">Tree Name</label>
+          <input id="input-tree-name" class="form-input" type="text" maxlength="40" required placeholder="e.g., Our Friend Group Tree" />
