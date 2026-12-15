@@ -1,2736 +1,1506 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Santa's Wishlist Workshop</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link
-    href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,800&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
-    rel="stylesheet"
-  />
-  <style>
-    :root {
-      --bg-night-deep: #0b1d1a;
-      --bg-night-mid: #102a25;
-      --bg-night-elevated: #173831;
-      --parchment: #faf6ee;
-      --parchment-warm: #f2ead9;
-      --parchment-border: #dfd2b8;
-      --ink-dark: #162420;
-      --ink-muted: #52635d;
-      --cranberry: #c83e3b;
-      --cranberry-dark: #9e2b29;
-      --gold: #d4a24c;
-      --gold-bright: #e9be6b;
-      --pine: #1e5631;
-      --pine-light: #2b7544;
-      --frost: #e8f3f0;
-      --radius-card: 20px;
-      --radius-btn: 14px;
-      --shadow-card: 0 14px 34px rgba(3, 12, 10, 0.34);
-      --shadow-soft: 0 6px 18px rgba(22, 36, 32, 0.08);
-    }
-
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    body {
-      margin: 0;
-      min-height: 100vh;
-      font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      color: var(--ink-dark);
-      background:
-        radial-gradient(circle at 15% 10%, rgba(212, 162, 76, 0.14), transparent 36%),
-        radial-gradient(circle at 86% 14%, rgba(200, 62, 59, 0.16), transparent 40%),
-        linear-gradient(180deg, var(--bg-night-deep) 0%, var(--bg-night-mid) 52%, #0c1f1c 100%);
-      overflow-x: hidden;
-    }
-
-    h1, h2, h3, .font-display {
-      font-family: "Fraunces", Georgia, serif;
-      letter-spacing: -0.015em;
-    }
-
-    .font-mono {
-      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
-    }
-
-    #snow-canvas {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-      z-index: 1;
-    }
-
-    .app-shell {
-      position: relative;
-      z-index: 2;
-      max-width: 1320px;
-      margin: 0 auto;
-      padding: 18px 18px 40px;
-      display: flex;
-      flex-direction: column;
-      gap: 18px;
-    }
-
-    /* Glass & Parchment Surfaces */
-    .glass-bar {
-      background: rgba(16, 42, 37, 0.78);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border: 1px solid rgba(233, 190, 107, 0.28);
-      border-radius: 22px;
-      box-shadow: var(--shadow-card);
-      color: var(--frost);
-    }
-
-    .parchment-card {
-      background: var(--parchment);
-      border: 1.5px solid var(--parchment-border);
-      border-radius: var(--radius-card);
-      box-shadow: var(--shadow-card);
-      padding: 20px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    .sub-panel {
-      background: var(--parchment-warm);
-      border: 1px solid var(--parchment-border);
-      border-radius: 16px;
-      padding: 13px 14px;
-    }
-
-    /* Header Layout */
-    .top-header {
-      padding: 16px 20px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-    }
-
-    .brand-group {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      min-width: 240px;
-    }
-
-    .brand-mark {
-      width: 52px;
-      height: 52px;
-      border-radius: 16px;
-      background: linear-gradient(145deg, var(--cranberry), var(--cranberry-dark));
-      border: 1.5px solid rgba(233, 190, 107, 0.65);
-      display: grid;
-      place-items: center;
-      font-size: 1.6rem;
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
-      flex-shrink: 0;
-    }
-
-    .brand-title {
-      margin: 0;
-      font-size: clamp(1.35rem, 2.5vw, 1.8rem);
-      font-weight: 800;
-      color: #fffaf0;
-      line-height: 1.15;
-    }
-
-    .brand-sub {
-      margin: 3px 0 0;
-      font-size: 0.84rem;
-      color: #bdd2cb;
-      font-weight: 500;
-    }
-
-    .active-player-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      background: rgba(250, 246, 238, 0.1);
-      border: 1px solid rgba(233, 190, 107, 0.42);
-      border-radius: 16px;
-      padding: 7px 12px;
-      cursor: pointer;
-      transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
-    }
-
-    .active-player-chip:hover {
-      background: rgba(250, 246, 238, 0.16);
-      border-color: var(--gold-bright);
-      transform: translateY(-1px);
-    }
-
-    .avatar-ring {
-      width: 36px;
-      height: 36px;
-      border-radius: 12px;
-      background: linear-gradient(135deg, rgba(212, 162, 76, 0.28), rgba(200, 62, 59, 0.28));
-      border: 1px solid rgba(233, 190, 107, 0.55);
-      display: grid;
-      place-items: center;
-      font-size: 1.2rem;
-      flex-shrink: 0;
-    }
-
-    .hud-stats-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .stat-pill {
-      background: rgba(11, 29, 26, 0.65);
-      border: 1px solid rgba(232, 243, 240, 0.14);
-      border-radius: 14px;
-      padding: 7px 12px;
-      display: flex;
-      flex-direction: column;
-      min-width: 82px;
-    }
-
-    .stat-pill .label {
-      font-size: 0.68rem;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: #9fb8b1;
-      font-weight: 700;
-    }
-
-    .stat-pill .value {
-      font-size: 1rem;
-      font-weight: 700;
-      color: var(--gold-bright);
-      line-height: 1.25;
-      margin-top: 1px;
-    }
-
-    .controls-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-    }
-
-    /* Tactile Nordic Buttons */
-    .btn {
-      font-family: "Plus Jakarta Sans", sans-serif;
-      font-weight: 700;
-      font-size: 0.86rem;
-      border-radius: var(--radius-btn);
-      padding: 10px 14px;
-      border: 1px solid transparent;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 7px;
-      transition: transform 0.14s ease, box-shadow 0.14s ease, background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
-    }
-
-    .btn:hover:not(:disabled) {
-      transform: translateY(-1.5px);
-    }
-
-    .btn:active:not(:disabled) {
-      transform: translateY(1px);
-    }
-
-    .btn:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-      transform: none;
-    }
-
-    .btn-crimson {
-      background: linear-gradient(180deg, #d44744 0%, var(--cranberry) 100%);
-      color: #fff;
-      border-color: rgba(255, 255, 255, 0.15);
-      box-shadow: 0 6px 16px rgba(158, 43, 41, 0.34);
-    }
-
-    .btn-crimson:hover:not(:disabled) {
-      background: linear-gradient(180deg, #de524f 0%, var(--cranberry-dark) 100%);
-    }
-
-    .btn-gold {
-      background: linear-gradient(180deg, var(--gold-bright) 0%, var(--gold) 100%);
-      color: #18231f;
-      border-color: rgba(255, 250, 235, 0.45);
-      box-shadow: 0 6px 16px rgba(212, 162, 76, 0.28);
-    }
-
-    .btn-pine {
-      background: linear-gradient(180deg, var(--pine-light) 0%, var(--pine) 100%);
-      color: #fff;
-      border-color: rgba(255, 255, 255, 0.16);
-      box-shadow: 0 6px 16px rgba(30, 86, 49, 0.28);
-    }
-
-    .btn-cream {
-      background: var(--parchment);
-      color: var(--ink-dark);
-      border-color: var(--parchment-border);
-      box-shadow: var(--shadow-soft);
-    }
-
-    .btn-cream:hover:not(:disabled) {
-      background: #fffdf8;
-      border-color: var(--gold);
-    }
-
-    .btn-ghost-dark {
-      background: rgba(250, 246, 238, 0.08);
-      color: var(--frost);
-      border-color: rgba(232, 243, 240, 0.2);
-    }
-
-    .btn-ghost-dark:hover:not(:disabled) {
-      background: rgba(250, 246, 238, 0.15);
-      border-color: rgba(233, 190, 107, 0.45);
-    }
-
-    .btn-ghost-dark.is-active {
-      background: rgba(43, 117, 68, 0.38);
-      border-color: #74d396;
-      color: #e9fff1;
-    }
-
-    /* Inline Banner */
-    .status-banner {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 11px 16px;
-      border-radius: 16px;
-      background: rgba(250, 246, 238, 0.96);
-      border-left: 5px solid var(--gold);
-      box-shadow: var(--shadow-soft);
-      font-size: 0.9rem;
-      font-weight: 600;
-      color: var(--ink-dark);
-    }
-
-    .status-banner.is-warn {
-      border-left-color: var(--cranberry);
-      background: #fff4f3;
-    }
-
-    .status-banner.is-success {
-      border-left-color: var(--pine-light);
-      background: #f1fbf4;
-    }
-
-    /* 3-Column Studio Grid */
-    .studio-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 18px;
-      align-items: start;
-    }
-
-    @media (max-width: 1080px) {
-      .studio-grid {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    .step-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 0.72rem;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.07em;
-      padding: 4px 10px;
-      border-radius: 999px;
-      background: rgba(30, 86, 49, 0.12);
-      color: var(--pine);
-    }
-
-    .card-header-row {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 10px;
-      padding-bottom: 10px;
-      border-bottom: 1px solid var(--parchment-border);
-    }
-
-    .card-title {
-      margin: 6px 0 0;
-      font-size: 1.32rem;
-      font-weight: 800;
-      color: var(--ink-dark);
-    }
-
-    .card-desc {
-      margin: 4px 0 0;
-      font-size: 0.85rem;
-      color: var(--ink-muted);
-      line-height: 1.45;
-    }
-
-    .field-group {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .field-label {
-      font-size: 0.78rem;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--ink-muted);
-    }
-
-    input[type="text"],
-    input[type="password"],
-    select {
-      width: 100%;
-      font-family: "Plus Jakarta Sans", sans-serif;
-      font-size: 0.9rem;
-      font-weight: 600;
-      color: var(--ink-dark);
-      background: #ffffff;
-      border: 1.5px solid #d5c7ad;
-      border-radius: 12px;
-      padding: 10px 12px;
-      outline: none;
-      transition: border-color 0.15s ease, box-shadow 0.15s ease;
-    }
-
-    input[type="text"]:focus,
-    input[type="password"]:focus,
-    select:focus {
-      border-color: var(--pine-light);
-      box-shadow: 0 0 0 3px rgba(43, 117, 68, 0.16);
-    }
-
-    .preset-pills {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 7px;
-    }
-
-    .preset-pill {
-      font-family: "Plus Jakarta Sans", sans-serif;
-      font-size: 0.78rem;
-      font-weight: 700;
-      padding: 6px 11px;
-      border-radius: 999px;
-      border: 1px solid #d4c5a8;
-      background: #ffffff;
-      color: var(--ink-dark);
-      cursor: pointer;
-      transition: all 0.14s ease;
-    }
-
-    .preset-pill:hover {
-      border-color: var(--cranberry);
-      background: #fff5f4;
-      color: var(--cranberry-dark);
-    }
-
-    .wrap-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 8px;
-    }
-
-    .wrap-option {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 9px 11px;
-      border-radius: 13px;
-      border: 1.5px solid #d6c8ad;
-      background: #ffffff;
-      font-size: 0.8rem;
-      font-weight: 700;
-      color: var(--ink-dark);
-      cursor: pointer;
-      text-align: left;
-      transition: all 0.14s ease;
-    }
-
-    .wrap-option.selected {
-      border-color: var(--cranberry);
-      background: #fff4f3;
-      box-shadow: 0 0 0 2px rgba(200, 62, 59, 0.16);
-    }
-
-    .wrap-swatch {
-      width: 22px;
-      height: 22px;
-      border-radius: 8px;
-      flex-shrink: 0;
-      border: 1px solid rgba(0, 0, 0, 0.14);
-    }
-
-    /* Santa's Real Photo Frame Section */
-    .photo-frame-card {
-      background: linear-gradient(160deg, #122f2a 0%, #0b1e1b 100%);
-      border: 1.5px solid rgba(233, 190, 107, 0.42);
-      border-radius: 18px;
-      padding: 14px;
-      color: var(--frost);
-      display: flex;
-      flex-direction: column;
-      gap: 11px;
-    }
-
-    .santa-photo-stage {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      background: rgba(250, 246, 238, 0.06);
-      border: 1px solid rgba(232, 243, 240, 0.12);
-      border-radius: 15px;
-      padding: 10px 12px;
-    }
-
-    .photo-frame-box {
-      position: relative;
-      width: 96px;
-      height: 96px;
-      border-radius: 14px;
-      overflow: hidden;
-      flex-shrink: 0;
-      background: #091614;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      transition: transform 0.2s ease, box-shadow 0.2s ease;
-    }
-
-    .photo-frame-box.style-gold {
-      border: 4px solid #e9be6b;
-      box-shadow: 0 0 0 2px #8a5e14, 0 8px 18px rgba(0, 0, 0, 0.45);
-    }
-
-    .photo-frame-box.style-candy {
-      border: 5px solid transparent;
-      background-image:
-        linear-gradient(#091614, #091614),
-        repeating-linear-gradient(45deg, #c83e3b 0px, #c83e3b 6px, #faf6ee 6px, #faf6ee 12px);
-      background-origin: border-box;
-      background-clip: padding-box, border-box;
-      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.45);
-    }
-
-    .photo-frame-box.style-pine {
-      border: 4px solid #2b7544;
-      box-shadow: 0 0 0 2px #c83e3b, 0 8px 18px rgba(0, 0, 0, 0.45);
-    }
-
-    .photo-frame-box img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
-
-    .photo-empty-hint {
-      text-align: center;
-      font-size: 0.72rem;
-      line-height: 1.25;
-      color: #b7cfc9;
-      padding: 6px;
-      font-weight: 600;
-    }
-
-    .photo-dropzone {
-      border: 1.5px dashed rgba(233, 190, 107, 0.55);
-      background: rgba(250, 246, 238, 0.05);
-      border-radius: 14px;
-      padding: 10px 12px;
-      text-align: center;
-      transition: background 0.15s ease, border-color 0.15s ease;
-    }
-
-    .photo-dropzone.is-dragover {
-      background: rgba(233, 190, 107, 0.16);
-      border-color: var(--gold-bright);
-    }
-
-    .frame-style-pills {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 6px;
-    }
-
-    .frame-style-pill {
-      font-family: "Plus Jakarta Sans", sans-serif;
-      font-size: 0.75rem;
-      font-weight: 700;
-      padding: 7px 6px;
-      border-radius: 11px;
-      border: 1px solid rgba(232, 243, 240, 0.22);
-      background: rgba(250, 246, 238, 0.08);
-      color: var(--frost);
-      cursor: pointer;
-      transition: all 0.14s ease;
-    }
-
-    .frame-style-pill.active {
-      background: var(--gold-bright);
-      color: #162420;
-      border-color: var(--gold-bright);
-    }
-
-    .preset-photo-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-
-    .preset-photo-chip {
-      font-family: "Plus Jakarta Sans", sans-serif;
-      font-size: 0.74rem;
-      font-weight: 700;
-      padding: 5px 9px;
-      border-radius: 999px;
-      border: 1px solid rgba(233, 190, 107, 0.35);
-      background: rgba(11, 29, 26, 0.65);
-      color: #f3e6c8;
-      cursor: pointer;
-    }
-
-    .preset-photo-chip:hover {
-      background: rgba(233, 190, 107, 0.2);
-    }
-
-    /* Queue / Tickets & Craft Parts */
-    .queue-list {
-      display: flex;
-      flex-direction: column;
-      gap: 9px;
-    }
-
-    .wish-ticket {
-      background: #ffffff;
-      border: 1.5px solid #ddd0b5;
-      border-radius: 15px;
-      padding: 11px 12px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      cursor: pointer;
-      transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
-    }
-
-    .wish-ticket:hover {
-      transform: translateY(-1px);
-      border-color: var(--gold);
-    }
-
-    .wish-ticket.is-selected {
-      border-color: var(--cranberry);
-      background: #fff8f7;
-      box-shadow: 0 0 0 2px rgba(200, 62, 59, 0.15);
-    }
-
-    .ticket-thumb {
-      width: 38px;
-      height: 38px;
-      border-radius: 10px;
-      object-fit: cover;
-      border: 1.5px solid var(--gold);
-      flex-shrink: 0;
-    }
-
-    .parts-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 8px;
-    }
-
-    .part-btn {
-      font-family: "Plus Jakarta Sans", sans-serif;
-      font-size: 0.82rem;
-      font-weight: 700;
-      padding: 9px 10px;
-      border-radius: 13px;
-      border: 1.5px solid #d6c8ad;
-      background: #ffffff;
-      color: var(--ink-dark);
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      transition: all 0.14s ease;
-    }
-
-    .part-btn:hover:not(:disabled) {
-      border-color: var(--pine-light);
-      background: #f3fbf5;
-    }
-
-    .part-btn.is-added {
-      border-color: var(--pine);
-      background: #e3f5e8;
-      color: var(--pine);
-    }
-
-    /* Sleigh Sky Scene */
-    .sky-scene {
-      position: relative;
-      height: 184px;
-      border-radius: 18px;
-      overflow: hidden;
-      background:
-        radial-gradient(circle at 78% 24%, rgba(255, 240, 190, 0.25), transparent 28%),
-        linear-gradient(180deg, #091917 0%, #12312b 68%, #1d463c 100%);
-      border: 1.5px solid rgba(233, 190, 107, 0.35);
-      padding: 12px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-    }
-
-    .sky-moon {
-      position: absolute;
-      top: 14px;
-      right: 18px;
-      width: 34px;
-      height: 34px;
-      border-radius: 50%;
-      background: radial-gradient(circle at 35% 35%, #fff7d6, #e6be6a);
-      box-shadow: 0 0 22px rgba(233, 190, 107, 0.55);
-      pointer-events: none;
-    }
-
-    .sky-hills {
-      position: absolute;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      height: 44px;
-      background: linear-gradient(180deg, #d9ece6 0%, #b5d4cb 100%);
-      border-top-left-radius: 65% 24px;
-      border-top-right-radius: 55% 28px;
-      opacity: 0.92;
-      pointer-events: none;
-    }
-
-    .sleigh-rig {
-      position: relative;
-      z-index: 3;
-      margin-top: auto;
-      margin-bottom: 14px;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      width: fit-content;
-      transition: transform 1.65s cubic-bezier(0.25, 0.85, 0.3, 1);
-    }
-
-    .sleigh-rig.is-flying {
-      transform: translateX(calc(100% + 220px)) translateY(-14px);
-    }
-
-    .sleigh-photo-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      background: rgba(11, 29, 26, 0.86);
-      border: 1px solid var(--gold-bright);
-      color: #fff3d1;
-      border-radius: 999px;
-      padding: 3px 8px 3px 4px;
-      font-size: 0.72rem;
-      font-weight: 700;
-      margin-bottom: 4px;
-      width: fit-content;
-    }
-
-    .sleigh-photo-badge img {
-      width: 22px;
-      height: 22px;
-      border-radius: 999px;
-      object-fit: cover;
-    }
-
-    .ready-gift-pill {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      background: #ffffff;
-      border: 1px solid #d9cbb0;
-      border-radius: 12px;
-      padding: 8px 11px;
-      font-size: 0.82rem;
-      font-weight: 700;
-    }
-
-    /* Bottom Roster & Delivered Log Section */
-    .bottom-grid {
-      display: grid;
-      grid-template-columns: 1.15fr 1fr;
-      gap: 18px;
-      align-items: start;
-    }
-
-    @media (max-width: 960px) {
-      .bottom-grid {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    .roster-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      background: #ffffff;
-      border: 1px solid #dfd2b8;
-      border-radius: 14px;
-      padding: 10px 13px;
-    }
-
-    .roster-row.is-current {
-      border-color: var(--pine-light);
-      background: #f2fbf4;
-    }
-
-    .delivered-item {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      background: #ffffff;
-      border: 1px solid #dfd2b8;
-      border-radius: 14px;
-      padding: 9px 12px;
-      font-size: 0.83rem;
-      font-weight: 600;
-    }
-
-    .badge-tag {
-      font-size: 0.72rem;
-      font-weight: 800;
-      padding: 3px 8px;
-      border-radius: 999px;
-      background: rgba(212, 162, 76, 0.22);
-      color: #6f4e10;
-    }
-
-    /* Login & Roster Modal */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      z-index: 40;
-      background: rgba(5, 14, 12, 0.72);
-      backdrop-filter: blur(6px);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-    }
-
-    .modal-backdrop.is-open {
-      display: flex;
-    }
-
-    .modal-card {
-      width: 100%;
-      max-width: 720px;
-      max-height: 90vh;
-      overflow-y: auto;
-      background: var(--parchment);
-      border: 2px solid var(--gold);
-      border-radius: 24px;
-      padding: 22px;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-    }
-
-    .avatar-picker-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 8px;
-    }
-
-    @media (min-width: 560px) {
-      .avatar-picker-grid {
-        grid-template-columns: repeat(6, minmax(0, 1fr));
-      }
-    }
-
-    .avatar-choice {
-      border: 1.5px solid #d6c8ad;
-      background: #ffffff;
-      border-radius: 14px;
-      padding: 9px 6px;
-      cursor: pointer;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 4px;
-      font-family: "Plus Jakarta Sans", sans-serif;
-      font-size: 0.75rem;
-      font-weight: 700;
-      color: var(--ink-dark);
-      transition: all 0.14s ease;
-    }
-
-    .avatar-choice span.emoji {
-      font-size: 1.4rem;
-      line-height: 1.1;
-    }
-
-    .avatar-choice.is-picked {
-      border-color: var(--cranberry);
-      background: #fff3f2;
-      box-shadow: 0 0 0 2px rgba(200, 62, 59, 0.18);
-    }
-
-    .tab-strip {
-      display: flex;
-      gap: 8px;
-      border-bottom: 1.5px solid var(--parchment-border);
-      padding-bottom: 10px;
-    }
-
-    .tab-btn {
-      font-family: "Plus Jakarta Sans", sans-serif;
-      font-size: 0.84rem;
-      font-weight: 800;
-      padding: 8px 14px;
-      border-radius: 12px;
-      border: 1px solid transparent;
-      background: transparent;
-      color: var(--ink-muted);
-      cursor: pointer;
-    }
-
-    .tab-btn.active {
-      background: var(--parchment-warm);
-      color: var(--ink-dark);
-      border-color: var(--parchment-border);
-    }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Noël Together — Shared Christmas Tree & Wishlist Maker</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Playfair Display & Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Canvas Confetti for Dec 25 Unwrapping -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        serif: ['"Playfair Display"', 'Georgia', 'serif'],
+                        sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+                    },
+                    colors: {
+                        evergreen: {
+                            950: '#091310',
+                            900: '#0F1E19',
+                            800: '#172A24',
+                            700: '#213B33',
+                        },
+                        gold: {
+                            300: '#FDE68A',
+                            400: '#FBBF24',
+                            500: '#D97706',
+                            warm: '#F5D076'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background: radial-gradient(circle at 50% 0%, #1C352D 0%, #0F1E19 55%, #09120F 100%);
+            color: #F8FAFC;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Frosted Glassmorphism */
+        .glass-panel {
+            background: rgba(23, 42, 36, 0.65);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(245, 208, 118, 0.18);
+            box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.55);
+        }
+
+        .glass-card {
+            background: rgba(15, 30, 25, 0.72);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        /* Fairy Lights Twinkle Animations */
+        @keyframes twinkle {
+            0%, 100% { opacity: 1; transform: scale(1); filter: drop-shadow(0 0 6px currentColor); }
+            50% { opacity: 0.35; transform: scale(0.85); filter: drop-shadow(0 0 1px currentColor); }
+        }
+        .fairy-light-1 { animation: twinkle 2.4s infinite ease-in-out; }
+        .fairy-light-2 { animation: twinkle 3.1s infinite ease-in-out 0.8s; }
+        .fairy-light-3 { animation: twinkle 2.7s infinite ease-in-out 1.5s; }
+
+        /* Star Topper Glow */
+        @keyframes starPulse {
+            0%, 100% { filter: drop-shadow(0 0 14px rgba(253, 224, 71, 0.9)) drop-shadow(0 0 28px rgba(245, 158, 11, 0.6)); transform: scale(1); }
+            50% { filter: drop-shadow(0 0 22px rgba(253, 224, 71, 1)) drop-shadow(0 0 40px rgba(245, 158, 11, 0.85)); transform: scale(1.06); }
+        }
+        .star-glow {
+            transform-origin: 250px 58px;
+            animation: starPulse 3s infinite ease-in-out;
+        }
+
+        /* Ornament Gentle Sway & Hover */
+        @keyframes gentleSway {
+            0%, 100% { transform: rotate(-2.5deg); }
+            50% { transform: rotate(2.5deg); }
+        }
+        .ornament-node {
+            cursor: grab;
+            transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.2s ease;
+            transform-origin: top center;
+        }
+        .ornament-node:hover {
+            transform: scale(1.18) translateY(-2px);
+            filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.65));
+            z-index: 30;
+        }
+        .ornament-node:active {
+            cursor: grabbing;
+        }
+
+        /* Gift Shake Animation for Sealed Modal */
+        @keyframes giftShake {
+            0%, 100% { transform: rotate(0deg); }
+            15% { transform: rotate(-10deg) scale(1.05); }
+            30% { transform: rotate(10deg) scale(1.05); }
+            45% { transform: rotate(-8deg); }
+            60% { transform: rotate(8deg); }
+            75% { transform: rotate(-4deg); }
+        }
+        .shake-gift {
+            animation: giftShake 0.9s ease-in-out;
+        }
+
+        /* Snow Canvas */
+        #snow-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: rgba(15, 30, 25, 0.4); }
+        ::-webkit-scrollbar-thumb { background: rgba(245, 208, 118, 0.25); border-radius: 999px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(245, 208, 118, 0.45); }
+    </style>
 </head>
-<body>
-  <canvas id="snow-canvas" aria-hidden="true"></canvas>
+<body class="font-sans antialiased selection:bg-amber-400/30 selection:text-amber-200">
 
-  <div class="app-shell">
-    <!-- Top Nordic Studio Bar -->
-    <header class="glass-bar top-header">
-      <div class="brand-group">
-        <div class="brand-mark" aria-hidden="true">🎄</div>
-        <div>
-          <h1 class="brand-title">Santa's Wishlist Workshop</h1>
-          <p class="brand-sub">Write wishes, frame real holiday photos &amp; fly Santa's sleigh</p>
-        </div>
-      </div>
+    <!-- Falling Snow Background Canvas -->
+    <canvas id="snow-canvas"></canvas>
 
-      <!-- Prominently Displays Who Is Playing Now -->
-      <button
-        type="button"
-        class="active-player-chip"
-        id="btn-open-login-chip"
-        title="Switch Player or Log In"
-      >
-        <div class="avatar-ring" id="header-player-avatar">🎅</div>
-        <div style="text-align: left;">
-          <div style="font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--gold-bright); font-weight: 800;">
-            Playing Now
-          </div>
-          <div style="font-size: 0.92rem; font-weight: 800; color: #ffffff;" id="header-player-name">
-            Guest Elf
-          </div>
-          <div style="font-size: 0.72rem; color: #bfd4ce;" id="header-player-meta">
-            Guest • Tap to switch
-          </div>
-        </div>
-      </button>
+    <!-- Toast Notification Stack -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 pointer-events-none"></div>
 
-      <!-- Live Counters -->
-      <div class="hud-stats-row">
-        <div class="stat-pill">
-          <span class="label">Joy Stars</span>
-          <span class="value font-mono" id="hud-joy-stars">0</span>
-        </div>
-        <div class="stat-pill">
-          <span class="label">Streak</span>
-          <span class="value font-mono" id="hud-streak">0</span>
-        </div>
-        <div class="stat-pill">
-          <span class="label">Best Stars</span>
-          <span class="value font-mono" id="hud-best-stars">0</span>
-        </div>
-        <div class="stat-pill">
-          <span class="label">Delivered</span>
-          <span class="value font-mono" id="hud-delivered">0</span>
-        </div>
-      </div>
+    <!-- TOP NAVIGATION HEADER -->
+    <header class="relative z-30 border-b border-amber-200/10 bg-evergreen-950/70 backdrop-blur-md sticky top-0">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+            <!-- Brand -->
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center text-evergreen-950 shadow-lg shadow-amber-500/20">
+                    <i class="fa-solid fa-tree text-lg"></i>
+                </div>
+                <div>
+                    <h1 class="font-serif text-lg sm:text-xl font-bold tracking-tight text-amber-100 flex items-center gap-2">
+                        Noël Together
+                        <span class="hidden sm:inline-block text-[11px] font-sans font-medium uppercase tracking-widest px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/25">
+                            Dec 25 Time-Capsule
+                        </span>
+                    </h1>
+                    <p class="text-xs text-emerald-200/60 hidden md:block">Decorate a shared tree & seal your secret wishes until Christmas Day</p>
+                </div>
+            </div>
 
-      <!-- Action Controls -->
-      <div class="controls-row">
-        <button type="button" class="btn btn-gold" id="btn-login-roster">
-          👤 Login / Roster
-        </button>
-        <button type="button" class="btn btn-ghost-dark is-active" id="btn-relaxed-pace">
-          ❄️ Gentle Pace: On
-        </button>
-        <button type="button" class="btn btn-ghost-dark is-active" id="btn-sound-toggle" aria-label="Toggle Holiday Chimes">
-          🔔 Sound: On
-        </button>
-        <button type="button" class="btn btn-ghost-dark" id="btn-reset-session">
-          ↺ Reset Round
-        </button>
-      </div>
+            <!-- Right Controls -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <!-- Snow Toggle -->
+                <button id="btn-snow-toggle" onclick="toggleSnow()" title="Toggle Falling Snow"
+                    class="px-3 py-1.5 rounded-lg glass-card hover:bg-emerald-800/40 text-xs font-medium text-emerald-100 flex items-center gap-1.5 transition">
+                    <i class="fa-regular fa-snowflake text-sky-300"></i>
+                    <span class="hidden sm:inline">Snow: On</span>
+                </button>
+
+                <!-- Dec 25 Unlock Preview Toggle -->
+                <label class="cursor-pointer px-3 py-1.5 rounded-lg glass-card hover:bg-amber-500/10 border border-amber-400/30 flex items-center gap-2 transition select-none">
+                    <input type="checkbox" id="toggle-dec25-preview" onchange="handlePreviewToggle(this.checked)" class="sr-only peer">
+                    <div class="w-8 h-4 bg-evergreen-950 rounded-full peer peer-checked:bg-amber-500 relative transition-colors border border-amber-200/20">
+                        <div class="w-3 h-3 bg-white rounded-full absolute top-0.5 left-0.5 transition-transform peer-checked:translate-x-4"></div>
+                    </div>
+                    <span class="text-xs font-semibold text-amber-200 flex items-center gap-1">
+                        <span>🎄 Preview Dec 25 Unlock</span>
+                    </span>
+                </label>
+
+                <!-- Leave / Switch Tree Button (Shown when inside a room) -->
+                <button id="btn-leave-room" onclick="leaveRoom()" class="hidden px-3 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/30 text-rose-200 text-xs font-medium transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-arrow-right-from-bracket"></i>
+                    <span class="hidden sm:inline">Switch Tree</span>
+                </button>
+            </div>
+        </div>
     </header>
 
-    <!-- Styled Inline Status Banner (replaces browser alerts/confirms) -->
-    <div class="status-banner" id="status-banner" role="status" aria-live="polite">
-      <span id="status-banner-text">
-        Welcome to Santa's Wishlist Workshop! Playing as Guest Elf — log in anytime so everyone's wishes &amp; stars are tracked.
-      </span>
-      <span class="badge-tag font-mono" id="sync-status-badge">Local Mode</span>
-    </div>
+    <!-- MAIN CONTENT -->
+    <main class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
 
-    <!-- Main 3-Step Gameplay Grid -->
-    <main class="studio-grid">
-      <!-- STEP 1: Write Wishlist & Santa's Real Photo Frame -->
-      <section class="parchment-card" aria-labelledby="step1-heading">
-        <div class="card-header-row">
-          <div>
-            <span class="step-badge">Step 01 • Wishlist &amp; Photo</span>
-            <h2 class="card-title" id="step1-heading">Write Wishlist &amp; Frame</h2>
-            <p class="card-desc">Pick or write a wish, pick wrapping paper, and place a real photo in Santa's frame.</p>
-          </div>
-        </div>
+        <!-- ========================================================= -->
+        <!-- VIEW 1: LOBBY / CREATE OR JOIN A CHRISTMAS TREE ROOM      -->
+        <!-- ========================================================= -->
+        <section id="view-lobby" class="max-w-xl mx-auto my-4 sm:my-10">
+            <div class="glass-panel rounded-3xl p-6 sm:p-9 relative overflow-hidden">
+                <!-- Decorative ambient corner glow -->
+                <div class="absolute -top-24 -right-24 w-48 h-48 bg-amber-400/15 rounded-full blur-3xl pointer-events-none"></div>
+                <div class="absolute -bottom-24 -left-24 w-48 h-48 bg-emerald-400/15 rounded-full blur-3xl pointer-events-none"></div>
 
-        <div class="field-group">
-          <label class="field-label" for="wish-recipient-input">Who Is This Wish For?</label>
-          <input type="text" id="wish-recipient-input" placeholder="e.g., Maya, Leo, or Family" maxlength="28" />
-        </div>
+                <div class="text-center mb-7">
+                    <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-amber-300/20 to-emerald-500/20 border border-amber-300/30 text-3xl mb-4 shadow-inner">
+                        🎄
+                    </div>
+                    <h2 class="font-serif text-2xl sm:text-3xl font-bold text-amber-100">Gather Around the Tree</h2>
+                    <p class="text-sm text-emerald-100/75 mt-2 max-w-md mx-auto">
+                        Create a shared holiday tree for your friends or family, hang secret wishlist ornaments on its branches, and unwrap them together on <strong class="text-amber-300">December 25th</strong>.
+                    </p>
+                </div>
 
-        <div class="field-group">
-          <label class="field-label" for="wish-item-input">Christmas Wish Item</label>
-          <input type="text" id="wish-item-input" placeholder="e.g., Wooden Train Set or Cozy Storybook" maxlength="44" />
-          <div class="preset-pills" id="wish-presets"></div>
-        </div>
+                <!-- Lobby Mode Switch Tabs -->
+                <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-evergreen-950/80 border border-white/10 mb-6">
+                    <button id="tab-btn-create" onclick="switchLobbyTab('create')"
+                        class="py-2.5 px-4 rounded-lg text-xs sm:text-sm font-semibold bg-gradient-to-r from-amber-500 to-amber-600 text-evergreen-950 shadow transition">
+                        ✨ Plant a New Tree
+                    </button>
+                    <button id="tab-btn-join" onclick="switchLobbyTab('join')"
+                        class="py-2.5 px-4 rounded-lg text-xs sm:text-sm font-semibold text-emerald-200/75 hover:text-white transition">
+                        🔑 Join with Invite Code
+                    </button>
+                </div>
 
-        <div class="field-group">
-          <span class="field-label">Wrapping Paper</span>
-          <div class="wrap-grid" id="wrap-options"></div>
-        </div>
+                <!-- FORM A: CREATE NEW TREE -->
+                <form id="form-create-tree" onsubmit="handleCreateTree(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-amber-200/80 mb-1.5">Tree Name</label>
+                        <input type="text" id="input-tree-name" required maxlength="36" placeholder="e.g., Cozy Cabin Crew 2026"
+                            class="w-full px-4 py-3 rounded-xl bg-evergreen-950/90 border border-emerald-400/20 text-white placeholder-emerald-200/30 text-sm focus:outline-none focus:border-amber-400 transition">
+                    </div>
 
-        <!-- Santa's Real Photo Frame -->
-        <div class="photo-frame-card" id="photo-frame-section">
-          <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
-            <strong style="font-size: 0.92rem; color: var(--gold-bright);">📸 Santa's Real Photo Frame</strong>
-            <button type="button" class="btn btn-ghost-dark" id="btn-clear-photo" style="padding: 5px 10px; font-size: 0.75rem;">
-              Clear Photo
-            </button>
-          </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-amber-200/80 mb-1.5">Your Name</label>
+                            <input type="text" id="input-creator-name" required maxlength="18" placeholder="e.g., Clara"
+                                class="w-full px-4 py-3 rounded-xl bg-evergreen-950/90 border border-emerald-400/20 text-white placeholder-emerald-200/30 text-sm focus:outline-none focus:border-amber-400 transition">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-amber-200/80 mb-1.5">Invite Code</label>
+                            <div class="flex gap-2">
+                                <input type="text" id="input-create-code" required maxlength="10"
+                                    class="w-full px-3.5 py-3 rounded-xl bg-evergreen-950/90 border border-emerald-400/20 text-amber-300 font-mono font-bold tracking-wider uppercase text-center text-sm focus:outline-none focus:border-amber-400 transition">
+                                <button type="button" onclick="regenerateInviteCode()" title="Generate New Code"
+                                    class="px-3.5 rounded-xl bg-evergreen-800 hover:bg-evergreen-700 border border-white/10 text-amber-200 transition">
+                                    <i class="fa-solid fa-dice"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
 
-          <div class="santa-photo-stage">
-            <!-- Custom Santa SVG Standing Beside the Photo Frame -->
-            <svg width="74" height="84" viewBox="0 0 76 86" aria-hidden="true" style="flex-shrink: 0;">
-              <circle cx="34" cy="30" r="16" fill="#f7d6b5" stroke="#3b2114" stroke-width="2" />
-              <path d="M19 33 Q34 53 49 33 Q45 49 34 50 Q23 49 19 33 Z" fill="#faf6ee" />
-              <circle cx="29" cy="27" r="2.2" fill="#182420" />
-              <circle cx="39" cy="27" r="2.2" fill="#182420" />
-              <circle cx="34" cy="31" r="2.7" fill="#d9726c" />
-              <path d="M18 20 Q34 2 50 20 Z" fill="#c83e3b" stroke="#7d1f1d" stroke-width="1.8" />
-              <circle cx="51" cy="19" r="4.5" fill="#faf6ee" />
-              <rect x="19" y="18" width="30" height="4.5" rx="2" fill="#faf6ee" />
-              <path d="M15 78 L19 50 L49 50 L54 78 Z" fill="#c83e3b" stroke="#7d1f1d" stroke-width="1.8" />
-              <circle cx="54" cy="56" r="5.5" fill="#f7d6b5" stroke="#3b2114" stroke-width="1.6" />
-            </svg>
+                    <div class="pt-1">
+                        <label class="flex items-center gap-2.5 cursor-pointer text-xs text-emerald-100/80 select-none">
+                            <input type="checkbox" id="chk-seed-friends" checked class="rounded accent-amber-500 w-4 h-4">
+                            <span>Pre-decorate with 4 sample friends' wishlist ornaments so the tree feels lively right away</span>
+                        </label>
+                    </div>
 
-            <div class="photo-frame-box style-gold" id="santa-photo-frame">
-              <img id="santa-photo-img" src="" alt="Framed holiday photo for Santa" style="display: none;" />
-              <div class="photo-empty-hint" id="santa-photo-placeholder">
-                🖼️<br />Santa's Frame
-              </div>
+                    <button type="submit"
+                        class="w-full py-3.5 rounded-xl bg-gradient-to-r from-amber-400 via-amber-500 to-amber-600 hover:from-amber-300 hover:to-amber-500 text-evergreen-950 font-bold text-sm shadow-lg shadow-amber-500/20 transition transform active:scale-[0.99] flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-sparkles"></i> Create & Enter Christmas Tree
+                    </button>
+                </form>
+
+                <!-- FORM B: JOIN EXISTING TREE -->
+                <form id="form-join-tree" onsubmit="handleJoinTree(event)" class="space-y-4 hidden">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-amber-200/80 mb-1.5">Friend's Tree Invite Code</label>
+                        <input type="text" id="input-join-code" required maxlength="10" placeholder="e.g., XMAS-2026"
+                            class="w-full px-4 py-3.5 rounded-xl bg-evergreen-950/90 border border-emerald-400/20 text-amber-300 font-mono font-bold tracking-widest uppercase text-center text-base focus:outline-none focus:border-amber-400 transition">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-amber-200/80 mb-1.5">Your Nickname</label>
+                        <input type="text" id="input-join-name" required maxlength="18" placeholder="e.g., Leo"
+                            class="w-full px-4 py-3 rounded-xl bg-evergreen-950/90 border border-emerald-400/20 text-white placeholder-emerald-200/30 text-sm focus:outline-none focus:border-amber-400 transition">
+                    </div>
+
+                    <button type="submit"
+                        class="w-full py-3.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-bold text-sm shadow-lg shadow-emerald-600/20 transition transform active:scale-[0.99] flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-door-open"></i> Join Friends' Tree
+                    </button>
+                </form>
+
+                <!-- Quick 1-Click Demo Tree Button -->
+                <div class="mt-6 pt-5 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-3">
+                    <span class="text-xs text-emerald-200/60">Want to explore immediately?</span>
+                    <button type="button" onclick="launchInstantDemo()"
+                        class="px-4 py-2 rounded-lg bg-white/5 hover:bg-white/10 border border-amber-300/25 text-amber-200 text-xs font-semibold transition flex items-center gap-1.5">
+                        <span>🎁 Launch Demo Tree (XMAS-2026)</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- VIEW 2: INTERACTIVE SHARED CHRISTMAS TREE STUDIO          -->
+        <!-- ========================================================= -->
+        <section id="view-tree-room" class="hidden space-y-6">
+
+            <!-- ROOM TOP BANNER: TREE INFO, INVITE CODE & LIVE DEC 25 COUNTDOWN -->
+            <div class="glass-panel rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
+                <div class="space-y-1">
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <h2 id="display-tree-title" class="font-serif text-xl sm:text-2xl font-bold text-amber-100">Cozy Cabin Tree</h2>
+                        <button onclick="copyInviteInfo()" title="Click to copy invite code"
+                            class="px-3 py-1 rounded-full bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/35 text-amber-300 font-mono text-xs font-bold tracking-wider flex items-center gap-1.5 transition">
+                            <i class="fa-solid fa-ticket"></i>
+                            <span id="display-room-code">XMAS-2026</span>
+                            <i class="fa-regular fa-copy text-[11px] opacity-80"></i>
+                        </button>
+                    </div>
+                    <p class="text-xs text-emerald-200/75">
+                        Signed in as <strong id="display-user-name" class="text-white">Guest</strong> •
+                        <span class="text-amber-200/90">Click anywhere on the pine tree branches to hang your wishlist ornament, or drag ornaments to rearrange!</span>
+                    </p>
+                </div>
+
+                <!-- Countdown Timer to Dec 25 -->
+                <div class="w-full lg:w-auto flex items-center justify-between lg:justify-end gap-3 bg-evergreen-950/80 border border-amber-300/20 rounded-xl px-4 py-2.5">
+                    <div class="flex items-center gap-2">
+                        <span class="text-lg">⏳</span>
+                        <div>
+                            <div id="countdown-label" class="text-[10px] uppercase tracking-wider font-semibold text-amber-300/80">Unlocks December 25</div>
+                            <div id="countdown-timer" class="font-mono text-sm sm:text-base font-bold text-white tracking-tight">
+                                09d 04h 28m 15s
+                            </div>
+                        </div>
+                    </div>
+                    <button onclick="openOrnamentCreator()"
+                        class="px-3.5 py-2 rounded-lg bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-evergreen-950 font-bold text-xs shadow transition flex items-center gap-1.5 shrink-0">
+                        <i class="fa-solid fa-plus"></i>
+                        <span>Hang Wishlist</span>
+                    </button>
+                </div>
             </div>
 
-            <div style="min-width: 0; flex: 1;">
-              <div style="font-size: 0.84rem; font-weight: 800; color: #fff6de; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" id="photo-caption-preview">
-                No real photo attached yet
-              </div>
-              <div style="font-size: 0.73rem; color: #b9d2cc; margin-top: 3px; line-height: 1.3;" id="photo-status-note">
-                PNG, JPG, WebP or GIF (max 4 MB)
-              </div>
+            <!-- MAIN WORKSPACE GRID: INTERACTIVE TREE + FRIENDS' ORNAMENT DIRECTORY -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+                <!-- LEFT / CENTER: INTERACTIVE SVG CHRISTMAS TREE STAGE (7 cols) -->
+                <div class="lg:col-span-7 glass-panel rounded-3xl p-4 sm:p-6 flex flex-col items-center relative overflow-hidden">
+                    <!-- Top Status Pill -->
+                    <div class="w-full flex items-center justify-between text-xs mb-2 z-10">
+                        <span id="tree-lock-badge" class="px-3 py-1 rounded-full bg-rose-500/15 border border-rose-400/30 text-rose-200 font-medium flex items-center gap-1.5">
+                            <i class="fa-solid fa-lock"></i> Sealed Until Dec 25
+                        </span>
+                        <span class="text-emerald-200/60">
+                            <i class="fa-solid fa-hand-pointer mr-1 text-amber-300"></i> Tap tree to place • Tap ornament to inspect
+                        </span>
+                    </div>
+
+                    <!-- SVG TREE CANVAS -->
+                    <div class="w-full max-w-[480px] aspect-[5/6] relative select-none my-1">
+                        <svg id="christmas-tree-svg" viewBox="0 0 500 600" class="w-full h-full drop-shadow-2xl overflow-visible">
+                            <defs>
+                                <!-- Rich Pine Layer Gradients -->
+                                <linearGradient id="pineGrad1" x1="0%" y1="0%" x2="100%" y2="100%">
+                                    <stop offset="0%" stop-color="#2D6A4F"/>
+                                    <stop offset="100%" stop-color="#1B4332"/>
+                                </linearGradient>
+                                <linearGradient id="pineGrad2" x1="0%" y1="0%" x2="100%" y2="100%">
+                                    <stop offset="0%" stop-color="#245841"/>
+                                    <stop offset="100%" stop-color="#143627"/>
+                                </linearGradient>
+                                <linearGradient id="pineGrad3" x1="0%" y1="0%" x2="100%" y2="100%">
+                                    <stop offset="0%" stop-color="#1D4A36"/>
+                                    <stop offset="100%" stop-color="#0E291D"/>
+                                </linearGradient>
+                                <linearGradient id="trunkGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                                    <stop offset="0%" stop-color="#3E2723"/>
+                                    <stop offset="50%" stop-color="#5D4037"/>
+                                    <stop offset="100%" stop-color="#2E1B18"/>
+                                </linearGradient>
+                                <radialGradient id="snowFloorGrad" cx="50%" cy="50%" r="50%">
+                                    <stop offset="0%" stop-color="rgba(226, 232, 240, 0.28)"/>
+                                    <stop offset="100%" stop-color="rgba(226, 232, 240, 0)"/>
+                                </radialGradient>
+                            </defs>
+
+                            <!-- Snowy Base Mound -->
+                            <ellipse cx="250" cy="560" rx="195" ry="26" fill="url(#snowFloorGrad)" />
+
+                            <!-- Tree Trunk -->
+                            <rect x="224" y="485" width="52" height="72" rx="6" fill="url(#trunkGrad)" />
+
+                            <!-- Decorative Wrapped Presents under the tree -->
+                            <g transform="translate(145, 515)">
+                                <rect x="0" y="10" width="44" height="34" rx="4" fill="#B91C1C"/>
+                                <rect x="19" y="10" width="6" height="34" fill="#FBBF24"/>
+                                <rect x="0" y="24" width="44" height="6" fill="#FBBF24"/>
+                                <path d="M22 10 C14 2, 10 10, 22 10 C34 2, 30 10, 22 10" stroke="#FBBF24" stroke-width="3" fill="none"/>
+                            </g>
+                            <g transform="translate(305, 520)">
+                                <rect x="0" y="8" width="38" height="30" rx="4" fill="#1D4ED8"/>
+                                <rect x="16" y="8" width="6" height="30" fill="#FDE68A"/>
+                                <rect x="0" y="20" width="38" height="6" fill="#FDE68A"/>
+                            </g>
+
+                            <!-- CLICKABLE PINE TREE TIERS (Bottom to Top) -->
+                            <g id="tree-foliage-group" class="cursor-crosshair">
+                                <!-- Tier 4 (Bottom Wide Tier) -->
+                                <path d="M250 320 C200 375, 130 435, 72 492 C110 502, 145 495, 175 505 C210 495, 230 508, 250 505 C270 508, 290 495, 325 505 C355 495, 390 502, 428 492 C370 435, 300 375, 250 320 Z"
+                                    fill="url(#pineGrad3)" stroke="#0B2218" stroke-width="2"/>
+                                <!-- Tier 3 -->
+                                <path d="M250 230 C205 280, 150 335, 102 388 C135 396, 165 388, 192 398 C220 390, 235 400, 250 398 C265 400, 280 390, 308 398 C335 388, 365 396, 398 388 C350 335, 295 280, 250 230 Z"
+                                    fill="url(#pineGrad2)" stroke="#0E291D" stroke-width="2"/>
+                                <!-- Tier 2 -->
+                                <path d="M250 145 C215 190, 170 240, 132 288 C160 295, 185 288, 208 296 C228 290, 240 298, 250 296 C260 298, 272 290, 292 296 C315 288, 340 295, 368 288 C330 240, 285 190, 250 145 Z"
+                                    fill="url(#pineGrad1)" stroke="#133425" stroke-width="2"/>
+                                <!-- Tier 1 (Top Crown) -->
+                                <path d="M250 68 C224 108, 194 148, 166 188 C188 194, 208 188, 224 195 C236 191, 244 196, 250 195 C256 196, 264 191, 276 195 C292 188, 312 194, 334 188 C306 148, 276 108, 250 68 Z"
+                                    fill="#2F7355" stroke="#18402E" stroke-width="2"/>
+                            </g>
+
+                            <!-- Warm Golden Garland Swags -->
+                            <g fill="none" stroke="rgba(253, 224, 71, 0.32)" stroke-width="2.2" stroke-dasharray="5 5" pointer-events="none">
+                                <path d="M180 175 Q 250 205 320 175"/>
+                                <path d="M148 272 Q 250 312 352 272"/>
+                                <path d="M118 372 Q 250 422 382 372"/>
+                                <path d="M90 474 Q 250 528 410 474"/>
+                            </g>
+
+                            <!-- Twinkling Fairy Lights Layer -->
+                            <g id="fairy-lights-layer" pointer-events="none">
+                                <circle cx="215" cy="145" r="3.5" fill="#FDE047" class="fairy-light-1"/>
+                                <circle cx="282" cy="158" r="3.5" fill="#FCA5A5" class="fairy-light-2"/>
+                                <circle cx="248" cy="182" r="3.5" fill="#93C5FD" class="fairy-light-3"/>
+                                <circle cx="176" cy="245" r="4" fill="#FDE047" class="fairy-light-2"/>
+                                <circle cx="235" cy="260" r="4" fill="#FDBA74" class="fairy-light-1"/>
+                                <circle cx="315" cy="252" r="4" fill="#FDE047" class="fairy-light-3"/>
+                                <circle cx="145" cy="345" r="4" fill="#FCA5A5" class="fairy-light-3"/>
+                                <circle cx="210" cy="365" r="4" fill="#FDE047" class="fairy-light-1"/>
+                                <circle cx="288" cy="358" r="4" fill="#93C5FD" class="fairy-light-2"/>
+                                <circle cx="352" cy="348" r="4" fill="#FDE047" class="fairy-light-1"/>
+                                <circle cx="118" cy="450" r="4.5" fill="#FDE047" class="fairy-light-2"/>
+                                <circle cx="190" cy="472" r="4.5" fill="#FDBA74" class="fairy-light-3"/>
+                                <circle cx="268" cy="465" r="4.5" fill="#FCA5A5" class="fairy-light-1"/>
+                                <circle cx="342" cy="475" r="4.5" fill="#FDE047" class="fairy-light-2"/>
+                                <circle cx="392" cy="452" r="4.5" fill="#93C5FD" class="fairy-light-3"/>
+                            </g>
+
+                            <!-- Glowing Star Topper -->
+                            <g class="star-glow" pointer-events="none">
+                                <polygon points="250,24 259,46 283,48 265,63 271,86 250,74 229,86 235,63 217,48 241,46"
+                                    fill="#FDE047" stroke="#F59E0B" stroke-width="2" stroke-linejoin="round"/>
+                                <circle cx="250" cy="57" r="6" fill="#FFFFFF" opacity="0.8"/>
+                            </g>
+
+                            <!-- DYNAMIC ORNAMENTS LAYER (Injected by JS) -->
+                            <g id="ornaments-layer"></g>
+                        </svg>
+                    </div>
+                </div>
+
+                <!-- RIGHT PANEL: FRIENDS' ORNAMENT LIST & CONTROLS (5 cols) -->
+                <div class="lg:col-span-5 space-y-5">
+                    <!-- Action Card -->
+                    <div class="glass-panel rounded-2xl p-5">
+                        <div class="flex items-center justify-between mb-3">
+                            <h3 class="font-serif text-lg font-bold text-amber-100 flex items-center gap-2">
+                                <span>🎁 Hung Ornaments</span>
+                                <span id="ornament-count-pill" class="font-sans text-xs px-2.5 py-0.5 rounded-full bg-amber-400/20 text-amber-300 font-semibold">0</span>
+                            </h3>
+                            <button onclick="addSampleFriendOrnament()" title="Simulate another friend hanging an ornament"
+                                class="text-xs px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-emerald-200 transition flex items-center gap-1">
+                                <i class="fa-solid fa-user-plus text-amber-300"></i> + Sample Friend
+                            </button>
+                        </div>
+
+                        <p class="text-xs text-emerald-200/70 mb-4">
+                            Click any ornament on the tree or in the list below to inspect its tag. When <strong class="text-amber-300">Dec 25 Unlock</strong> is active, click to unwrap their wish!
+                        </p>
+
+                        <!-- Scrollable Ornament Roster -->
+                        <div id="ornament-roster-list" class="space-y-2.5 max-h-[380px] overflow-y-auto pr-1">
+                            <!-- Items populated via JS -->
+                        </div>
+                    </div>
+
+                    <!-- Share Invite Card -->
+                    <div class="glass-card rounded-2xl p-4 flex items-center justify-between gap-3">
+                        <div class="text-xs">
+                            <div class="font-semibold text-amber-200">Invite Friends to Decorate</div>
+                            <div class="text-emerald-200/65 mt-0.5">Open another tab or share code <span id="footer-code-hint" class="font-mono text-amber-300 font-bold">XMAS-2026</span> to sync live!</div>
+                        </div>
+                        <button onclick="copyInviteInfo()"
+                            class="px-3.5 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/30 text-emerald-200 text-xs font-semibold shrink-0 transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-share-nodes"></i> Copy Invite
+                        </button>
+                    </div>
+                </div>
             </div>
-          </div>
-
-          <div class="photo-dropzone" id="photo-dropzone">
-            <input type="file" id="photo-file-input" accept="image/png,image/jpeg,image/webp,image/gif" style="display: none;" />
-            <div style="font-size: 0.78rem; color: #d8ece6; font-weight: 600; margin-bottom: 7px;">
-              Drop a picture here or choose a file from your device
-            </div>
-            <button type="button" class="btn btn-gold" id="btn-choose-photo" style="padding: 7px 12px; font-size: 0.8rem;">
-              📁 Upload Real Picture
-            </button>
-          </div>
-
-          <input
-            type="text"
-            id="photo-caption-input"
-            placeholder="Photo caption (e.g., Holiday Family Smile)"
-            maxlength="38"
-            style="padding: 8px 11px; font-size: 0.84rem;"
-          />
-
-          <div class="frame-style-pills" id="frame-style-pills">
-            <button type="button" class="frame-style-pill active" data-frame="style-gold">✨ Classic Gold</button>
-            <button type="button" class="frame-style-pill" data-frame="style-candy">🍬 Candy Cane</button>
-            <button type="button" class="frame-style-pill" data-frame="style-pine">🌲 Pine &amp; Berry</button>
-          </div>
-
-          <div class="preset-photo-row">
-            <button type="button" class="preset-photo-chip" data-preset-photo="tree">🎄 Holiday Tree Scene</button>
-            <button type="button" class="preset-photo-chip" data-preset-photo="cabin">❄️ Snowy Cabin Scene</button>
-            <button type="button" class="preset-photo-chip" data-preset-photo="cocoa">☕ Cocoa &amp; Lanterns</button>
-          </div>
-        </div>
-
-        <button type="button" class="btn btn-crimson" id="btn-send-wishlist" style="width: 100%; padding: 12px 16px;">
-          ✉️ Send Wishlist to Workshop
-        </button>
-      </section>
-
-      <!-- STEP 2: Craft & Wrap Bench -->
-      <section class="parchment-card" aria-labelledby="step2-heading">
-        <div class="card-header-row">
-          <div>
-            <span class="step-badge">Step 02 • Workshop Bench</span>
-            <h2 class="card-title" id="step2-heading">Craft &amp; Wrap Gifts</h2>
-            <p class="card-desc">Select a wish ticket, gather its workshop parts (or use Elf Helper), and wrap it neatly.</p>
-          </div>
-          <button type="button" class="btn btn-cream" id="btn-elf-helper" style="padding: 8px 11px; font-size: 0.78rem;">
-            🧝 Elf Helper
-          </button>
-        </div>
-
-        <div class="sub-panel">
-          <div style="font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-muted);">
-            Active Wish Ticket
-          </div>
-          <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 6px;">
-            <div style="min-width: 0;">
-              <div style="font-size: 0.98rem; font-weight: 800; color: var(--ink-dark);" id="active-ticket-title">
-                No wish ticket selected
-              </div>
-              <div style="font-size: 0.8rem; font-weight: 600; color: var(--ink-muted); margin-top: 2px;" id="active-ticket-parts">
-                Parts needed: —
-              </div>
-            </div>
-            <img id="active-ticket-photo" src="" alt="Ticket photo" class="ticket-thumb" style="display: none;" />
-          </div>
-        </div>
-
-        <div class="field-group">
-          <span class="field-label">Workshop Parts (or press 1–6)</span>
-          <div class="parts-grid" id="parts-grid"></div>
-        </div>
-
-        <div class="field-group">
-          <span class="field-label">Open Wish Queue</span>
-          <div class="queue-list" id="wish-queue-list"></div>
-        </div>
-
-        <button type="button" class="btn btn-pine" id="btn-wrap-gift" style="width: 100%; padding: 12px 16px;" disabled>
-          🎁 Craft &amp; Wrap Gift
-        </button>
-      </section>
-
-      <!-- STEP 3: Santa's Sleigh Delivery -->
-      <section class="parchment-card" aria-labelledby="step3-heading">
-        <div class="card-header-row">
-          <div>
-            <span class="step-badge">Step 03 • Starry Sky</span>
-            <h2 class="card-title" id="step3-heading">Santa's Sleigh Launch</h2>
-            <p class="card-desc">Load wrapped gifts and fly Santa's sleigh across the night sky to deliver wishes.</p>
-          </div>
-          <span class="badge-tag font-mono" id="wrapped-counter-badge">0 Ready</span>
-        </div>
-
-        <div class="sky-scene" id="sky-scene">
-          <div class="sky-moon" aria-hidden="true"></div>
-          <div style="position: relative; z-index: 3;">
-            <div class="sleigh-photo-badge" id="sleigh-photo-badge" style="display: none;">
-              <img id="sleigh-photo-thumb" src="" alt="Sleigh photo keepsake" />
-              <span id="sleigh-photo-text">Photo Keepsake</span>
-            </div>
-            <div style="font-size: 0.82rem; font-weight: 700; color: #e9f6f2;" id="sleigh-flight-caption">
-              Santa's sleigh is resting by the snowy ridge.
-            </div>
-          </div>
-
-          <div class="sleigh-rig" id="sleigh-rig">
-            <span style="font-size: 1.5rem;" aria-hidden="true">🦌</span>
-            <span style="font-size: 2rem;" aria-hidden="true">🛷</span>
-            <span style="font-size: 1.45rem;" aria-hidden="true">🎅</span>
-          </div>
-
-          <div class="sky-hills" aria-hidden="true"></div>
-        </div>
-
-        <div class="field-group">
-          <span class="field-label">Wrapped Gifts Ready for Sleigh</span>
-          <div class="queue-list" id="wrapped-gifts-list"></div>
-        </div>
-
-        <button type="button" class="btn btn-crimson" id="btn-launch-sleigh" style="width: 100%; padding: 12px 16px;" disabled>
-          🛷 Launch Santa's Sleigh
-        </button>
-      </section>
+        </section>
     </main>
 
-    <!-- Bottom Section: Who's Playing / Player Log + Delivered Wishes Shelf -->
-    <section class="bottom-grid">
-      <div class="parchment-card">
-        <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px;">
-          <div>
-            <h2 style="margin: 0; font-size: 1.2rem; font-weight: 800;">👥 Who's Playing &amp; Player Log</h2>
-            <p class="card-desc">See everyone playing on this device, their stars &amp; photos, and recent activity.</p>
-          </div>
-          <button type="button" class="btn btn-cream" id="btn-open-roster-bottom" style="padding: 8px 12px; font-size: 0.8rem;">
-            Switch / Log In
-          </button>
-        </div>
-
-        <div class="queue-list" id="roster-summary-list"></div>
-
-        <div class="sub-panel">
-          <div style="font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-muted); margin-bottom: 6px;">
-            Recent Play Activity
-          </div>
-          <div class="queue-list" id="activity-feed-list"></div>
-        </div>
-      </div>
-
-      <div class="parchment-card">
-        <div>
-          <h2 style="margin: 0; font-size: 1.2rem; font-weight: 800;">🌟 Delivered Wishes Shelf</h2>
-          <p class="card-desc">Every wish delivered by Santa, showing who played and any framed holiday photo.</p>
-        </div>
-        <div class="queue-list" id="delivered-shelf-list"></div>
-      </div>
-    </section>
-  </div>
-
-  <!-- Player Login & Roster Modal -->
-  <div class="modal-backdrop" id="login-modal" role="dialog" aria-modal="true" aria-labelledby="login-modal-title">
-    <div class="modal-card">
-      <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;">
-        <div>
-          <h2 style="margin: 0; font-size: 1.45rem; font-weight: 800;" id="login-modal-title">
-            Player Login &amp; Holiday Roster
-          </h2>
-          <p class="card-desc">
-            Play immediately or sign in with your name, avatar, and role so we always know who is playing.
-          </p>
-        </div>
-        <button type="button" class="btn btn-cream" id="btn-close-modal" style="padding: 8px 12px;">
-          ✕
-        </button>
-      </div>
-
-      <div class="tab-strip" role="tablist">
-        <button type="button" class="tab-btn active" data-modal-tab="login-tab">Log In / Create Profile</button>
-        <button type="button" class="tab-btn" data-modal-tab="profiles-tab">Saved Players (<span id="modal-profile-count">0</span>)</button>
-      </div>
-
-      <div id="login-tab">
-        <form id="player-login-form" style="display: flex; flex-direction: column; gap: 14px;">
-          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px;">
-            <div class="field-group">
-              <label class="field-label" for="login-name-input">Player Name *</label>
-              <input type="text" id="login-name-input" placeholder="e.g., Maya, Dad, Alex" maxlength="24" required />
-            </div>
-            <div class="field-group">
-              <label class="field-label" for="login-role-select">Role / Tag</label>
-              <select id="login-role-select">
-                <option value="Kid">Kid</option>
-                <option value="Parent">Parent</option>
-                <option value="Friend">Friend</option>
-                <option value="Guest">Guest</option>
-              </select>
-            </div>
-            <div class="field-group">
-              <label class="field-label" for="login-pin-input">Optional 4-Digit PIN</label>
-              <input type="password" id="login-pin-input" placeholder="Optional PIN" maxlength="8" inputmode="numeric" />
-            </div>
-          </div>
-
-          <div class="field-group">
-            <span class="field-label">Choose Holiday Avatar</span>
-            <div class="avatar-picker-grid" id="avatar-picker-grid"></div>
-          </div>
-
-          <div id="modal-inline-feedback" style="display: none; padding: 9px 12px; border-radius: 12px; font-size: 0.84rem; font-weight: 700; background: #fff3f2; color: var(--cranberry-dark); border: 1px solid rgba(200, 62, 59, 0.35);"></div>
-
-          <div style="display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end;">
-            <button type="button" class="btn btn-cream" id="btn-continue-guest">
-              Continue as Guest
+    <!-- ========================================================= -->
+    <!-- MODAL 1: CREATE / CUSTOMIZE WISHLIST ORNAMENT             -->
+    <!-- ========================================================= -->
+    <div id="modal-create-ornament" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm hidden flex items-center justify-center p-4">
+        <div class="glass-panel rounded-3xl max-w-md w-full p-6 sm:p-7 relative border border-amber-300/30 shadow-2xl">
+            <button onclick="closeOrnamentCreator()" class="absolute top-5 right-5 text-emerald-200/60 hover:text-white transition">
+                <i class="fa-solid fa-xmark text-lg"></i>
             </button>
-            <button type="submit" class="btn btn-crimson">
-              🎄 Start Playing as This Player
-            </button>
-          </div>
-        </form>
-      </div>
 
-      <div id="profiles-tab" style="display: none;">
-        <div class="queue-list" id="modal-profiles-list"></div>
-      </div>
+            <div class="flex items-center gap-3 mb-5">
+                <div id="creator-preview-badge" class="w-12 h-12 rounded-2xl bg-evergreen-950 border border-amber-300/30 flex items-center justify-center shadow-inner">
+                    <!-- Mini SVG preview updated live -->
+                </div>
+                <div>
+                    <h3 class="font-serif text-xl font-bold text-amber-100">Craft Your Ornament</h3>
+                    <p class="text-xs text-emerald-200/70">Sealed safely on the tree until December 25th</p>
+                </div>
+            </div>
+
+            <form onsubmit="handleSaveOrnament(event)" class="space-y-4">
+                <!-- Style Picker -->
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-amber-200/80 mb-2">1. Ornament Shape</label>
+                    <div id="style-picker-grid" class="grid grid-cols-3 gap-2">
+                        <!-- Buttons injected by JS -->
+                    </div>
+                </div>
+
+                <!-- Color Palette Picker -->
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-amber-200/80 mb-2">2. Holiday Finish</label>
+                    <div id="color-picker-grid" class="flex flex-wrap gap-2.5">
+                        <!-- Color swatches injected by JS -->
+                    </div>
+                </div>
+
+                <!-- Author Name -->
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-amber-200/80 mb-1.5">3. Your Name / Tag</label>
+                    <input type="text" id="ornament-author-input" required maxlength="18" placeholder="Your name"
+                        class="w-full px-3.5 py-2.5 rounded-xl bg-evergreen-950/90 border border-emerald-400/20 text-white text-sm focus:outline-none focus:border-amber-400">
+                </div>
+
+                <!-- Secret Wishlist Note -->
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-amber-200/80 mb-1.5">4. Secret Christmas Wishlist</label>
+                    <textarea id="ornament-wish-input" required rows="3" maxlength="240"
+                        placeholder="Write your secret wish, holiday hope, or gift hint for Dec 25..."
+                        class="w-full px-3.5 py-2.5 rounded-xl bg-evergreen-950/90 border border-emerald-400/20 text-white placeholder-emerald-200/30 text-sm focus:outline-none focus:border-amber-400 resize-none"></textarea>
+                </div>
+
+                <div class="pt-1 flex gap-2.5">
+                    <button type="button" onclick="closeOrnamentCreator()"
+                        class="flex-1 py-3 rounded-xl bg-white/5 hover:bg-white/10 text-emerald-100 text-xs font-semibold transition">
+                        Cancel
+                    </button>
+                    <button type="submit"
+                        class="flex-[2] py-3 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-evergreen-950 font-bold text-sm shadow-lg transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i> Hang on Tree
+                    </button>
+                </div>
+            </form>
+        </div>
     </div>
-  </div>
 
-  <script>
-    (function () {
-      "use strict";
+    <!-- ========================================================= -->
+    <!-- MODAL 2: SEALED ORNAMENT (BEFORE DEC 25)                  -->
+    <!-- ========================================================= -->
+    <div id="modal-sealed" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden flex items-center justify-center p-4">
+        <div class="glass-panel rounded-3xl max-w-sm w-full p-7 text-center relative border border-rose-400/30 shadow-2xl">
+            <button onclick="closeSealedModal()" class="absolute top-4 right-4 text-emerald-200/60 hover:text-white">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
 
-      // =======================================================================
-      // Optional Firebase Sync Hook (Gracefully falls back to localStorage)
-      // =======================================================================
-      // To enable optional cloud sync on a hosted page, define window.__FIREBASE_CONFIG__
-      // before this script runs. Otherwise, all player profiles, activity logs, and
-      // wishes run cleanly offline/locally in localStorage.
-      const FirebaseBridge = (() => {
-        let ready = false;
-        let db = null;
-        let firestoreMod = null;
+            <div id="sealed-gift-icon" class="w-20 h-20 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-rose-500/20 to-amber-500/20 border border-amber-300/30 flex items-center justify-center text-4xl shake-gift">
+                🎁
+            </div>
 
-        async function init() {
-          const cfg = window.__FIREBASE_CONFIG__;
-          if (!cfg || typeof cfg !== "object" || !cfg.projectId) {
-            return false;
-          }
-          try {
-            const appMod = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");
-            const fsMod = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
-            const app = appMod.initializeApp(cfg);
-            db = fsMod.getFirestore(app);
-            firestoreMod = fsMod;
-            ready = true;
-            return true;
-          } catch (_) {
-            ready = false;
-            return false;
-          }
-        }
+            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-500/20 border border-rose-400/30 text-rose-200 text-xs font-semibold mb-3">
+                <i class="fa-solid fa-lock"></i> Sealed Until December 25
+            </div>
 
-        async function syncPlayer(player) {
-          if (!ready || !db || !firestoreMod || !player) return;
-          try {
-            const safeId = encodeURIComponent(player.id || player.name.toLowerCase());
-            const ref = firestoreMod.doc(db, "santas_wishlist_players", safeId);
-            await firestoreMod.setDoc(ref, {
-              name: player.name,
-              avatar: player.avatar,
-              role: player.role,
-              joyStars: player.joyStars,
-              bestStars: player.bestStars,
-              wishesDelivered: player.wishesDelivered,
-              photosAdded: player.photosAdded,
-              lastActiveAt: player.lastActiveAt,
-              updatedAt: Date.now()
-            }, { merge: true });
-          } catch (_) {}
-        }
+            <h3 class="font-serif text-2xl font-bold text-amber-100">
+                <span id="sealed-author-name">Friend</span>'s Secret Wish
+            </h3>
+            <p class="text-xs text-emerald-200/75 mt-2 leading-relaxed">
+                No peeking yet! This wishlist ornament is safely ribbon-tied until Christmas morning.
+            </p>
 
-        async function syncActivity(entry) {
-          if (!ready || !db || !firestoreMod || !entry) return;
-          try {
-            const col = firestoreMod.collection(db, "santas_wishlist_activity");
-            await firestoreMod.addDoc(col, entry);
-          } catch (_) {}
-        }
+            <div class="my-5 p-3.5 rounded-2xl bg-evergreen-950/90 border border-white/10">
+                <div class="text-[10px] uppercase tracking-widest text-amber-300/75 font-semibold">Unlocks In</div>
+                <div id="sealed-modal-countdown" class="font-mono text-base font-bold text-white mt-0.5">09d 04h 28m 15s</div>
+            </div>
 
-        return {
-          init,
-          syncPlayer,
-          syncActivity,
-          isReady: () => ready
+            <div class="flex flex-col gap-2">
+                <button onclick="enablePreviewAndUnwrapCurrent()"
+                    class="w-full py-2.5 rounded-xl bg-amber-400/20 hover:bg-amber-400/30 border border-amber-400/40 text-amber-200 text-xs font-semibold transition">
+                    🎄 Enable Dec 25 Preview & Open Now
+                </button>
+                <button onclick="closeSealedModal()"
+                    class="w-full py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-emerald-200/80 text-xs font-medium transition">
+                    Keep It a Surprise
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 3: UNWRAPPED WISHLIST REVEAL (ON DEC 25 / PREVIEW)  -->
+    <!-- ========================================================= -->
+    <div id="modal-unwrapped" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden flex items-center justify-center p-4">
+        <div class="glass-panel rounded-3xl max-w-md w-full p-7 text-center relative border-2 border-amber-300/50 shadow-2xl overflow-hidden">
+            <div class="absolute -top-20 left-1/2 -translate-x-1/2 w-64 h-40 bg-amber-400/20 rounded-full blur-3xl pointer-events-none"></div>
+
+            <button onclick="closeUnwrappedModal()" class="absolute top-4 right-4 text-emerald-200/60 hover:text-white z-10">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+
+            <div id="unwrapped-ornament-art" class="w-16 h-16 mx-auto mb-3 flex items-center justify-center">
+                <!-- Ornament SVG injected -->
+            </div>
+
+            <div class="text-[11px] uppercase tracking-widest font-bold text-amber-300 mb-1">
+                ✨ Merry Christmas • Unwrapped Wish ✨
+            </div>
+            <h3 class="font-serif text-2xl font-bold text-white">
+                From <span id="unwrapped-author-name" class="text-amber-300">Clara</span>
+            </h3>
+
+            <!-- Handwritten Style Note Card -->
+            <div class="my-5 p-5 rounded-2xl bg-[#FDFBF7] text-evergreen-950 shadow-inner relative text-left border border-amber-200">
+                <i class="fa-solid fa-quote-left text-amber-500/40 text-xl mb-1 block"></i>
+                <p id="unwrapped-wish-text" class="font-serif text-base sm:text-lg leading-relaxed text-evergreen-900 whitespace-pre-line">
+                    "I wish for a warm wool scarf, a stack of mystery novels, and hot cocoa with everyone!"
+                </p>
+                <div class="mt-3 pt-2 border-t border-amber-900/10 flex justify-between items-center text-[11px] text-evergreen-800/70 font-medium">
+                    <span id="unwrapped-style-label">Classic Bauble</span>
+                    <span>Dec 25th Reveal 🎄</span>
+                </div>
+            </div>
+
+            <div class="flex gap-2.5">
+                <button id="btn-delete-ornament" onclick="deleteSelectedOrnament()"
+                    class="hidden px-4 py-3 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/30 text-rose-200 text-xs font-semibold transition">
+                    <i class="fa-solid fa-trash-can"></i> Remove
+                </button>
+                <button onclick="closeUnwrappedModal()"
+                    class="flex-1 py-3 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-evergreen-950 font-bold text-sm shadow-lg transition">
+                    Close & View Tree
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- APPLICATION JAVASCRIPT                                    -->
+    <!-- ========================================================= -->
+    <script>
+        // -------------------------------------------------------------
+        // 1. CONSTANTS, STYLES & COLOR PALETTES
+        // -------------------------------------------------------------
+        const ORNAMENT_STYLES = [
+            { id: 'bauble', label: 'Classic Bauble', emoji: '🔮' },
+            { id: 'gift', label: 'Gift Box', emoji: '🎁' },
+            { id: 'snowflake', label: 'Snowflake', emoji: '❄️' },
+            { id: 'bell', label: 'Golden Bell', emoji: '🔔' },
+            { id: 'gingerbread', label: 'Gingerbread', emoji: '🍪' },
+            { id: 'candycane', label: 'Candy Cane', emoji: '🍬' }
+        ];
+
+        const ORNAMENT_COLORS = [
+            { id: 'ruby', name: 'Ruby Red', primary: '#DC2626', secondary: '#991B1B', accent: '#FDE047' },
+            { id: 'gold', name: 'Warm Gold', primary: '#F59E0B', secondary: '#B45309', accent: '#FEF3C7' },
+            { id: 'emerald', name: 'Emerald', primary: '#10B981', secondary: '#047857', accent: '#FDE68A' },
+            { id: 'frost', name: 'Frost Blue', primary: '#38BDF8', secondary: '#0369A1', accent: '#FFFFFF' },
+            { id: 'rosegold', name: 'Rose Gold', primary: '#FB7185', secondary: '#BE123C', accent: '#FDE68A' },
+            { id: 'champagne', name: 'Champagne', primary: '#F3E8D2', secondary: '#D6BC94', accent: '#D97706' }
+        ];
+
+        const SAMPLE_FRIENDS_POOL = [
+            { author: 'Clara', style: 'bauble', color: 'ruby', x: 245, y: 155, wish: 'A cozy oversized cashmere sweater, a pour-over coffee kettle, and snow on Christmas morning!' },
+            { author: 'Marcus', style: 'gift', color: 'gold', x: 185, y: 260, wish: 'Noise-canceling headphones for late-night coding & a weekend cabin trip with this crew.' },
+            { author: 'Hannah', style: 'snowflake', color: 'frost', x: 308, y: 270, wish: 'A Polaroid camera with extra film so we can capture all our holiday dinners together!' },
+            { author: 'Leo', style: 'bell', color: 'rosegold', x: 150, y: 375, wish: 'A classic mechanical keyboard, spicy ramen bowls, and good health for everyone in 2027.' },
+            { author: 'Sophie', style: 'gingerbread', color: 'champagne', x: 265, y: 365, wish: 'A vintage scented candle set and a hardcover fantasy novel to read by the fireplace.' },
+            { author: 'Noah', style: 'candycane', color: 'emerald', x: 345, y: 445, wish: 'Matching holiday pajamas and an espresso machine upgrade!' }
+        ];
+
+        // -------------------------------------------------------------
+        // 2. APPLICATION STATE & MULTI-TAB SYNC
+        // -------------------------------------------------------------
+        const syncChannel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('noel_together_tree_sync') : null;
+
+        let state = {
+            roomCode: '',
+            treeName: '',
+            currentUser: '',
+            ornaments: [],
+            dec25Preview: false,
+            pendingCoords: { x: 250, y: 280 },
+            selectedStyle: 'bauble',
+            selectedColor: 'ruby',
+            activeModalOrnamentId: null,
+            draggingOrnamentId: null
         };
-      })();
 
-      // =======================================================================
-      // Synthesized Web Audio Holiday Chimes (Zero External Audio Dependencies)
-      // =======================================================================
-      const HolidayAudio = (() => {
-        let ctx = null;
-        let enabled = true;
+        // -------------------------------------------------------------
+        // 3. INITIALIZATION & COUNTDOWN TIMER
+        // -------------------------------------------------------------
+        window.addEventListener('DOMContentLoaded', () => {
+            initSnowfall();
+            regenerateInviteCode();
+            buildCreatorPickers();
+            updateCountdown();
+            setInterval(updateCountdown, 1000);
 
-        function ensureCtx() {
-          if (!enabled) return null;
-          if (!ctx) {
-            const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-            if (AudioContextClass) {
-              ctx = new AudioContextClass();
+            // Listen for cross-tab real-time updates
+            if (syncChannel) {
+                syncChannel.onmessage = (e) => {
+                    if (e.data && e.data.roomCode === state.roomCode) {
+                        state.ornaments = e.data.ornaments;
+                        state.treeName = e.data.treeName;
+                        renderTreeAndRoster();
+                    }
+                };
             }
-          }
-          if (ctx && ctx.state === "suspended") {
-            ctx.resume().catch(() => {});
-          }
-          return ctx;
+
+            // Setup SVG Click & Drag handlers
+            setupTreeInteractions();
+        });
+
+        function isChristmasUnlocked() {
+            if (state.dec25Preview) return true;
+            const now = new Date();
+            // Unlocked on Dec 25 through Dec 31
+            return (now.getMonth() === 11 && now.getDate() >= 25);
         }
 
-        function playTone(freq, duration = 0.16, type = "triangle", volume = 0.08, delay = 0) {
-          const c = ensureCtx();
-          if (!c) return;
-          try {
-            const now = c.currentTime + delay;
-            const osc = c.createOscillator();
-            const gain = c.createGain();
-            osc.type = type;
-            osc.frequency.setValueAtTime(freq, now);
-            gain.gain.setValueAtTime(0.001, now);
-            gain.gain.linearRampToValueAtTime(volume, now + 0.02);
-            gain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
-            osc.connect(gain);
-            gain.connect(c.destination);
-            osc.start(now);
-            osc.stop(now + duration + 0.02);
-          } catch (_) {}
-        }
-
-        return {
-          setEnabled(val) {
-            enabled = Boolean(val);
-            if (enabled) ensureCtx();
-          },
-          isEnabled() {
-            return enabled;
-          },
-          pop() {
-            playTone(587.33, 0.11, "sine", 0.07, 0);
-          },
-          chime() {
-            playTone(659.25, 0.14, "triangle", 0.08, 0);
-            playTone(880.0, 0.2, "triangle", 0.08, 0.08);
-          },
-          sleighFanfare() {
-            playTone(523.25, 0.15, "triangle", 0.09, 0);
-            playTone(659.25, 0.15, "triangle", 0.09, 0.11);
-            playTone(783.99, 0.18, "triangle", 0.09, 0.22);
-            playTone(1046.5, 0.34, "sine", 0.1, 0.34);
-          },
-          gentleNotice() {
-            playTone(330.0, 0.15, "sine", 0.06, 0);
-          }
-        };
-      })();
-
-      // =======================================================================
-      // Constants, Catalogs & Safe Storage Keys
-      // =======================================================================
-      const STORAGE_KEYS = {
-        profiles: "sww_nordic_profiles_v1",
-        activePlayerId: "sww_nordic_active_player_v1",
-        activityLog: "sww_nordic_activity_v1",
-        deliveredShelf: "sww_nordic_delivered_v1",
-        relaxedPace: "sww_nordic_relaxed_v1",
-        soundOn: "sww_nordic_sound_v1",
-        photoData: "sww_nordic_photo_data_v1",
-        photoCaption: "sww_nordic_photo_caption_v1",
-        frameStyle: "sww_nordic_frame_style_v1"
-      };
-
-      const MAX_PHOTO_BYTES = 4 * 1024 * 1024;
-      const ALLOWED_IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp", "image/gif"];
-
-      const AVATARS = [
-        { emoji: "🎅", label: "Santa" },
-        { emoji: "🦌", label: "Reindeer" },
-        { emoji: "⛄", label: "Snowman" },
-        { emoji: "🍪", label: "Gingerbread" },
-        { emoji: "🧝", label: "Star Elf" },
-        { emoji: "🐻‍❄️", label: "Polar Bear" }
-      ];
-
-      const WISH_PRESETS = [
-        { label: "🚂 Wooden Train", parts: ["Pine Wood", "Brass Bell", "Paint Coat"] },
-        { label: "🧸 Plush Bear", parts: ["Cozy Plush", "Satin Ribbon", "Star Charm"] },
-        { label: "📚 Storybook Box", parts: ["Star Charm", "Satin Ribbon", "Paint Coat"] },
-        { label: "🎨 Art Studio Kit", parts: ["Paint Coat", "Pine Wood", "Star Charm"] }
-      ];
-
-      const WORKSHOP_PARTS = [
-        { id: "Pine Wood", emoji: "🪵", key: "1" },
-        { id: "Cozy Plush", emoji: "🧶", key: "2" },
-        { id: "Brass Bell", emoji: "🔔", key: "3" },
-        { id: "Satin Ribbon", emoji: "🎀", key: "4" },
-        { id: "Star Charm", emoji: "⭐", key: "5" },
-        { id: "Paint Coat", emoji: "🎨", key: "6" }
-      ];
-
-      const WRAP_STYLES = [
-        { id: "Classic Red & Gold", label: "Classic Red & Gold", swatch: "linear-gradient(135deg, #c83e3b 55%, #e9be6b 55%)" },
-        { id: "Peppermint Stripe", label: "Peppermint Stripe", swatch: "repeating-linear-gradient(45deg, #c83e3b 0px, #c83e3b 6px, #faf6ee 6px, #faf6ee 12px)" },
-        { id: "Starry Midnight", label: "Starry Midnight", swatch: "linear-gradient(135deg, #102a25, #234f46)" },
-        { id: "Kraft & Holly", label: "Kraft & Holly", swatch: "linear-gradient(135deg, #c69c6d 60%, #2b7544 60%)" }
-      ];
-
-      // =======================================================================
-      // Application State
-      // =======================================================================
-      const state = {
-        profiles: [],
-        activePlayerId: "guest-elf",
-        sessionStartedAt: Date.now(),
-        activityLog: [],
-        deliveredShelf: [],
-        relaxedPace: true,
-        soundOn: true,
-        selectedAvatar: "🎅",
-        photoData: "",
-        photoCaption: "",
-        frameStyle: "style-gold",
-        selectedWrap: "Classic Red & Gold",
-        selectedParts: [],
-        tickets: [],
-        selectedTicketId: null,
-        wrappedGifts: [],
-        nextSeq: 1,
-        sleighFlying: false
-      };
-
-      // =======================================================================
-      // DOM References
-      // =======================================================================
-      const dom = {
-        headerPlayerAvatar: document.getElementById("header-player-avatar"),
-        headerPlayerName: document.getElementById("header-player-name"),
-        headerPlayerMeta: document.getElementById("header-player-meta"),
-        btnOpenLoginChip: document.getElementById("btn-open-login-chip"),
-        btnLoginRoster: document.getElementById("btn-login-roster"),
-        btnOpenRosterBottom: document.getElementById("btn-open-roster-bottom"),
-        btnRelaxedPace: document.getElementById("btn-relaxed-pace"),
-        btnSoundToggle: document.getElementById("btn-sound-toggle"),
-        btnResetSession: document.getElementById("btn-reset-session"),
-
-        hudJoyStars: document.getElementById("hud-joy-stars"),
-        hudStreak: document.getElementById("hud-streak"),
-        hudBestStars: document.getElementById("hud-best-stars"),
-        hudDelivered: document.getElementById("hud-delivered"),
-
-        statusBanner: document.getElementById("status-banner"),
-        statusBannerText: document.getElementById("status-banner-text"),
-        syncStatusBadge: document.getElementById("sync-status-badge"),
-
-        recipientInput: document.getElementById("wish-recipient-input"),
-        wishItemInput: document.getElementById("wish-item-input"),
-        wishPresets: document.getElementById("wish-presets"),
-        wrapOptions: document.getElementById("wrap-options"),
-        btnSendWishlist: document.getElementById("btn-send-wishlist"),
-
-        santaPhotoFrame: document.getElementById("santa-photo-frame"),
-        santaPhotoImg: document.getElementById("santa-photo-img"),
-        santaPhotoPlaceholder: document.getElementById("santa-photo-placeholder"),
-        photoCaptionPreview: document.getElementById("photo-caption-preview"),
-        photoStatusNote: document.getElementById("photo-status-note"),
-        photoDropzone: document.getElementById("photo-dropzone"),
-        photoFileInput: document.getElementById("photo-file-input"),
-        btnChoosePhoto: document.getElementById("btn-choose-photo"),
-        btnClearPhoto: document.getElementById("btn-clear-photo"),
-        photoCaptionInput: document.getElementById("photo-caption-input"),
-        frameStylePills: document.getElementById("frame-style-pills"),
-
-        btnElfHelper: document.getElementById("btn-elf-helper"),
-        activeTicketTitle: document.getElementById("active-ticket-title"),
-        activeTicketParts: document.getElementById("active-ticket-parts"),
-        activeTicketPhoto: document.getElementById("active-ticket-photo"),
-        partsGrid: document.getElementById("parts-grid"),
-        wishQueueList: document.getElementById("wish-queue-list"),
-        btnWrapGift: document.getElementById("btn-wrap-gift"),
-
-        wrappedCounterBadge: document.getElementById("wrapped-counter-badge"),
-        sleighPhotoBadge: document.getElementById("sleigh-photo-badge"),
-        sleighPhotoThumb: document.getElementById("sleigh-photo-thumb"),
-        sleighPhotoText: document.getElementById("sleigh-photo-text"),
-        sleighFlightCaption: document.getElementById("sleigh-flight-caption"),
-        sleighRig: document.getElementById("sleigh-rig"),
-        wrappedGiftsList: document.getElementById("wrapped-gifts-list"),
-        btnLaunchSleigh: document.getElementById("btn-launch-sleigh"),
-
-        rosterSummaryList: document.getElementById("roster-summary-list"),
-        activityFeedList: document.getElementById("activity-feed-list"),
-        deliveredShelfList: document.getElementById("delivered-shelf-list"),
-
-        loginModal: document.getElementById("login-modal"),
-        btnCloseModal: document.getElementById("btn-close-modal"),
-        playerLoginForm: document.getElementById("player-login-form"),
-        loginNameInput: document.getElementById("login-name-input"),
-        loginRoleSelect: document.getElementById("login-role-select"),
-        loginPinInput: document.getElementById("login-pin-input"),
-        avatarPickerGrid: document.getElementById("avatar-picker-grid"),
-        modalInlineFeedback: document.getElementById("modal-inline-feedback"),
-        btnContinueGuest: document.getElementById("btn-continue-guest"),
-        modalProfileCount: document.getElementById("modal-profile-count"),
-        modalProfilesList: document.getElementById("modal-profiles-list")
-      };
-
-      // =======================================================================
-      // Safe Storage & Activity Helpers
-      // =======================================================================
-      function safeReadJson(key, fallback) {
-        try {
-          const raw = localStorage.getItem(key);
-          if (!raw) return fallback;
-          return JSON.parse(raw);
-        } catch (_) {
-          return fallback;
-        }
-      }
-
-      function safeWriteJson(key, value) {
-        try {
-          localStorage.setItem(key, JSON.stringify(value));
-          return true;
-        } catch (_) {
-          return false;
-        }
-      }
-
-      function formatClockTime(ts) {
-        try {
-          return new Date(ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-        } catch (_) {
-          return "Just now";
-        }
-      }
-
-      function setBanner(message, tone = "normal") {
-        dom.statusBannerText.textContent = message;
-        dom.statusBanner.classList.remove("is-warn", "is-success");
-        if (tone === "warn") dom.statusBanner.classList.add("is-warn");
-        if (tone === "success") dom.statusBanner.classList.add("is-success");
-      }
-
-      function recordActivity(text, playerName) {
-        const entry = {
-          id: "act-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
-          text,
-          playerName: playerName || getActivePlayer().name,
-          timestamp: Date.now()
-        };
-        state.activityLog.unshift(entry);
-        state.activityLog = state.activityLog.slice(0, 18);
-        safeWriteJson(STORAGE_KEYS.activityLog, state.activityLog);
-        FirebaseBridge.syncActivity(entry);
-      }
-
-      // =======================================================================
-      // Player Profiles & Login Management
-      // =======================================================================
-      function ensureDefaultProfiles() {
-        const stored = safeReadJson(STORAGE_KEYS.profiles, null);
-        if (Array.isArray(stored) && stored.length > 0) {
-          state.profiles = stored;
-        } else {
-          state.profiles = [
-            {
-              id: "guest-elf",
-              name: "Guest Elf",
-              avatar: "🧝",
-              role: "Guest",
-              pin: "",
-              joyStars: 0,
-              bestStars: 0,
-              streak: 0,
-              wishesDelivered: 0,
-              photosAdded: 0,
-              lastActiveAt: Date.now()
+        function getNextDec25() {
+            const now = new Date();
+            let year = now.getFullYear();
+            let target = new Date(year, 11, 25, 0, 0, 0);
+            if (now.getMonth() === 11 && now.getDate() > 25) {
+                target = new Date(year + 1, 11, 25, 0, 0, 0);
             }
-          ];
-          safeWriteJson(STORAGE_KEYS.profiles, state.profiles);
+            return target;
         }
 
-        const savedActive = localStorage.getItem(STORAGE_KEYS.activePlayerId);
-        if (savedActive && state.profiles.some((p) => p.id === savedActive)) {
-          state.activePlayerId = savedActive;
-        } else {
-          state.activePlayerId = state.profiles[0].id;
-        }
-      }
+        function updateCountdown() {
+            const unlocked = isChristmasUnlocked();
+            const timerEl = document.getElementById('countdown-timer');
+            const labelEl = document.getElementById('countdown-label');
+            const modalTimerEl = document.getElementById('sealed-modal-countdown');
 
-      function getActivePlayer() {
-        return state.profiles.find((p) => p.id === state.activePlayerId) || state.profiles[0];
-      }
-
-      function loginOrSwitchPlayer({ name, avatar, role, pin = "", existingProfileId = null }) {
-        const now = Date.now();
-        let target = null;
-
-        if (existingProfileId) {
-          target = state.profiles.find((p) => p.id === existingProfileId) || null;
-        }
-
-        if (!target) {
-          const cleanName = (name || "").trim();
-          if (!cleanName) return null;
-          target = state.profiles.find(
-            (p) => p.name.toLowerCase() === cleanName.toLowerCase()
-          );
-
-          if (target) {
-            if (target.pin && target.pin.trim() && target.pin.trim() !== (pin || "").trim()) {
-              return { error: "Incorrect PIN for " + target.name + "." };
+            if (unlocked) {
+                labelEl.textContent = state.dec25Preview ? 'Preview Mode Active' : 'It is Christmas Day!';
+                timerEl.textContent = '✨ UNLOCKED ✨';
+                timerEl.classList.add('text-amber-300');
+                if (modalTimerEl) modalTimerEl.textContent = 'UNLOCKED NOW!';
+                return;
             }
-            target.avatar = avatar || target.avatar;
-            target.role = role || target.role;
-            if (pin && pin.trim()) target.pin = pin.trim();
-            target.lastActiveAt = now;
-          } else {
-            target = {
-              id: "player-" + now + "-" + Math.random().toString(36).slice(2, 6),
-              name: cleanName,
-              avatar: avatar || "🎅",
-              role: role || "Friend",
-              pin: (pin || "").trim(),
-              joyStars: 0,
-              bestStars: 0,
-              streak: 0,
-              wishesDelivered: 0,
-              photosAdded: 0,
-              lastActiveAt: now
-            };
-            state.profiles.push(target);
-          }
-        } else {
-          target.lastActiveAt = now;
+
+            timerEl.classList.remove('text-amber-300');
+            labelEl.textContent = 'Unlocks December 25';
+
+            const now = new Date();
+            const target = getNextDec25();
+            const diff = Math.max(0, target - now);
+
+            const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+            const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+            const mins = Math.floor((diff / (1000 * 60)) % 60);
+            const secs = Math.floor((diff / 1000) % 60);
+
+            const formatted = `${String(days).padStart(2, '0')}d ${String(hours).padStart(2, '0')}h ${String(mins).padStart(2, '0')}m ${String(secs).padStart(2, '0')}s`;
+            timerEl.textContent = formatted;
+            if (modalTimerEl) modalTimerEl.textContent = formatted;
         }
 
-        state.activePlayerId = target.id;
-        state.sessionStartedAt = now;
-        try {
-          localStorage.setItem(STORAGE_KEYS.activePlayerId, target.id);
-        } catch (_) {}
-        safeWriteJson(STORAGE_KEYS.profiles, state.profiles);
-        FirebaseBridge.syncPlayer(target);
-        recordActivity(`${target.avatar} ${target.name} (${target.role}) joined the workshop`, target.name);
-        return { player: target };
-      }
-
-      // =======================================================================
-      // Wish Tickets, Crafting & Sleigh Delivery
-      // =======================================================================
-      function inferPartsFromWish(wishText) {
-        const lower = (wishText || "").toLowerCase();
-        if (lower.includes("train") || lower.includes("wood") || lower.includes("block")) {
-          return ["Pine Wood", "Brass Bell", "Paint Coat"];
-        }
-        if (lower.includes("bear") || lower.includes("plush") || lower.includes("blanket")) {
-          return ["Cozy Plush", "Satin Ribbon", "Star Charm"];
-        }
-        if (lower.includes("book") || lower.includes("story") || lower.includes("star")) {
-          return ["Star Charm", "Satin Ribbon", "Paint Coat"];
-        }
-        return ["Pine Wood", "Star Charm", "Satin Ribbon"];
-      }
-
-      function createTicket(recipient, wishText, parts, photoSnapshot = null) {
-        const player = getActivePlayer();
-        const cleanRecipient = (recipient || "").trim() || player.name;
-        const cleanWish = (wishText || "").trim() || "Holiday Surprise Gift";
-        const needed = Array.isArray(parts) && parts.length > 0 ? [...parts] : inferPartsFromWish(cleanWish);
-        const ticket = {
-          id: "ticket-" + (state.nextSeq++),
-          recipient: cleanRecipient,
-          wish: cleanWish,
-          parts: needed,
-          wrap: state.selectedWrap,
-          photoData: photoSnapshot ? photoSnapshot.photoData : state.photoData,
-          photoCaption: photoSnapshot ? photoSnapshot.photoCaption : state.photoCaption,
-          frameStyle: photoSnapshot ? photoSnapshot.frameStyle : state.frameStyle,
-          createdBy: player.name
-        };
-        state.tickets.unshift(ticket);
-        state.selectedTicketId = ticket.id;
-        return ticket;
-      }
-
-      function seedStarterTickets() {
-        state.tickets = [];
-        const t1 = createTicket("Maya", "Wooden Train Set", ["Pine Wood", "Brass Bell", "Paint Coat"]);
-        const t2 = createTicket("Leo", "Cozy Plush Bear", ["Cozy Plush", "Satin Ribbon", "Star Charm"]);
-        state.selectedTicketId = t1.id;
-        void t2;
-      }
-
-      function getSelectedTicket() {
-        return state.tickets.find((t) => t.id === state.selectedTicketId) || state.tickets[0] || null;
-      }
-
-      function togglePart(partId) {
-        if (state.sleighFlying) return;
-        const idx = state.selectedParts.indexOf(partId);
-        if (idx >= 0) {
-          state.selectedParts.splice(idx, 1);
-          HolidayAudio.pop();
-        } else {
-          state.selectedParts.push(partId);
-          HolidayAudio.pop();
-        }
-        renderCraftBench();
-      }
-
-      function applyElfHelper() {
-        const ticket = getSelectedTicket();
-        if (!ticket) {
-          setBanner("Add or select a wish ticket first so the Elf Helper knows what to craft.", "warn");
-          return;
-        }
-        state.selectedParts = [...ticket.parts];
-        state.selectedWrap = ticket.wrap || state.selectedWrap;
-        HolidayAudio.chime();
-        setBanner(`Elf Helper gathered parts for ${ticket.recipient}'s "${ticket.wish}"!`, "success");
-        renderAll();
-      }
-
-      function hasAllTicketParts(ticket) {
-        if (!ticket) return false;
-        return ticket.parts.every((part) => state.selectedParts.includes(part));
-      }
-
-      function wrapSelectedTicket() {
-        if (state.sleighFlying) return;
-        const ticket = getSelectedTicket();
-        if (!ticket) {
-          setBanner("Select a wish ticket first.", "warn");
-          return;
-        }
-        if (!hasAllTicketParts(ticket)) {
-          setBanner(`Still missing parts for "${ticket.wish}" — tap needed parts or Elf Helper.`, "warn");
-          HolidayAudio.gentleNotice();
-          return;
+        function handlePreviewToggle(checked) {
+            state.dec25Preview = checked;
+            updateCountdown();
+            updateLockBadge();
+            renderTreeAndRoster();
+            showToast(
+                checked
+                    ? '🎄 Dec 25 Preview Mode ON! Click any ornament to unwrap its wish.'
+                    : '🔒 Returned to live time-lock mode.',
+                'amber'
+            );
         }
 
-        const player = getActivePlayer();
-        const gift = {
-          id: "gift-" + (state.nextSeq++),
-          recipient: ticket.recipient,
-          wish: ticket.wish,
-          wrap: state.selectedWrap,
-          photoData: ticket.photoData || state.photoData || "",
-          photoCaption: ticket.photoCaption || state.photoCaption || "",
-          frameStyle: ticket.frameStyle || state.frameStyle,
-          craftedBy: player.name,
-          starsValue: 30 + ticket.parts.length * 10
-        };
-
-        state.wrappedGifts.push(gift);
-        state.tickets = state.tickets.filter((t) => t.id !== ticket.id);
-        state.selectedTicketId = state.tickets[0] ? state.tickets[0].id : null;
-        state.selectedParts = [];
-
-        HolidayAudio.chime();
-        setBanner(`Wrapped "${gift.wish}" for ${gift.recipient} in ${gift.wrap} paper!`, "success");
-        renderAll();
-      }
-
-      function launchSleigh() {
-        if (state.sleighFlying || state.wrappedGifts.length === 0) return;
-        state.sleighFlying = true;
-        renderSleighScene();
-        HolidayAudio.sleighFanfare();
-        dom.sleighFlightCaption.textContent = "Santa's sleigh is soaring across the starry winter sky!";
-        dom.sleighRig.classList.add("is-flying");
-
-        const batch = [...state.wrappedGifts];
-        const player = getActivePlayer();
-
-        window.setTimeout(() => {
-          let earnedThisFlight = 0;
-          batch.forEach((gift) => {
-            player.streak = (player.streak || 0) + 1;
-            const streakBonus = Math.min(25, (player.streak - 1) * 5);
-            const totalGiftStars = gift.starsValue + streakBonus;
-            earnedThisFlight += totalGiftStars;
-            player.joyStars = (player.joyStars || 0) + totalGiftStars;
-            player.bestStars = Math.max(player.bestStars || 0, player.joyStars);
-            player.wishesDelivered = (player.wishesDelivered || 0) + 1;
-
-            state.deliveredShelf.unshift({
-              id: gift.id,
-              recipient: gift.recipient,
-              wish: gift.wish,
-              wrap: gift.wrap,
-              photoData: gift.photoData || "",
-              photoCaption: gift.photoCaption || "",
-              frameStyle: gift.frameStyle || "style-gold",
-              deliveredBy: player.name,
-              deliveredByAvatar: player.avatar,
-              starsEarned: totalGiftStars,
-              deliveredAt: Date.now()
-            });
-          });
-
-          player.lastActiveAt = Date.now();
-          state.wrappedGifts = [];
-          state.deliveredShelf = state.deliveredShelf.slice(0, 30);
-
-          safeWriteJson(STORAGE_KEYS.profiles, state.profiles);
-          safeWriteJson(STORAGE_KEYS.deliveredShelf, state.deliveredShelf);
-          FirebaseBridge.syncPlayer(player);
-
-          const photoNote = batch.some((g) => g.photoData) ? " with a real photo keepsake" : "";
-          recordActivity(
-            `${player.avatar} ${player.name} delivered ${batch.length} wish(es)${photoNote} (+${earnedThisFlight} Joy Stars)`,
-            player.name
-          );
-
-          dom.sleighRig.classList.remove("is-flying");
-          state.sleighFlying = false;
-          dom.sleighFlightCaption.textContent = `Delivered ${batch.length} wish(es) for ${player.name}!`;
-          setBanner(
-            `Santa delivered ${batch.length} wish(es)${photoNote}! ${player.name} earned +${earnedThisFlight} Joy Stars.`,
-            "success"
-          );
-          renderAll();
-        }, 1700);
-      }
-
-      // =======================================================================
-      // Santa's Real Photo Frame (Upload, Drag-Drop, Presets, Frame Style)
-      // =======================================================================
-      function createHolidayPresetImage(kind) {
-        const canvas = document.createElement("canvas");
-        canvas.width = 240;
-        canvas.height = 240;
-        const g = canvas.getContext("2d");
-
-        if (kind === "cabin") {
-          const sky = g.createLinearGradient(0, 0, 0, 240);
-          sky.addColorStop(0, "#102a25");
-          sky.addColorStop(1, "#2c5e52");
-          g.fillStyle = sky;
-          g.fillRect(0, 0, 240, 240);
-
-          g.fillStyle = "#eef7f4";
-          g.beginPath();
-          g.arc(120, 235, 130, Math.PI, 0);
-          g.fill();
-
-          g.fillStyle = "#8c4a27";
-          g.fillRect(72, 118, 96, 56);
-          g.fillStyle = "#c83e3b";
-          g.beginPath();
-          g.moveTo(62, 120);
-          g.lineTo(120, 74);
-          g.lineTo(178, 120);
-          g.closePath();
-          g.fill();
-
-          g.fillStyle = "#ffd166";
-          g.fillRect(108, 134, 24, 22);
-          g.fillStyle = "#fff9e6";
-          g.font = "bold 16px sans-serif";
-          g.fillText("Snowy Cabin", 64, 212);
-        } else if (kind === "cocoa") {
-          g.fillStyle = "#241712";
-          g.fillRect(0, 0, 240, 240);
-          g.fillStyle = "#c83e3b";
-          g.fillRect(68, 92, 84, 76);
-          g.fillStyle = "#faf6ee";
-          g.beginPath();
-          g.arc(110, 90, 38, Math.PI, 0);
-          g.fill();
-          g.fillStyle = "#e9be6b";
-          g.font = "bold 16px sans-serif";
-          g.fillText("Warm Cocoa", 66, 212);
-        } else {
-          const sky = g.createLinearGradient(0, 0, 0, 240);
-          sky.addColorStop(0, "#0b1d1a");
-          sky.addColorStop(1, "#1a4239");
-          g.fillStyle = sky;
-          g.fillRect(0, 0, 240, 240);
-
-          g.fillStyle = "#1e5631";
-          [62, 92, 124].forEach((y, idx) => {
-            const w = 36 + idx * 18;
-            g.beginPath();
-            g.moveTo(120, y - 34);
-            g.lineTo(120 - w, y + 26);
-            g.lineTo(120 + w, y + 26);
-            g.closePath();
-            g.fill();
-          });
-
-          g.fillStyle = "#e9be6b";
-          g.beginPath();
-          g.arc(120, 22, 12, 0, Math.PI * 2);
-          g.fill();
-
-          g.fillStyle = "#fff6de";
-          g.font = "bold 16px sans-serif";
-          g.fillText("Holiday Tree", 66, 212);
-        }
-
-        return canvas.toDataURL("image/png");
-      }
-
-      function applyPhotoData(dataUrl, captionText = "") {
-        state.photoData = dataUrl || "";
-        if (captionText && !state.photoCaption) {
-          state.photoCaption = captionText;
-          dom.photoCaptionInput.value = captionText;
-        }
-
-        if (state.photoData) {
-          const player = getActivePlayer();
-          player.photosAdded = (player.photosAdded || 0) + 1;
-          player.lastActiveAt = Date.now();
-          safeWriteJson(STORAGE_KEYS.profiles, state.profiles);
-          FirebaseBridge.syncPlayer(player);
-          recordActivity(`${player.avatar} ${player.name} placed a real photo in Santa's frame`, player.name);
-
-          try {
-            if (state.photoData.length <= 1600000) {
-              localStorage.setItem(STORAGE_KEYS.photoData, state.photoData);
-              dom.photoStatusNote.textContent = "Saved in Santa's frame on this browser.";
+        function updateLockBadge() {
+            const badge = document.getElementById('tree-lock-badge');
+            if (isChristmasUnlocked()) {
+                badge.className = 'px-3 py-1 rounded-full bg-amber-400/20 border border-amber-400/40 text-amber-200 font-semibold flex items-center gap-1.5';
+                badge.innerHTML = '<i class="fa-solid fa-lock-open text-amber-300"></i> Ready to Unwrap!';
             } else {
-              dom.photoStatusNote.textContent = "Active for this session (large image not cached).";
+                badge.className = 'px-3 py-1 rounded-full bg-rose-500/15 border border-rose-400/30 text-rose-200 font-medium flex items-center gap-1.5';
+                badge.innerHTML = '<i class="fa-solid fa-lock"></i> Sealed Until Dec 25';
             }
-          } catch (_) {
-            dom.photoStatusNote.textContent = "Active for this session (storage quota reached safely).";
-          }
-        } else {
-          try {
-            localStorage.removeItem(STORAGE_KEYS.photoData);
-          } catch (_) {}
-          dom.photoStatusNote.textContent = "PNG, JPG, WebP or GIF (max 4 MB)";
         }
 
-        try {
-          localStorage.setItem(STORAGE_KEYS.photoCaption, state.photoCaption);
-          localStorage.setItem(STORAGE_KEYS.frameStyle, state.frameStyle);
-        } catch (_) {}
+        // -------------------------------------------------------------
+        // 4. LOBBY & ROOM PERSISTENCE
+        // -------------------------------------------------------------
+        function switchLobbyTab(mode) {
+            const btnCreate = document.getElementById('tab-btn-create');
+            const btnJoin = document.getElementById('tab-btn-join');
+            const formCreate = document.getElementById('form-create-tree');
+            const formJoin = document.getElementById('form-join-tree');
 
-        HolidayAudio.chime();
-        renderAll();
-      }
-
-      function handlePhotoFileSelection(file) {
-        if (!file) return;
-        if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
-          HolidayAudio.gentleNotice();
-          setBanner("Please upload a PNG, JPG, WebP, or GIF image for Santa's frame.", "warn");
-          return;
-        }
-        if (file.size > MAX_PHOTO_BYTES) {
-          HolidayAudio.gentleNotice();
-          setBanner("That picture is over 4 MB — please choose a slightly smaller image.", "warn");
-          return;
-        }
-
-        const reader = new FileReader();
-        reader.onload = (ev) => {
-          const result = ev && ev.target ? ev.target.result : "";
-          if (typeof result === "string" && result.startsWith("data:image/")) {
-            const cleanName = file.name.replace(/\.[^.]+$/, "").slice(0, 32) || "Holiday Photo";
-            applyPhotoData(result, cleanName);
-            setBanner(`Added "${cleanName}" to Santa's Real Photo Frame!`, "success");
-          } else {
-            HolidayAudio.gentleNotice();
-            setBanner("Could not read that image file. Try another picture.", "warn");
-          }
-        };
-        reader.onerror = () => {
-          HolidayAudio.gentleNotice();
-          setBanner("Error reading picture file.", "warn");
-        };
-        reader.readAsDataURL(file);
-      }
-
-      // =======================================================================
-      // Rendering Functions
-      // =======================================================================
-      function renderHeaderAndHUD() {
-        const player = getActivePlayer();
-        dom.headerPlayerAvatar.textContent = player.avatar || "🎅";
-        dom.headerPlayerName.textContent = player.name || "Guest Elf";
-        dom.headerPlayerMeta.textContent = `${player.role || "Guest"} • Since ${formatClockTime(state.sessionStartedAt)}`;
-
-        dom.hudJoyStars.textContent = String(player.joyStars || 0);
-        dom.hudStreak.textContent = String(player.streak || 0);
-        dom.hudBestStars.textContent = String(player.bestStars || 0);
-        dom.hudDelivered.textContent = String(player.wishesDelivered || 0);
-
-        dom.btnRelaxedPace.textContent = state.relaxedPace ? "❄️ Gentle Pace: On" : "⏱️ Gentle Pace: Off";
-        dom.btnRelaxedPace.classList.toggle("is-active", state.relaxedPace);
-
-        dom.btnSoundToggle.textContent = state.soundOn ? "🔔 Sound: On" : "🔕 Sound: Muted";
-        dom.btnSoundToggle.classList.toggle("is-active", state.soundOn);
-
-        dom.syncStatusBadge.textContent = FirebaseBridge.isReady() ? "Firebase Sync" : "Local Mode";
-      }
-
-      function renderPhotoFrame() {
-        dom.santaPhotoFrame.classList.remove("style-gold", "style-candy", "style-pine");
-        dom.santaPhotoFrame.classList.add(state.frameStyle);
-
-        Array.from(dom.frameStylePills.querySelectorAll(".frame-style-pill")).forEach((btn) => {
-          btn.classList.toggle("active", btn.getAttribute("data-frame") === state.frameStyle);
-        });
-
-        if (state.photoData) {
-          dom.santaPhotoImg.src = state.photoData;
-          dom.santaPhotoImg.style.display = "block";
-          dom.santaPhotoPlaceholder.style.display = "none";
-          dom.photoCaptionPreview.textContent = state.photoCaption || "Framed Holiday Photo";
-        } else {
-          dom.santaPhotoImg.removeAttribute("src");
-          dom.santaPhotoImg.style.display = "none";
-          dom.santaPhotoPlaceholder.style.display = "block";
-          dom.photoCaptionPreview.textContent = state.photoCaption || "No real photo attached yet";
-        }
-      }
-
-      function renderWishControls() {
-        dom.wishPresets.innerHTML = "";
-        WISH_PRESETS.forEach((preset) => {
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = "preset-pill";
-          btn.textContent = preset.label;
-          btn.addEventListener("click", () => {
-            const cleanWish = preset.label.replace(/^[^\s]+\s+/, "");
-            dom.wishItemInput.value = cleanWish;
-            state.selectedParts = [...preset.parts];
-            HolidayAudio.pop();
-            renderCraftBench();
-          });
-          dom.wishPresets.appendChild(btn);
-        });
-
-        dom.wrapOptions.innerHTML = "";
-        WRAP_STYLES.forEach((wrap) => {
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = "wrap-option" + (state.selectedWrap === wrap.id ? " selected" : "");
-          btn.innerHTML = `<span class="wrap-swatch" style="background: ${wrap.swatch};"></span><span>${wrap.label}</span>`;
-          btn.addEventListener("click", () => {
-            state.selectedWrap = wrap.id;
-            HolidayAudio.pop();
-            renderWishControls();
-          });
-          dom.wrapOptions.appendChild(btn);
-        });
-      }
-
-      function renderCraftBench() {
-        const activeTicket = getSelectedTicket();
-        if (!activeTicket) {
-          dom.activeTicketTitle.textContent = "No wish ticket selected";
-          dom.activeTicketParts.textContent = "Send a wish on Step 1 to add a ticket.";
-          dom.activeTicketPhoto.style.display = "none";
-          dom.btnWrapGift.disabled = true;
-        } else {
-          dom.activeTicketTitle.textContent = `${activeTicket.recipient} — "${activeTicket.wish}"`;
-          dom.activeTicketParts.textContent = `Needs: ${activeTicket.parts.join(", ")} • Wrap: ${state.selectedWrap}`;
-          const photoToShow = activeTicket.photoData || state.photoData;
-          if (photoToShow) {
-            dom.activeTicketPhoto.src = photoToShow;
-            dom.activeTicketPhoto.style.display = "block";
-          } else {
-            dom.activeTicketPhoto.style.display = "none";
-          }
-          dom.btnWrapGift.disabled = state.sleighFlying || !hasAllTicketParts(activeTicket);
+            if (mode === 'create') {
+                btnCreate.className = 'py-2.5 px-4 rounded-lg text-xs sm:text-sm font-semibold bg-gradient-to-r from-amber-500 to-amber-600 text-evergreen-950 shadow transition';
+                btnJoin.className = 'py-2.5 px-4 rounded-lg text-xs sm:text-sm font-semibold text-emerald-200/75 hover:text-white transition';
+                formCreate.classList.remove('hidden');
+                formJoin.classList.add('hidden');
+            } else {
+                btnJoin.className = 'py-2.5 px-4 rounded-lg text-xs sm:text-sm font-semibold bg-gradient-to-r from-emerald-500 to-teal-600 text-white shadow transition';
+                btnCreate.className = 'py-2.5 px-4 rounded-lg text-xs sm:text-sm font-semibold text-emerald-200/75 hover:text-white transition';
+                formJoin.classList.remove('hidden');
+                formCreate.classList.add('hidden');
+            }
         }
 
-        dom.partsGrid.innerHTML = "";
-        WORKSHOP_PARTS.forEach((part) => {
-          const isAdded = state.selectedParts.includes(part.id);
-          const isNeeded = activeTicket ? activeTicket.parts.includes(part.id) : false;
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = "part-btn" + (isAdded ? " is-added" : "");
-          btn.disabled = state.sleighFlying;
-          btn.innerHTML = `
-            <span>${part.emoji} ${part.id}${isNeeded ? " •" : ""}</span>
-            <span class="font-mono" style="font-size: 0.72rem; opacity: 0.72;">${isAdded ? "✓" : part.key}</span>
-          `;
-          btn.addEventListener("click", () => togglePart(part.id));
-          dom.partsGrid.appendChild(btn);
-        });
+        function regenerateInviteCode() {
+            const prefixes = ['XMAS', 'NOEL', 'SNOW', 'STAR', 'GIFT', 'PINE'];
+            const prefix = prefixes[Math.floor(Math.random() * prefixes.length)];
+            const num = Math.floor(1000 + Math.random() * 9000);
+            document.getElementById('input-create-code').value = `${prefix}-${num}`;
+        }
 
-        dom.wishQueueList.innerHTML = "";
-        if (state.tickets.length === 0) {
-          const empty = document.createElement("div");
-          empty.className = "sub-panel";
-          empty.style.fontSize = "0.82rem";
-          empty.style.color = "var(--ink-muted)";
-          empty.textContent = "All wish tickets are wrapped or sent! Write a new wish in Step 1.";
-          dom.wishQueueList.appendChild(empty);
-        } else {
-          state.tickets.forEach((ticket) => {
-            const card = document.createElement("div");
-            card.className = "wish-ticket" + (activeTicket && ticket.id === activeTicket.id ? " is-selected" : "");
-            const left = document.createElement("div");
-            left.innerHTML = `
-              <div style="font-size: 0.88rem; font-weight: 800;">${ticket.recipient} • "${ticket.wish}"</div>
-              <div style="font-size: 0.74rem; color: var(--ink-muted); margin-top: 2px;">Parts: ${ticket.parts.join(", ")}</div>
-            `;
-            card.appendChild(left);
+        function handleCreateTree(e) {
+            e.preventDefault();
+            const treeName = document.getElementById('input-tree-name').value.trim();
+            const creatorName = document.getElementById('input-creator-name').value.trim();
+            const code = document.getElementById('input-create-code').value.trim().toUpperCase();
+            const seedFriends = document.getElementById('chk-seed-friends').checked;
 
-            if (ticket.photoData) {
-              const img = document.createElement("img");
-              img.src = ticket.photoData;
-              img.alt = ticket.recipient;
-              img.className = "ticket-thumb";
-              card.appendChild(img);
+            if (!treeName || !creatorName || !code) return;
+
+            const initialOrnaments = seedFriends
+                ? SAMPLE_FRIENDS_POOL.slice(0, 4).map((item, idx) => ({
+                    id: 'orn_seed_' + idx + '_' + Date.now(),
+                    author: item.author,
+                    style: item.style,
+                    color: item.color,
+                    x: item.x,
+                    y: item.y,
+                    wish: item.wish,
+                    createdAt: Date.now()
+                }))
+                : [];
+
+            state.roomCode = code;
+            state.treeName = treeName;
+            state.currentUser = creatorName;
+            state.ornaments = initialOrnaments;
+
+            saveRoomState();
+            enterTreeRoom();
+            showToast(`🎄 Tree "${treeName}" planted! Invite code: ${code}`, 'amber');
+        }
+
+        function handleJoinTree(e) {
+            e.preventDefault();
+            const code = document.getElementById('input-join-code').value.trim().toUpperCase();
+            const nickname = document.getElementById('input-join-name').value.trim();
+            if (!code || !nickname) return;
+
+            const existing = loadRoomState(code);
+            state.roomCode = code;
+            state.currentUser = nickname;
+
+            if (existing) {
+                state.treeName = existing.treeName;
+                state.ornaments = existing.ornaments || [];
+                showToast(`✨ Joined "${state.treeName}"!`, 'emerald');
+            } else {
+                // Gracefully create room if opened on a fresh browser
+                state.treeName = `Holiday Tree (${code})`;
+                state.ornaments = SAMPLE_FRIENDS_POOL.slice(0, 3).map((item, idx) => ({
+                    id: 'orn_init_' + idx,
+                    author: item.author,
+                    style: item.style,
+                    color: item.color,
+                    x: item.x,
+                    y: item.y,
+                    wish: item.wish,
+                    createdAt: Date.now()
+                }));
+                saveRoomState();
+                showToast(`🎄 Created & joined tree ${code}!`, 'amber');
             }
 
-            card.addEventListener("click", () => {
-              state.selectedTicketId = ticket.id;
-              HolidayAudio.pop();
-              renderCraftBench();
-            });
-            dom.wishQueueList.appendChild(card);
-          });
-        }
-      }
-
-      function renderSleighScene() {
-        dom.wrappedCounterBadge.textContent = `${state.wrappedGifts.length} Ready`;
-        dom.btnLaunchSleigh.disabled = state.sleighFlying || state.wrappedGifts.length === 0;
-
-        const firstPhotoGift = state.wrappedGifts.find((g) => g.photoData);
-        const displayPhoto = firstPhotoGift ? firstPhotoGift.photoData : state.photoData;
-        const displayCaption = firstPhotoGift
-          ? (firstPhotoGift.photoCaption || `${firstPhotoGift.recipient}'s Photo`)
-          : (state.photoCaption || "Santa's Photo Keepsake");
-
-        if (displayPhoto) {
-          dom.sleighPhotoThumb.src = displayPhoto;
-          dom.sleighPhotoText.textContent = displayCaption;
-          dom.sleighPhotoBadge.style.display = "inline-flex";
-        } else {
-          dom.sleighPhotoBadge.style.display = "none";
+            enterTreeRoom();
         }
 
-        if (!state.sleighFlying && state.wrappedGifts.length > 0) {
-          dom.sleighFlightCaption.textContent = `${state.wrappedGifts.length} wrapped gift(s) loaded and ready for takeoff!`;
-        } else if (!state.sleighFlying && state.wrappedGifts.length === 0) {
-          dom.sleighFlightCaption.textContent = "Craft & wrap a gift in Step 2 to load Santa's sleigh.";
-        }
+        function launchInstantDemo() {
+            const demoCode = 'XMAS-2026';
+            const existing = loadRoomState(demoCode);
+            state.roomCode = demoCode;
+            state.currentUser = 'You';
 
-        dom.wrappedGiftsList.innerHTML = "";
-        if (state.wrappedGifts.length === 0) {
-          const empty = document.createElement("div");
-          empty.className = "sub-panel";
-          empty.style.fontSize = "0.82rem";
-          empty.style.color = "var(--ink-muted)";
-          empty.textContent = "No wrapped gifts waiting yet.";
-          dom.wrappedGiftsList.appendChild(empty);
-        } else {
-          state.wrappedGifts.forEach((gift) => {
-            const row = document.createElement("div");
-            row.className = "ready-gift-pill";
-            row.innerHTML = `
-              <div>
-                <span>🎁 <strong>${gift.wish}</strong> for ${gift.recipient}</span>
-                <div style="font-size: 0.72rem; color: var(--ink-muted);">Wrap: ${gift.wrap} • By ${gift.craftedBy}</div>
-              </div>
-              <span class="badge-tag font-mono">+${gift.starsValue}★</span>
-            `;
-            dom.wrappedGiftsList.appendChild(row);
-          });
-        }
-      }
-
-      function renderRosterAndLogs() {
-        const active = getActivePlayer();
-        dom.rosterSummaryList.innerHTML = "";
-
-        state.profiles.forEach((p) => {
-          const isCurrent = p.id === active.id;
-          const row = document.createElement("div");
-          row.className = "roster-row" + (isCurrent ? " is-current" : "");
-          row.innerHTML = `
-            <div style="display: flex; align-items: center; gap: 10px;">
-              <span style="font-size: 1.35rem;">${p.avatar || "🎅"}</span>
-              <div>
-                <div style="font-size: 0.88rem; font-weight: 800;">
-                  ${p.name} <span class="badge-tag">${p.role || "Guest"}</span>
-                  ${isCurrent ? '<span class="badge-tag" style="background: rgba(43,117,68,0.18); color: var(--pine);">Playing Now</span>' : ""}
-                </div>
-                <div style="font-size: 0.74rem; color: var(--ink-muted);">
-                  Delivered: <strong>${p.wishesDelivered || 0}</strong> • Best: <strong>${p.bestStars || 0}</strong>★ • Photos: <strong>${p.photosAdded || 0}</strong> • Last active ${formatClockTime(p.lastActiveAt)}
-                </div>
-              </div>
-            </div>
-            <button type="button" class="btn btn-cream" style="padding: 6px 11px; font-size: 0.78rem;" data-switch-player="${p.id}">
-              ${isCurrent ? "Active" : "Switch"}
-            </button>
-          `;
-          const btn = row.querySelector("[data-switch-player]");
-          if (btn) {
-            btn.addEventListener("click", () => {
-              if (isCurrent) return;
-              const res = loginOrSwitchPlayer({ existingProfileId: p.id });
-              if (res && res.player) {
-                HolidayAudio.chime();
-                setBanner(`Switched player to ${res.player.avatar} ${res.player.name}.`, "success");
-                renderAll();
-              }
-            });
-          }
-          dom.rosterSummaryList.appendChild(row);
-        });
-
-        dom.activityFeedList.innerHTML = "";
-        if (state.activityLog.length === 0) {
-          const item = document.createElement("div");
-          item.style.fontSize = "0.8rem";
-          item.style.color = "var(--ink-muted)";
-          item.textContent = "No recent play sessions recorded yet.";
-          dom.activityFeedList.appendChild(item);
-        } else {
-          state.activityLog.slice(0, 6).forEach((entry) => {
-            const line = document.createElement("div");
-            line.style.display = "flex";
-            line.style.justifyContent = "space-between";
-            line.style.gap = "8px";
-            line.style.fontSize = "0.8rem";
-            line.innerHTML = `
-              <span>${entry.text}</span>
-              <span class="font-mono" style="font-size: 0.72rem; color: var(--ink-muted); flex-shrink: 0;">${formatClockTime(entry.timestamp)}</span>
-            `;
-            dom.activityFeedList.appendChild(line);
-          });
-        }
-
-        dom.deliveredShelfList.innerHTML = "";
-        if (state.deliveredShelf.length === 0) {
-          const empty = document.createElement("div");
-          empty.className = "sub-panel";
-          empty.style.fontSize = "0.82rem";
-          empty.style.color = "var(--ink-muted)";
-          empty.textContent = "Launch Santa's sleigh in Step 3 to see delivered wishes here!";
-          dom.deliveredShelfList.appendChild(empty);
-        } else {
-          state.deliveredShelf.slice(0, 10).forEach((item) => {
-            const card = document.createElement("div");
-            card.className = "delivered-item";
-
-            const leftWrap = document.createElement("div");
-            leftWrap.style.display = "flex";
-            leftWrap.style.alignItems = "center";
-            leftWrap.style.gap = "10px";
-
-            if (item.photoData) {
-              const img = document.createElement("img");
-              img.src = item.photoData;
-              img.alt = item.wish;
-              img.className = "ticket-thumb";
-              leftWrap.appendChild(img);
+            if (existing && existing.ornaments && existing.ornaments.length > 0) {
+                state.treeName = existing.treeName;
+                state.ornaments = existing.ornaments;
+            } else {
+                state.treeName = 'Winter Cabin Wishlist Tree';
+                state.ornaments = SAMPLE_FRIENDS_POOL.slice(0, 5).map((item, idx) => ({
+                    id: 'orn_demo_' + idx,
+                    author: item.author,
+                    style: item.style,
+                    color: item.color,
+                    x: item.x,
+                    y: item.y,
+                    wish: item.wish,
+                    createdAt: Date.now()
+                }));
+                saveRoomState();
             }
 
-            const textDiv = document.createElement("div");
-            textDiv.innerHTML = `
-              <div><strong>${item.wish}</strong> for ${item.recipient}</div>
-              <div style="font-size: 0.73rem; color: var(--ink-muted);">
-                By ${item.deliveredByAvatar || "🎅"} ${item.deliveredBy} • ${item.wrap} • ${formatClockTime(item.deliveredAt)}
-              </div>
-            `;
-            leftWrap.appendChild(textDiv);
-
-            const badge = document.createElement("span");
-            badge.className = "badge-tag font-mono";
-            badge.textContent = `+${item.starsEarned}★`;
-
-            card.appendChild(leftWrap);
-            card.appendChild(badge);
-            dom.deliveredShelfList.appendChild(card);
-          });
+            enterTreeRoom();
+            showToast('🎁 Welcome to the Demo Tree! Click on the tree to add your own wish.', 'amber');
         }
-      }
 
-      function renderLoginModal() {
-        dom.avatarPickerGrid.innerHTML = "";
-        AVATARS.forEach((av) => {
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = "avatar-choice" + (state.selectedAvatar === av.emoji ? " is-picked" : "");
-          btn.innerHTML = `<span class="emoji">${av.emoji}</span><span>${av.label}</span>`;
-          btn.addEventListener("click", () => {
-            state.selectedAvatar = av.emoji;
-            HolidayAudio.pop();
-            renderLoginModal();
-          });
-          dom.avatarPickerGrid.appendChild(btn);
-        });
+        function enterTreeRoom() {
+            document.getElementById('view-lobby').classList.add('hidden');
+            document.getElementById('view-tree-room').classList.remove('hidden');
+            document.getElementById('btn-leave-room').classList.remove('hidden');
 
-        dom.modalProfileCount.textContent = String(state.profiles.length);
-        dom.modalProfilesList.innerHTML = "";
-        state.profiles.forEach((p) => {
-          const isCurrent = p.id === state.activePlayerId;
-          const row = document.createElement("div");
-          row.className = "roster-row" + (isCurrent ? " is-current" : "");
-          row.innerHTML = `
-            <div style="display: flex; align-items: center; gap: 10px;">
-              <span style="font-size: 1.4rem;">${p.avatar}</span>
-              <div>
-                <div style="font-size: 0.9rem; font-weight: 800;">
-                  ${p.name} <span class="badge-tag">${p.role}</span> ${p.pin ? "🔒" : ""}
-                </div>
-                <div style="font-size: 0.75rem; color: var(--ink-muted);">
-                  ${p.wishesDelivered || 0} wishes delivered • ${p.bestStars || 0} best stars • ${p.photosAdded || 0} photos
-                </div>
-              </div>
-            </div>
-            <button type="button" class="btn btn-pine" style="padding: 7px 12px; font-size: 0.8rem;" data-pick-profile="${p.id}">
-              ${isCurrent ? "Playing Now" : "Play as " + p.name}
-            </button>
-          `;
-          const pickBtn = row.querySelector("[data-pick-profile]");
-          if (pickBtn) {
-            pickBtn.addEventListener("click", () => {
-              const res = loginOrSwitchPlayer({ existingProfileId: p.id });
-              if (res && res.player) {
-                closeLoginModal();
-                HolidayAudio.chime();
-                setBanner(`Welcome back, ${res.player.avatar} ${res.player.name}!`, "success");
-                renderAll();
-              }
-            });
-          }
-          dom.modalProfilesList.appendChild(row);
-        });
-      }
+            document.getElementById('display-tree-title').textContent = state.treeName;
+            document.getElementById('display-room-code').textContent = state.roomCode;
+            document.getElementById('footer-code-hint').textContent = state.roomCode;
+            document.getElementById('display-user-name').textContent = state.currentUser;
 
-      function renderAll() {
-        renderHeaderAndHUD();
-        renderPhotoFrame();
-        renderWishControls();
-        renderCraftBench();
-        renderSleighScene();
-        renderRosterAndLogs();
-      }
-
-      // =======================================================================
-      // Modal & Event Wiring
-      // =======================================================================
-      function openLoginModal(tabName = "login-tab") {
-        dom.modalInlineFeedback.style.display = "none";
-        const active = getActivePlayer();
-        if (active && active.id !== "guest-elf") {
-          dom.loginNameInput.value = active.name;
-          dom.loginRoleSelect.value = active.role || "Friend";
-          state.selectedAvatar = active.avatar || "🎅";
-        } else {
-          dom.loginNameInput.value = "";
+            updateLockBadge();
+            renderTreeAndRoster();
         }
-        switchModalTab(tabName);
-        renderLoginModal();
-        dom.loginModal.classList.add("is-open");
-        window.setTimeout(() => dom.loginNameInput.focus(), 40);
-      }
 
-      function closeLoginModal() {
-        dom.loginModal.classList.remove("is-open");
-      }
+        function leaveRoom() {
+            document.getElementById('view-tree-room').classList.add('hidden');
+            document.getElementById('view-lobby').classList.remove('hidden');
+            document.getElementById('btn-leave-room').classList.add('hidden');
+            state.roomCode = '';
+        }
 
-      function switchModalTab(tabId) {
-        Array.from(document.querySelectorAll(".tab-btn")).forEach((btn) => {
-          btn.classList.toggle("active", btn.getAttribute("data-modal-tab") === tabId);
-        });
-        document.getElementById("login-tab").style.display = tabId === "login-tab" ? "block" : "none";
-        document.getElementById("profiles-tab").style.display = tabId === "profiles-tab" ? "block" : "none";
-      }
-
-      function bindEvents() {
-        dom.btnOpenLoginChip.addEventListener("click", () => openLoginModal("login-tab"));
-        dom.btnLoginRoster.addEventListener("click", () => openLoginModal("login-tab"));
-        dom.btnOpenRosterBottom.addEventListener("click", () => openLoginModal("profiles-tab"));
-        dom.btnCloseModal.addEventListener("click", closeLoginModal);
-
-        dom.loginModal.addEventListener("click", (e) => {
-          if (e.target === dom.loginModal) closeLoginModal();
-        });
-
-        Array.from(document.querySelectorAll(".tab-btn")).forEach((btn) => {
-          btn.addEventListener("click", () => {
-            switchModalTab(btn.getAttribute("data-modal-tab"));
-          });
-        });
-
-        dom.playerLoginForm.addEventListener("submit", (e) => {
-          e.preventDefault();
-          const nameVal = dom.loginNameInput.value.trim();
-          if (!nameVal) {
-            dom.modalInlineFeedback.textContent = "Please enter a player name to sign in.";
-            dom.modalInlineFeedback.style.display = "block";
-            return;
-          }
-
-          const result = loginOrSwitchPlayer({
-            name: nameVal,
-            avatar: state.selectedAvatar,
-            role: dom.loginRoleSelect.value,
-            pin: dom.loginPinInput.value
-          });
-
-          if (result && result.error) {
-            dom.modalInlineFeedback.textContent = result.error;
-            dom.modalInlineFeedback.style.display = "block";
-            HolidayAudio.gentleNotice();
-            return;
-          }
-
-          dom.loginPinInput.value = "";
-          closeLoginModal();
-          HolidayAudio.chime();
-          setBanner(`Now playing as ${result.player.avatar} ${result.player.name} (${result.player.role})!`, "success");
-          renderAll();
-        });
-
-        dom.btnContinueGuest.addEventListener("click", () => {
-          const guest = state.profiles.find((p) => p.id === "guest-elf") || state.profiles[0];
-          loginOrSwitchPlayer({ existingProfileId: guest.id });
-          closeLoginModal();
-          HolidayAudio.pop();
-          setBanner("Playing as Guest Elf — log in anytime to save under your name.", "normal");
-          renderAll();
-        });
-
-        dom.btnSendWishlist.addEventListener("click", () => {
-          const wishVal = dom.wishItemInput.value.trim();
-          const recipientVal = dom.wishRecipientInput.value.trim();
-          const parts = state.selectedParts.length > 0 ? [...state.selectedParts] : inferPartsFromWish(wishVal);
-          const ticket = createTicket(recipientVal, wishVal, parts);
-          dom.wishItemInput.value = "";
-          HolidayAudio.chime();
-          setBanner(`Added wish ticket "${ticket.wish}" for ${ticket.recipient}!`, "success");
-          renderAll();
-        });
-
-        dom.btnElfHelper.addEventListener("click", applyElfHelper);
-        dom.btnWrapGift.addEventListener("click", wrapSelectedTicket);
-        dom.btnLaunchSleigh.addEventListener("click", launchSleigh);
-
-        dom.btnChoosePhoto.addEventListener("click", () => dom.photoFileInput.click());
-        dom.photoFileInput.addEventListener("change", (e) => {
-          const file = e.target.files && e.target.files[0];
-          if (file) handlePhotoFileSelection(file);
-          e.target.value = "";
-        });
-
-        dom.photoDropzone.addEventListener("dragover", (e) => {
-          e.preventDefault();
-          dom.photoDropzone.classList.add("is-dragover");
-        });
-        dom.photoDropzone.addEventListener("dragleave", () => {
-          dom.photoDropzone.classList.remove("is-dragover");
-        });
-        dom.photoDropzone.addEventListener("drop", (e) => {
-          e.preventDefault();
-          dom.photoDropzone.classList.remove("is-dragover");
-          const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-          if (file) handlePhotoFileSelection(file);
-        });
-
-        dom.photoCaptionInput.addEventListener("input", (e) => {
-          state.photoCaption = e.target.value;
-          try {
-            localStorage.setItem(STORAGE_KEYS.photoCaption, state.photoCaption);
-          } catch (_) {}
-          renderPhotoFrame();
-          renderSleighScene();
-        });
-
-        dom.frameStylePills.addEventListener("click", (e) => {
-          const pill = e.target.closest(".frame-style-pill");
-          if (!pill) return;
-          state.frameStyle = pill.getAttribute("data-frame") || "style-gold";
-          try {
-            localStorage.setItem(STORAGE_KEYS.frameStyle, state.frameStyle);
-          } catch (_) {}
-          HolidayAudio.pop();
-          renderPhotoFrame();
-        });
-
-        Array.from(document.querySelectorAll("[data-preset-photo]")).forEach((btn) => {
-          btn.addEventListener("click", () => {
-            const preset = btn.getAttribute("data-preset-photo");
-            const titles = {
-              tree: "Holiday Tree Scene",
-              cabin: "Snowy Cabin Scene",
-              cocoa: "Warm Cocoa & Lanterns"
+        function saveRoomState() {
+            if (!state.roomCode) return;
+            const payload = {
+                roomCode: state.roomCode,
+                treeName: state.treeName,
+                ornaments: state.ornaments
             };
-            const dataUrl = createHolidayPresetImage(preset);
-            state.photoCaption = titles[preset] || "Holiday Scene";
-            dom.photoCaptionInput.value = state.photoCaption;
-            applyPhotoData(dataUrl, state.photoCaption);
-            setBanner(`Placed "${state.photoCaption}" in Santa's Photo Frame!`, "success");
-          });
-        });
-
-        dom.btnClearPhoto.addEventListener("click", () => {
-          state.photoCaption = "";
-          dom.photoCaptionInput.value = "";
-          applyPhotoData("", "");
-          setBanner("Cleared photo from Santa's Real Photo Frame.", "normal");
-        });
-
-        dom.btnRelaxedPace.addEventListener("click", () => {
-          state.relaxedPace = !state.relaxedPace;
-          try {
-            localStorage.setItem(STORAGE_KEYS.relaxedPace, String(state.relaxedPace));
-          } catch (_) {}
-          HolidayAudio.pop();
-          renderHeaderAndHUD();
-          setBanner(
-            state.relaxedPace
-              ? "Gentle Pace is ON — take your time crafting wishes and photos."
-              : "Gentle Pace is OFF — ready for lively workshop rounds!",
-            "normal"
-          );
-        });
-
-        dom.btnSoundToggle.addEventListener("click", () => {
-          state.soundOn = !state.soundOn;
-          HolidayAudio.setEnabled(state.soundOn);
-          try {
-            localStorage.setItem(STORAGE_KEYS.soundOn, String(state.soundOn));
-          } catch (_) {}
-          if (state.soundOn) HolidayAudio.pop();
-          renderHeaderAndHUD();
-        });
-
-        dom.btnResetSession.addEventListener("click", () => {
-          state.selectedParts = [];
-          state.wrappedGifts = [];
-          seedStarterTickets();
-          HolidayAudio.pop();
-          setBanner("Started a fresh workshop round with starter wish tickets.", "normal");
-          renderAll();
-        });
-
-        window.addEventListener("keydown", (e) => {
-          if (e.key === "Escape" && dom.loginModal.classList.contains("is-open")) {
-            closeLoginModal();
-            return;
-          }
-          const activeTag = document.activeElement ? document.activeElement.tagName : "";
-          if (activeTag === "INPUT" || activeTag === "SELECT" || activeTag === "TEXTAREA") return;
-          const partMatch = WORKSHOP_PARTS.find((p) => p.key === e.key);
-          if (partMatch) {
-            togglePart(partMatch.id);
-          }
-        });
-      }
-
-      // =======================================================================
-      // Gentle Falling Snow Canvas
-      // =======================================================================
-      function startSnowCanvas() {
-        const canvas = document.getElementById("snow-canvas");
-        if (!canvas) return;
-        const ctx = canvas.getContext("2d");
-        let width = 0;
-        let height = 0;
-        let flakes = [];
-
-        function resize() {
-          width = window.innerWidth;
-          height = window.innerHeight;
-          canvas.width = width;
-          canvas.height = height;
-          const count = Math.min(70, Math.max(28, Math.floor(width / 22)));
-          flakes = Array.from({ length: count }, () => ({
-            x: Math.random() * width,
-            y: Math.random() * height,
-            r: 1.4 + Math.random() * 2.6,
-            vy: 0.45 + Math.random() * 0.95,
-            vx: -0.3 + Math.random() * 0.6
-          }));
-        }
-
-        function tick() {
-          ctx.clearRect(0, 0, width, height);
-          const speedMult = state.relaxedPace ? 0.72 : 1.15;
-          ctx.fillStyle = "rgba(250, 246, 238, 0.72)";
-          flakes.forEach((f) => {
-            f.y += f.vy * speedMult;
-            f.x += f.vx * speedMult;
-            if (f.y > height + 8) {
-              f.y = -8;
-              f.x = Math.random() * width;
+            try {
+                localStorage.setItem(`noel_tree_${state.roomCode}`, JSON.stringify(payload));
+            } catch (e) {}
+            if (syncChannel) {
+                syncChannel.postMessage(payload);
             }
-            if (f.x < -10) f.x = width + 10;
-            if (f.x > width + 10) f.x = -10;
-            ctx.beginPath();
-            ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-            ctx.fill();
-          });
-          requestAnimationFrame(tick);
         }
 
-        resize();
-        window.addEventListener("resize", resize);
-        requestAnimationFrame(tick);
-      }
+        function loadRoomState(code) {
+            try {
+                const raw = localStorage.getItem(`noel_tree_${code}`);
+                return raw ? JSON.parse(raw) : null;
+            } catch (e) {
+                return null;
+            }
+        }
 
-      // =======================================================================
-      // Boot
-      // =======================================================================
-      function initApp() {
-        ensureDefaultProfiles();
-        state.activityLog = safeReadJson(STORAGE_KEYS.activityLog, []);
-        state.deliveredShelf = safeReadJson(STORAGE_KEYS.deliveredShelf, []);
-        state.relaxedPace = localStorage.getItem(STORAGE_KEYS.relaxedPace) !== "false";
-        state.soundOn = localStorage.getItem(STORAGE_KEYS.soundOn) !== "false";
-        HolidayAudio.setEnabled(state.soundOn);
+        function copyInviteInfo() {
+            const text = `🎄 Join my Christmas Tree "${state.treeName}" and hang your secret wishlist ornament! Invite Code: ${state.roomCode}`;
+            const temp = document.createElement('textarea');
+            temp.value = text;
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand('copy');
+            document.body.removeChild(temp);
+            showToast(`📋 Invite code ${state.roomCode} copied to clipboard!`, 'emerald');
+        }
 
-        try {
-          const savedPhoto = localStorage.getItem(STORAGE_KEYS.photoData);
-          if (savedPhoto && savedPhoto.startsWith("data:image/")) {
-            state.photoData = savedPhoto;
-          }
-          state.photoCaption = localStorage.getItem(STORAGE_KEYS.photoCaption) || "";
-          state.frameStyle = localStorage.getItem(STORAGE_KEYS.frameStyle) || "style-gold";
-        } catch (_) {}
+        // -------------------------------------------------------------
+        // 5. SVG ORNAMENT RENDERER (6 CUSTOM VECTOR DESIGNS)
+        // -------------------------------------------------------------
+        function getOrnamentSVGMarkup(styleId, colorId, size = 34) {
+            const c = ORNAMENT_COLORS.find(x => x.id === colorId) || ORNAMENT_COLORS[0];
+            const half = size / 2;
 
-        dom.photoCaptionInput.value = state.photoCaption;
-        seedStarterTickets();
-        bindEvents();
-        renderAll();
-        startSnowCanvas();
+            switch (styleId) {
+                case 'gift':
+                    return `
+                        <svg width="${size}" height="${size}" viewBox="0 0 40 40">
+                            <line x1="20" y1="0" x2="20" y2="9" stroke="#FDE68A" stroke-width="1.8"/>
+                            <rect x="7" y="11" width="26" height="24" rx="4" fill="${c.primary}" stroke="${c.secondary}" stroke-width="1.5"/>
+                            <rect x="5" y="9" width="30" height="6" rx="2" fill="${c.primary}" stroke="${c.secondary}" stroke-width="1.5"/>
+                            <rect x="18" y="9" width="4" height="26" fill="${c.accent}"/>
+                            <rect x="7" y="20" width="26" height="4" fill="${c.accent}"/>
+                            <path d="M20 9 C14 3, 10 9, 20 9 C30 3, 26 9, 20 9" stroke="${c.accent}" stroke-width="2.2" fill="none"/>
+                        </svg>`;
+                case 'snowflake':
+                    return `
+                        <svg width="${size}" height="${size}" viewBox="0 0 40 40">
+                            <line x1="20" y1="0" x2="20" y2="7" stroke="#FDE68A" stroke-width="1.8"/>
+                            <g stroke="${c.primary}" stroke-width="2.6" stroke-linecap="round">
+                                <line x1="20" y1="7" x2="20" y2="35"/>
+                                <line x1="6" y1="21" x2="34" y2="21"/>
+                                <line x1="10" y1="11" x2="30" y2="31"/>
+                                <line x1="30" y1="11" x2="10" y2="31"/>
+                            </g>
+                            <circle cx="20" cy="21" r="4" fill="${c.accent}" stroke="${c.secondary}" stroke-width="1.5"/>
+                        </svg>`;
+                case 'bell':
+                    return `
+                        <svg width="${size}" height="${size}" viewBox="0 0 40 40">
+                            <line x1="20" y1="0" x2="20" y2="8" stroke="#FDE68A" stroke-width="1.8"/>
+                            <circle cx="20" cy="33" r="4" fill="${c.accent}"/>
+                            <path d="M20 8 C13 8, 11 15, 10 24 L7 29 L33 29 L30 24 C29 15, 27 8, 20 8 Z"
+                                fill="${c.primary}" stroke="${c.secondary}" stroke-width="1.5" stroke-linejoin="round"/>
+                            <path d="M12 24 L28 24" stroke="${c.accent}" stroke-width="2"/>
+                        </svg>`;
+                case 'gingerbread':
+                    return `
+                        <svg width="${size}" height="${size}" viewBox="0 0 40 40">
+                            <line x1="20" y1="0" x2="20" y2="7" stroke="#FDE68A" stroke-width="1.8"/>
+                            <circle cx="20" cy="12" r="5.5" fill="#B45309" stroke="#78350F" stroke-width="1.3"/>
+                            <path d="M10 19 L30 19 L26 24 L28 35 L22 35 L20 28 L18 35 L12 35 L14 24 Z"
+                                fill="#B45309" stroke="#78350F" stroke-width="1.3" stroke-linejoin="round"/>
+                            <circle cx="18.3" cy="11" r="1" fill="#FFFFFF"/>
+                            <circle cx="21.7" cy="11" r="1" fill="#FFFFFF"/>
+                            <circle cx="20" cy="21" r="1.4" fill="${c.primary}"/>
+                            <circle cx="20" cy="25" r="1.4" fill="${c.accent}"/>
+                        </svg>`;
+                case 'candycane':
+                    return `
+                        <svg width="${size}" height="${size}" viewBox="0 0 40 40">
+                            <line x1="20" y1="0" x2="20" y2="8" stroke="#FDE68A" stroke-width="1.8"/>
+                            <path d="M15 16 C15 9, 27 9, 27 16 L27 34" fill="none" stroke="#FFFFFF" stroke-width="6.5" stroke-linecap="round"/>
+                            <path d="M15 16 C15 9, 27 9, 27 16 L27 34" fill="none" stroke="${c.primary}" stroke-width="6.5" stroke-linecap="round" stroke-dasharray="4 5"/>
+                        </svg>`;
+                case 'bauble':
+                default:
+                    return `
+                        <svg width="${size}" height="${size}" viewBox="0 0 40 40">
+                            <line x1="20" y1="0" x2="20" y2="8" stroke="#FDE68A" stroke-width="1.8"/>
+                            <rect x="16.5" y="6.5" width="7" height="4" rx="1" fill="#FBBF24"/>
+                            <circle cx="20" cy="23" r="13.5" fill="${c.primary}" stroke="${c.secondary}" stroke-width="1.5"/>
+                            <path d="M8 21 Q20 27 32 21" fill="none" stroke="${c.accent}" stroke-width="2" opacity="0.85"/>
+                            <circle cx="15" cy="17" r="2.5" fill="#FFFFFF" opacity="0.45"/>
+                        </svg>`;
+            }
+        }
 
-        FirebaseBridge.init().then((synced) => {
-          if (synced) {
-            renderHeaderAndHUD();
-            FirebaseBridge.syncPlayer(getActivePlayer());
-          }
-        });
-      }
+        // -------------------------------------------------------------
+        // 6. INTERACTIVE TREE PLACEMENT, DRAG & RENDERING
+        // -------------------------------------------------------------
+        function setupTreeInteractions() {
+            const svg = document.getElementById('christmas-tree-svg');
+            const foliage = document.getElementById('tree-foliage-group');
 
-      initApp();
-    })();
-  </script>
+            // Click on tree foliage to place new ornament at that spot
+            foliage.addEventListener('click', (e) => {
+                if (state.draggingOrnamentId) return;
+                const pt = clientToSVGCoords(svg, e.clientX, e.clientY);
+                state.pendingCoords = {
+                    x: Math.round(Math.max(95, Math.min(405, pt.x))),
+                    y: Math.round(Math.max(105, Math.min(485, pt.y)))
+                };
+                openOrnamentCreator(true);
+            });
+
+            // Pointer move & up for dragging ornaments smoothly on the tree
+            window.addEventListener('pointermove', (e) => {
+                if (!state.draggingOrnamentId) return;
+                const pt = clientToSVGCoords(svg, e.clientX, e.clientY);
+                const orn = state.ornaments.find(o => o.id === state.draggingOrnamentId);
+                if (orn) {
+                    orn.x = Math.round(Math.max(90, Math.min(410, pt.x)));
+                    orn.y = Math.round(Math.max(95, Math.min(490, pt.y)));
+                    renderTreeOrnamentsOnly();
+                }
+            });
+
+            window.addEventListener('pointerup', () => {
+                if (state.draggingOrnamentId) {
+                    state.draggingOrnamentId = null;
+                    saveRoomState();
+                }
+            });
+        }
+
+        function clientToSVGCoords(svg, clientX, clientY) {
+            const rect = svg.getBoundingClientRect();
+            const scaleX = 500 / rect.width;
+            const scaleY = 600 / rect.height;
+            return {
+                x: (clientX - rect.left) * scaleX,
+                y: (clientY - rect.top) * scaleY
+            };
+        }
+
+        function renderTreeAndRoster() {
+            renderTreeOrnamentsOnly();
+            renderRosterList();
+        }
+
+        function renderTreeOrnamentsOnly() {
+            const layer = document.getElementById('ornaments-layer');
+            layer.innerHTML = '';
+            const unlocked = isChristmasUnlocked();
+
+            state.ornaments.forEach((orn) => {
+                const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+                g.setAttribute('class', 'ornament-node');
+                g.setAttribute('transform', `translate(${orn.x - 20}, ${orn.y - 4})`);
+
+                // Inner SVG markup
+                const innerMarkup = getOrnamentSVGMarkup(orn.style, orn.color, 40);
+                g.innerHTML = `
+                    ${innerMarkup}
+                    <g transform="translate(20, 44)">
+                        <rect x="-34" y="-8" width="68" height="15" rx="7.5" fill="rgba(9, 19, 16, 0.85)" stroke="rgba(253, 230, 138, 0.35)" stroke-width="0.9"/>
+                        <text x="0" y="2.5" text-anchor="middle" fill="#FEF3C7" font-size="8.5" font-weight="600" font-family="Plus Jakarta Sans, sans-serif">
+                            ${unlocked ? '✨ ' : '🔒 '}${escapeHTML(orn.author.slice(0, 9))}
+                        </text>
+                    </g>
+                `;
+
+                let pointerDownPos = { x: 0, y: 0 };
+
+                g.addEventListener('pointerdown', (e) => {
+                    e.stopPropagation();
+                    pointerDownPos = { x: e.clientX, y: e.clientY };
+                    state.draggingOrnamentId = orn.id;
+                });
+
+                g.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+                    if (dist < 6) {
+                        handleOrnamentClick(orn.id);
+                    }
+                });
+
+                layer.appendChild(g);
+            });
+        }
+
+        function renderRosterList() {
+            const listEl = document.getElementById('ornament-roster-list');
+            const countPill = document.getElementById('ornament-count-pill');
+            countPill.textContent = state.ornaments.length;
+
+            if (state.ornaments.length === 0) {
+                listEl.innerHTML = `
+                    <div class="text-center py-8 px-4 rounded-2xl bg-evergreen-950/50 border border-dashed border-white/10">
+                        <div class="text-2xl mb-1">🎄</div>
+                        <p class="text-xs text-emerald-200/70">No ornaments hung yet! Click on the tree branches to hang the first wish.</p>
+                    </div>`;
+                return;
+            }
+
+            const unlocked = isChristmasUnlocked();
+
+            listEl.innerHTML = state.ornaments.map(orn => {
+                const styleMeta = ORNAMENT_STYLES.find(s => s.id === orn.style) || ORNAMENT_STYLES[0];
+                return `
+                    <div onclick="handleOrnamentClick('${orn.id}')"
+                        class="group cursor-pointer p-3 rounded-xl bg-evergreen-950/75 hover:bg-evergreen-900/90 border border-white/10 hover:border-amber-300/40 transition flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center shrink-0 group-hover:scale-110 transition">
+                                ${getOrnamentSVGMarkup(orn.style, orn.color, 30)}
+                            </div>
+                            <div class="min-w-0">
+                                <div class="text-sm font-bold text-amber-100 truncate flex items-center gap-1.5">
+                                    <span>${escapeHTML(orn.author)}</span>
+                                    ${orn.author === state.currentUser ? '<span class="text-[10px] px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-300 font-normal">You</span>' : ''}
+                                </div>
+                                <div class="text-xs text-emerald-200/60 truncate">
+                                    ${unlocked ? `"${escapeHTML(orn.wish)}"` : `${styleMeta.label} • Sealed until Dec 25`}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="shrink-0">
+                            ${unlocked
+                                ? '<span class="px-2.5 py-1 rounded-lg bg-amber-400/20 text-amber-300 text-xs font-semibold">Unwrap ✨</span>'
+                                : '<span class="px-2.5 py-1 rounded-lg bg-white/5 text-emerald-200/60 text-xs"><i class="fa-solid fa-lock"></i></span>'
+                            }
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // -------------------------------------------------------------
+        // 7. ORNAMENT CREATOR MODAL LOGIC
+        // -------------------------------------------------------------
+        function buildCreatorPickers() {
+            const styleGrid = document.getElementById('style-picker-grid');
+            styleGrid.innerHTML = ORNAMENT_STYLES.map(s => `
+                <button type="button" onclick="selectOrnamentStyle('${s.id}')" id="style-btn-${s.id}"
+                    class="py-2 px-2.5 rounded-xl border text-xs font-medium flex items-center justify-center gap-1.5 transition">
+                    <span>${s.emoji}</span>
+                    <span class="truncate">${s.label.split(' ')[0]}</span>
+                </button>
+            `).join('');
+
+            const colorGrid = document.getElementById('color-picker-grid');
+            colorGrid.innerHTML = ORNAMENT_COLORS.map(c => `
+                <button type="button" onclick="selectOrnamentColor('${c.id}')" id="color-btn-${c.id}" title="${c.name}"
+                    class="w-8 h-8 rounded-full border-2 transition transform hover:scale-110 flex items-center justify-center"
+                    style="background: radial-gradient(circle at 30% 30%, ${c.primary}, ${c.secondary});">
+                </button>
+            `).join('');
+
+            refreshCreatorPickersUI();
+        }
+
+        function selectOrnamentStyle(styleId) {
+            state.selectedStyle = styleId;
+            refreshCreatorPickersUI();
+        }
+
+        function selectOrnamentColor(colorId) {
+            state.selectedColor = colorId;
+            refreshCreatorPickersUI();
+        }
+
+        function refreshCreatorPickersUI() {
+            ORNAMENT_STYLES.forEach(s => {
+                const btn = document.getElementById(`style-btn-${s.id}`);
+                if (!btn) return;
+                if (s.id === state.selectedStyle) {
+                    btn.className = 'py-2 px-2.5 rounded-xl border border-amber-400 bg-amber-400/20 text-amber-200 text-xs font-semibold flex items-center justify-center gap-1.5 transition';
+                } else {
+                    btn.className = 'py-2 px-2.5 rounded-xl border border-white/10 bg-evergreen-950/70 text-emerald-200/75 hover:text-white text-xs font-medium flex items-center justify-center gap-1.5 transition';
+                }
+            });
+
+            ORNAMENT_COLORS.forEach(c => {
+                const btn = document.getElementById(`color-btn-${c.id}`);
+                if (!btn) return;
+                if (c.id === state.selectedColor) {
+                    btn.classList.add('border-white', 'scale-110', 'ring-2', 'ring-amber-300');
+                    btn.classList.remove('border-transparent');
+                } else {
+                    btn.classList.remove('border-white', 'scale-110', 'ring-2', 'ring-amber-300');
+                    btn.classList.add('border-transparent');
+                }
+            });
+
+            document.getElementById('creator-preview-badge').innerHTML =
+                getOrnamentSVGMarkup(state.selectedStyle, state.selectedColor, 34);
+        }
+
+        function openOrnamentCreator(fromTreeClick = false) {
+            if (!fromTreeClick) {
+                // Pick a pleasant balanced spot on the pine branches
+                const angle = (Math.random() - 0.5) * 1.4;
+                const y = Math.round(140 + Math.random() * 320);
+                const maxSpread = (y - 75) * 0.42;
+                const x = Math.round(250 + Math.sin(angle) * maxSpread);
+                state.pendingCoords = { x, y };
+            }
+
+            document.getElementById('ornament-author-input').value = state.currentUser || '';
+            document.getElementById('ornament-wish-input').value = '';
+            refreshCreatorPickersUI();
+            document.getElementById('modal-create-ornament').classList.remove('hidden');
+        }
+
+        function closeOrnamentCreator() {
+            document.getElementById('modal-create-ornament').classList.add('hidden');
+        }
+
+        function handleSaveOrnament(e) {
+            e.preventDefault();
+            const author = document.getElementById('ornament-author-input').value.trim();
+            const wish = document.getElementById('ornament-wish-input').value.trim();
+            if (!author || !wish) return;
+
+            state.currentUser = author;
+            document.getElementById('display-user-name').textContent = author;
+
+            const newOrnament = {
+                id: 'orn_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                author,
+                style: state.selectedStyle,
+                color: state.selectedColor,
+                x: state.pendingCoords.x,
+                y: state.pendingCoords.y,
+                wish,
+                createdAt: Date.now()
+            };
+
+            state.ornaments.push(newOrnament);
+            saveRoomState();
+            renderTreeAndRoster();
+            closeOrnamentCreator();
+            showToast(`✨ ${author}'s wishlist ornament is now hanging on the tree!`, 'amber');
+        }
+
+        function addSampleFriendOrnament() {
+            const unused = SAMPLE_FRIENDS_POOL.filter(
+                sample => !state.ornaments.some(o => o.author === sample.author)
+            );
+            const pick = unused.length > 0
+                ? unused[0]
+                : {
+                    author: 'Guest #' + Math.floor(10 + Math.random() * 89),
+                    style: ORNAMENT_STYLES[Math.floor(Math.random() * ORNAMENT_STYLES.length)].id,
+                    color: ORNAMENT_COLORS[Math.floor(Math.random() * ORNAMENT_COLORS.length)].id,
+                    x: Math.round(155 + Math.random() * 190),
+                    y: Math.round(190 + Math.random() * 260),
+                    wish: 'Wishing everyone warmth, laughter, and sweet holiday treats this December!'
+                };
+
+            state.ornaments.push({
+                id: 'orn_friend_' + Date.now(),
+                author: pick.author,
+                style: pick.style,
+                color: pick.color,
+                x: pick.x,
+                y: pick.y,
+                wish: pick.wish,
+                createdAt: Date.now()
+            });
+
+            saveRoomState();
+            renderTreeAndRoster();
+            showToast(`🎁 ${pick.author} just hung an ornament on the tree!`, 'emerald');
+        }
+
+        // -------------------------------------------------------------
+        // 8. ORNAMENT INSPECTION & DEC 25 UNWRAPPING
+        // -------------------------------------------------------------
+        function handleOrnamentClick(ornamentId) {
+            const orn = state.ornaments.find(o => o.id === ornamentId);
+            if (!orn) return;
+
+            state.activeModalOrnamentId = ornamentId;
+
+            if (isChristmasUnlocked()) {
+                openUnwrappedModal(orn);
+            } else {
+                openSealedModal(orn);
+            }
+        }
+
+        function openSealedModal(orn) {
+            document.getElementById('sealed-author-name').textContent = orn.author;
+            const iconBox = document.getElementById('sealed-gift-icon');
+            iconBox.classList.remove('shake-gift');
+            void iconBox.offsetWidth; // trigger reflow for animation replay
+            iconBox.classList.add('shake-gift');
+
+            updateCountdown();
+            document.getElementById('modal-sealed').classList.remove('hidden');
+        }
+
+        function closeSealedModal() {
+            document.getElementById('modal-sealed').classList.add('hidden');
+        }
+
+        function enablePreviewAndUnwrapCurrent() {
+            const toggle = document.getElementById('toggle-dec25-preview');
+            toggle.checked = true;
+            handlePreviewToggle(true);
+            closeSealedModal();
+
+            const orn = state.ornaments.find(o => o.id === state.activeModalOrnamentId);
+            if (orn) {
+                openUnwrappedModal(orn);
+            }
+        }
+
+        function openUnwrappedModal(orn) {
+            const styleMeta = ORNAMENT_STYLES.find(s => s.id === orn.style) || ORNAMENT_STYLES[0];
+            document.getElementById('unwrapped-ornament-art').innerHTML =
+                getOrnamentSVGMarkup(orn.style, orn.color, 54);
+            document.getElementById('unwrapped-author-name').textContent = orn.author;
+            document.getElementById('unwrapped-wish-text').textContent = orn.wish;
+            document.getElementById('unwrapped-style-label').textContent = `${styleMeta.emoji} ${styleMeta.label}`;
+
+            const deleteBtn = document.getElementById('btn-delete-ornament');
+            if (orn.author === state.currentUser) {
+                deleteBtn.classList.remove('hidden');
+            } else {
+                deleteBtn.classList.add('hidden');
+            }
+
+            document.getElementById('modal-unwrapped').classList.remove('hidden');
+
+            // Celebratory holiday confetti burst!
+            if (typeof confetti === 'function') {
+                confetti({
+                    particleCount: 65,
+                    spread: 70,
+                    origin: { y: 0.6 },
+                    colors: ['#FDE047', '#F59E0B', '#DC2626', '#10B981', '#FFFFFF']
+                });
+            }
+        }
+
+        function closeUnwrappedModal() {
+            document.getElementById('modal-unwrapped').classList.add('hidden');
+        }
+
+        function deleteSelectedOrnament() {
+            if (!state.activeModalOrnamentId) return;
+            state.ornaments = state.ornaments.filter(o => o.id !== state.activeModalOrnamentId);
+            saveRoomState();
+            renderTreeAndRoster();
+            closeUnwrappedModal();
+            showToast('Ornament removed from the tree.', 'emerald');
+        }
+
+        // -------------------------------------------------------------
+        // 9. AMBIENT SNOWFALL ENGINE & TOASTS
+        // -------------------------------------------------------------
+        let snowEnabled = true;
+
+        function toggleSnow() {
+            snowEnabled = !snowEnabled;
+            const btn = document.getElementById('btn-snow-toggle');
+            const canvas = document.getElementById('snow-canvas');
+            if (snowEnabled) {
+                canvas.style.opacity = '1';
+                btn.innerHTML = '<i class="fa-regular fa-snowflake text-sky-300"></i><span class="hidden sm:inline">Snow: On</span>';
+            } else {
+                canvas.style.opacity = '0';
+                btn.innerHTML = '<i class="fa-regular fa-snowflake text-slate-400"></i><span class="hidden sm:inline">Snow: Off</span>';
+            }
+        }
+
+        function initSnowfall() {
+            const canvas = document.getElementById('snow-canvas');
+            const ctx = canvas.getContext('2d');
+            let width = canvas.width = window.innerWidth;
+            let height = canvas.height = window.innerHeight;
+
+            window.addEventListener('resize', () => {
+                width = canvas.width = window.innerWidth;
+                height = canvas.height = window.innerHeight;
+            });
+
+            const flakes = Array.from({ length: 65 }, () => ({
+                x: Math.random() * width,
+                y: Math.random() * height,
+                r: 1.2 + Math.random() * 2.6,
+                speedY: 0.4 + Math.random() * 1.1,
+                drift: (Math.random() - 0.5) * 0.6,
+                opacity: 0.25 + Math.random() * 0.55
+            }));
+
+            function animateSnow() {
+                ctx.clearRect(0, 0, width, height);
+                if (snowEnabled) {
+                    flakes.forEach(f => {
+                        f.y += f.speedY;
+                        f.x += f.drift;
+                        if (f.y > height) {
+                            f.y = -5;
+                            f.x = Math.random() * width;
+                        }
+                        if (f.x > width) f.x = 0;
+                        if (f.x < 0) f.x = width;
+
+                        ctx.beginPath();
+                        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+                        ctx.fillStyle = `rgba(255, 255, 255, ${f.opacity})`;
+                        ctx.fill();
+                    });
+                }
+                requestAnimationFrame(animateSnow);
+            }
+            animateSnow();
+        }
+
+        function showToast(message, tone = 'amber') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const borderClass = tone === 'emerald' ? 'border-emerald-400/40 text-emerald-100' : 'border-amber-400/40 text-amber-100';
+
+            toast.className = `pointer-events-auto glass-panel px-4 py-3 rounded-xl border ${borderClass} text-xs font-medium shadow-xl transition-all duration-300 transform translate-y-2 opacity-0 flex items-center gap-2`;
+            toast.innerHTML = `<span>${message}</span>`;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3400);
+        }
+
+        function escapeHTML(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+    </script>
 </body>
 </html>
