@@ -1,1721 +1,414 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Purr &amp; Pan Kitchen — Cozy Cooking Game</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <style>
-    :root {
-      --bg-top: #fdf4e7;
-      --bg-bottom: #f2dcc0;
-      --panel: rgba(255, 250, 243, 0.86);
-      --border: rgba(145, 106, 74, 0.22);
-      --ink: #47352b;
-    }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cozy Café ☕</title>
 
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-    }
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 
-    body {
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
-      margin: 0;
-      min-height: 100vh;
-      background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-bottom) 100%);
-      color: var(--ink);
-      transition: background 0.65s ease, color 0.45s ease;
-      overflow-x: hidden;
-    }
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;900&display=swap');
 
-    body.lamp-mode {
-      --bg-top: #231a18;
-      --bg-bottom: #3a2722;
-      --panel: rgba(54, 39, 35, 0.88);
-      --border: rgba(255, 206, 152, 0.2);
-      --ink: #f8efe4;
-    }
-
-    .shell {
-      width: 100%;
-      max-width: 1020px;
-      margin: 0 auto;
-      padding: 0.85rem;
-      display: flex;
-      flex-direction: column;
-      gap: 0.75rem;
-    }
-
-    .panel {
-      background: var(--panel);
-      backdrop-filter: blur(12px);
-      border: 1px solid var(--border);
-      border-radius: 1.2rem;
-      box-shadow: 0 12px 28px rgba(72, 46, 26, 0.09);
-      transition: background 0.45s ease, border-color 0.45s ease;
-    }
-
-    body.lamp-mode .panel {
-      box-shadow: 0 14px 34px rgba(10, 5, 4, 0.42);
-    }
-
-    .canvas-wrap {
-      position: relative;
-      width: 100%;
-      height: 62vh;
-      min-height: 410px;
-      max-height: 590px;
-      border-radius: 1.3rem;
-      overflow: hidden;
-      border: 1px solid var(--border);
-      box-shadow: 0 16px 38px rgba(72, 46, 26, 0.14);
-    }
-
-    canvas {
-      display: block;
-      width: 100%;
-      height: 100%;
-      touch-action: none;
-      cursor: grab;
-    }
-
-    canvas.dragging {
-      cursor: grabbing;
-    }
-
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 0.4rem;
-      padding: 0.58rem 0.9rem;
-      border-radius: 0.9rem;
-      font-weight: 600;
-      font-size: 0.85rem;
-      border: 1px solid var(--border);
-      background: linear-gradient(180deg, #fffdf9 0%, #f6e7d4 100%);
-      color: #47352b;
-      box-shadow: 0 3px 0 rgba(154, 114, 82, 0.28);
-      cursor: pointer;
-      user-select: none;
-      transition: transform 0.12s ease, box-shadow 0.12s ease, opacity 0.2s ease;
-    }
-
-    .btn:hover:not(:disabled) {
-      transform: translateY(-1px);
-    }
-
-    .btn:active:not(:disabled) {
-      transform: translateY(2px);
-      box-shadow: 0 1px 0 rgba(154, 114, 82, 0.28);
-    }
-
-    .btn:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
-    }
-
-    body.lamp-mode .btn {
-      background: linear-gradient(180deg, #584038 0%, #423029 100%);
-      color: #f9efe3;
-      box-shadow: 0 3px 0 rgba(22, 14, 11, 0.55);
-    }
-
-    .btn.active {
-      outline: 2px solid #e69b6c;
-    }
-
-    .recipe-chip {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.5rem;
-      padding: 0.65rem 0.8rem;
-      border-radius: 0.95rem;
-      background: rgba(255, 253, 249, 0.72);
-      border: 1px solid var(--border);
-      font-size: 0.82rem;
-    }
-
-    body.lamp-mode .recipe-chip {
-      background: rgba(74, 54, 48, 0.72);
-    }
-
-    .toast {
-      position: fixed;
-      bottom: 1.15rem;
-      left: 50%;
-      transform: translateX(-50%) translateY(18px);
-      opacity: 0;
-      pointer-events: none;
-      z-index: 60;
-      padding: 0.58rem 1.15rem;
-      border-radius: 999px;
-      background: rgba(54, 38, 30, 0.94);
-      color: #fff7ed;
-      font-size: 0.86rem;
-      font-weight: 600;
-      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.25);
-      transition: opacity 0.24s ease, transform 0.24s ease;
-    }
-
-    .toast.show {
-      opacity: 1;
-      transform: translateX(-50%) translateY(0);
-    }
-
-    .lobby-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.35rem;
-      padding: 0.3rem 0.65rem;
-      border-radius: 999px;
-      font-size: 0.76rem;
-      font-weight: 600;
-      border: 1px solid var(--border);
-      background: rgba(255, 253, 249, 0.78);
-    }
-
-    body.lamp-mode .lobby-badge {
-      background: rgba(74, 54, 48, 0.78);
-    }
-
-    .room-input {
-      width: 7.5rem;
-      padding: 0.48rem 0.65rem;
-      border-radius: 0.75rem;
-      border: 1px solid var(--border);
-      background: rgba(255, 255, 255, 0.9);
-      color: #47352b;
-      font-size: 0.82rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-    }
-
-    body.lamp-mode .room-input {
-      background: rgba(42, 30, 26, 0.9);
-      color: #f8efe4;
-    }
-  </style>
+*{box-sizing:border-box}
+body{
+ margin:0;padding:18px;
+ background:linear-gradient(135deg,#ffe5ed,#f8e8ff,#fff1d9);
+ font-family:Nunito,sans-serif;color:#80546a;
+ text-align:center;
+}
+.container{
+ max-width:650px;margin:auto;background:#fffaf7;
+ border:5px solid white;border-radius:28px;
+ padding:20px;box-shadow:0 12px 35px #ba829b44;
+}
+h1{font-size:34px;margin:5px}
+p{color:#a87991}
+input{
+ padding:12px;border:2px solid #f5c8d9;
+ border-radius:14px;font:inherit;width:100%;
+ margin:5px 0;outline:none;
+}
+button{
+ border:0;border-radius:15px;padding:12px 18px;
+ background:#ed9fbe;color:white;font:900 15px Nunito;
+ cursor:pointer;margin:5px;
+ box-shadow:0 4px 0 #cf7e9d;
+}
+button:active{transform:translateY(3px);box-shadow:none}
+button:disabled{opacity:.5;cursor:not-allowed}
+.card{
+ background:#fff0f5;padding:15px;
+ border-radius:20px;margin:12px 0;
+}
+#cafe{
+ background:linear-gradient(#ffe9ef 0 65%,#c4e8c9 65%);
+ border-radius:20px;padding:20px;
+ min-height:180px;font-size:42px;
+ display:flex;flex-direction:column;
+ justify-content:center;gap:12px;
+}
+#customers{font-size:35px}
+.stats{
+ display:flex;justify-content:space-around;
+ background:#fff0f5;border-radius:15px;padding:13px;
+ font-weight:900;
+}
+.drinks{
+ display:grid;grid-template-columns:repeat(2,1fr);gap:9px;
+}
+.drink{
+ background:#fff0f5;color:#80546a;
+ box-shadow:none;border:2px solid transparent;
+ padding:15px 5px;
+}
+.drink.selected{border-color:#e58ab0;background:#ffe0ec}
+.hidden{display:none!important}
+#status{font-weight:900;min-height:25px;color:#c16c91}
+.roomcode{font-size:25px;font-weight:900;letter-spacing:5px}
+.small{font-size:12px}
+</style>
 </head>
+
 <body>
-  <div class="shell">
-    <!-- Top HUD -->
-    <header class="panel px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-2xl bg-amber-100/90 flex items-center justify-center text-xl shadow-inner" aria-hidden="true">
-          🍳
-        </div>
-        <div>
-          <h1 class="text-lg sm:text-xl font-bold tracking-tight leading-tight">Purr &amp; Pan Kitchen</h1>
-          <p id="statusLine" class="text-xs sm:text-sm opacity-80">Drag ingredients to matching stations, then serve from Plating!</p>
-        </div>
-      </div>
-
-      <div class="flex flex-wrap items-center gap-2">
-        <div class="px-3 py-1.5 rounded-xl bg-amber-50/95 border border-amber-300/60 text-amber-950 font-semibold text-sm flex items-center gap-1.5">
-          <span>🪙</span>
-          <span id="coinsEl">0</span>
-        </div>
-        <div class="px-3 py-1.5 rounded-xl bg-rose-50/95 border border-rose-300/60 text-rose-950 font-semibold text-sm flex items-center gap-1.5">
-          <span>⭐</span>
-          <span id="starsEl">0</span>
-        </div>
-
-        <button id="lampBtn" class="btn" type="button" title="Toggle Day / Warm Lamp">
-          <span id="lampIcon">☀️</span>
-          <span id="lampLabel">Daylight</span>
-        </button>
-
-        <button id="muteBtn" class="btn" type="button" title="Toggle Audio">
-          <span id="muteIcon">🔊</span>
-          <span id="muteLabel">Sound</span>
-        </button>
-
-        <button id="resetBtn" class="btn" type="button" title="Reset Save">
-          <span>↺</span>
-          <span class="hidden sm:inline">Reset</span>
-        </button>
-      </div>
-    </header>
-
-    <!-- 2-Player Room Lobby, Presence & Reaction Stamps -->
-    <section class="panel px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
-      <div class="flex flex-wrap items-center gap-2">
-        <span id="roomStatusBadge" class="lobby-badge">🏠 Solo Practice</span>
-        <span id="player1Badge" class="lobby-badge">🐱 You (Host)</span>
-        <span id="player2Badge" class="lobby-badge opacity-70">🐾 Waiting for friend</span>
-        <span id="roomCodeDisplay" class="hidden lobby-badge font-mono">Code: ----</span>
-      </div>
-
-      <div class="flex flex-wrap items-center gap-1.5">
-        <button id="createRoomBtn" class="btn active text-xs py-1.5 px-2.5" type="button">Create Room</button>
-        <input id="roomCodeInput" class="room-input" type="text" maxlength="6" placeholder="CODE" aria-label="Room code" />
-        <button id="joinRoomBtn" class="btn text-xs py-1.5 px-2.5" type="button">Join</button>
-        <button id="copyInviteBtn" class="btn text-xs py-1.5 px-2.5 hidden" type="button">Copy Link</button>
-        <button id="leaveRoomBtn" class="btn text-xs py-1.5 px-2.5 hidden" type="button">Leave</button>
-      </div>
-
-      <div class="w-full flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-amber-900/10">
-        <span class="text-xs opacity-75">Quick Stamps (syncs in room):</span>
-        <div class="flex items-center gap-1.5">
-          <button class="btn text-xs py-1 px-2.5 stamp-btn" data-stamp="💕" type="button">💕 Hearts</button>
-          <button class="btn text-xs py-1 px-2.5 stamp-btn" data-stamp="✨" type="button">✨ Sparkles</button>
-          <button class="btn text-xs py-1 px-2.5 stamp-btn" data-stamp="🔔" type="button">🔔 Bell</button>
-        </div>
-      </div>
-    </section>
-
-    <!-- Main Interactive Kitchen Canvas -->
-    <main class="canvas-wrap">
-      <canvas id="kitchenCanvas" aria-label="Interactive Cozy Kitchen Canvas"></canvas>
-    </main>
-
-    <!-- Recipe Guide & Quick Serve Bar -->
-    <section class="panel p-3 sm:p-4 space-y-2.5">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <h2 class="text-sm sm:text-base font-bold">Cozy Recipe Book</h2>
-        <div class="flex items-center gap-2">
-          <button id="clearPlateBtn" class="btn text-xs py-1.5 px-3" type="button">Clear Plate</button>
-          <button id="serveBtn" class="btn active text-xs py-1.5 px-3.5" type="button">Serve Dish ✨</button>
-        </div>
-      </div>
-      <div id="recipeGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5"></div>
-    </section>
-  </div>
-
-  <!-- Toast & Reset Confirmation Modal -->
-  <div id="toast" class="toast" role="status" aria-live="polite"></div>
-
-  <div id="resetModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/45 backdrop-blur-xs p-4">
-    <div class="panel max-w-sm w-full p-5 space-y-4">
-      <h3 class="text-base font-bold">Reset Kitchen Progress?</h3>
-      <p class="text-sm opacity-80">This clears your saved coins, stars, and sound/lamp preferences in localStorage.</p>
-      <div class="flex justify-end gap-2">
-        <button id="cancelResetBtn" class="btn" type="button">Cancel</button>
-        <button id="confirmResetBtn" class="btn active" type="button">Reset Save</button>
-      </div>
-    </div>
-  </div>
-
-  <script type="module">
-    import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
-    import { getAuth, signInAnonymously, signInWithCustomToken } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
-    import {
-      getFirestore,
-      doc,
-      setDoc,
-      getDoc,
-      onSnapshot,
-      deleteDoc
-    } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
-
-    (() => {
-      'use strict';
-
-      // =====================================================================
-      // 1. RECIPES & INGREDIENTS CATALOG
-      // =====================================================================
-      const STORAGE_KEY = 'purr_pan_kitchen_v1';
-      const CLIENT_ID = `chef_${Math.random().toString(36).slice(2, 8)}`;
-      const PLAYER_NAMES = ['Chef Mochi', 'Chef Yuzu', 'Chef Pip', 'Chef Boba'];
-      const LOCAL_PLAYER_NAME = PLAYER_NAMES[Math.floor(Math.random() * PLAYER_NAMES.length)];
-
-      const RECIPES = [
-        {
-          id: 'tamago_toast',
-          name: 'Tamago Toast',
-          emoji: '🥪',
-          ingredients: ['egg', 'bread'],
-          station: 'prep',
-          cookTime: 2.6,
-          reward: 18,
-          color: '#ffe082'
-        },
-        {
-          id: 'mochi_pancakes',
-          name: 'Strawberry Mochi Pancakes',
-          emoji: '🥞',
-          ingredients: ['mochi', 'berry'],
-          station: 'skillet',
-          cookTime: 3.4,
-          reward: 26,
-          color: '#ffb5c5'
-        },
-        {
-          id: 'ramen_bowl',
-          name: 'Cozy Ramen Bowl',
-          emoji: '🍜',
-          ingredients: ['noodle', 'broth'],
-          station: 'steamer',
-          cookTime: 3.8,
-          reward: 32,
-          color: '#ffd199'
-        },
-        {
-          id: 'matcha_latte',
-          name: 'Matcha Latte',
-          emoji: '🍵',
-          ingredients: ['matcha', 'milk'],
-          station: 'steamer',
-          cookTime: 2.4,
-          reward: 22,
-          color: '#b7e4a8'
-        }
-      ];
-
-      const INGREDIENTS = [
-        { id: 'egg', label: 'Egg', emoji: '🥚', color: '#fff4d6' },
-        { id: 'bread', label: 'Bread', emoji: '🍞', color: '#e6b17a' },
-        { id: 'mochi', label: 'Mochi', emoji: '🍡', color: '#ffd6e2' },
-        { id: 'berry', label: 'Berry', emoji: '🍓', color: '#ff7b8e' },
-        { id: 'noodle', label: 'Noodle', emoji: '🌾', color: '#f7d58b' },
-        { id: 'broth', label: 'Broth', emoji: '🥣', color: '#f2b872' },
-        { id: 'matcha', label: 'Matcha', emoji: '🍃', color: '#9cd189' },
-        { id: 'milk', label: 'Milk', emoji: '🥛', color: '#f7fbff' }
-      ];
-
-      // =====================================================================
-      // 2. SYNTHESIZED WEB AUDIO
-      // =====================================================================
-      class KitchenAudio {
-        constructor() {
-          this.ctx = null;
-          this.muted = false;
-        }
-
-        ensure() {
-          if (this.muted) return null;
-          if (!this.ctx) {
-            const AudioCtx = window.AudioContext || window.webkitAudioContext;
-            if (!AudioCtx) return null;
-            this.ctx = new AudioCtx();
-          }
-          if (this.ctx.state === 'suspended') {
-            this.ctx.resume().catch(() => {});
-          }
-          return this.ctx;
-        }
-
-        tone(freq, dur = 0.14, type = 'sine', vol = 0.05, delay = 0) {
-          const ctx = this.ensure();
-          if (!ctx) return;
-          try {
-            const now = ctx.currentTime + delay;
-            const osc = ctx.createOscillator();
-            const gain = ctx.createGain();
-            osc.type = type;
-            osc.frequency.setValueAtTime(freq, now);
-            gain.gain.setValueAtTime(0.0001, now);
-            gain.gain.exponentialRampToValueAtTime(vol, now + 0.02);
-            gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
-            osc.connect(gain);
-            gain.connect(ctx.destination);
-            osc.start(now);
-            osc.stop(now + dur + 0.03);
-          } catch (_) {}
-        }
-
-        pickup() { this.tone(520, 0.08, 'sine', 0.04); }
-        chop() { this.tone(360, 0.07, 'triangle', 0.045); }
-        done() {
-          this.tone(659.25, 0.14, 'sine', 0.05, 0);
-          this.tone(880, 0.2, 'sine', 0.05, 0.09);
-        }
-        serve() {
-          this.tone(523.25, 0.14, 'triangle', 0.055, 0);
-          this.tone(659.25, 0.14, 'triangle', 0.055, 0.09);
-          this.tone(783.99, 0.24, 'sine', 0.06, 0.18);
-        }
-        gentle() { this.tone(410, 0.12, 'sine', 0.04); }
-      }
-
-      const audio = new KitchenAudio();
-
-      // =====================================================================
-      // 3. STATE & LOCALSTORAGE
-      // =====================================================================
-      function defaultState() {
-        return {
-          coins: 0,
-          stars: 0,
-          servedCount: 0,
-          lampMode: false,
-          muted: false
-        };
-      }
-
-      function loadState() {
-        const base = defaultState();
-        try {
-          const raw = localStorage.getItem(STORAGE_KEY);
-          if (!raw) return base;
-          return { ...base, ...JSON.parse(raw) };
-        } catch (_) {
-          return base;
-        }
-      }
-
-      const state = loadState();
-      audio.muted = Boolean(state.muted);
-
-      function saveState() {
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        } catch (_) {}
-      }
-
-      // =====================================================================
-      // 4. DOM & UI SYNC
-      // =====================================================================
-      const canvas = document.getElementById('kitchenCanvas');
-      const ctx = canvas.getContext('2d');
-      const coinsEl = document.getElementById('coinsEl');
-      const starsEl = document.getElementById('starsEl');
-      const statusLine = document.getElementById('statusLine');
-      const lampBtn = document.getElementById('lampBtn');
-      const lampIcon = document.getElementById('lampIcon');
-      const lampLabel = document.getElementById('lampLabel');
-      const muteBtn = document.getElementById('muteBtn');
-      const muteIcon = document.getElementById('muteIcon');
-      const muteLabel = document.getElementById('muteLabel');
-      const resetBtn = document.getElementById('resetBtn');
-      const resetModal = document.getElementById('resetModal');
-      const cancelResetBtn = document.getElementById('cancelResetBtn');
-      const confirmResetBtn = document.getElementById('confirmResetBtn');
-      const recipeGrid = document.getElementById('recipeGrid');
-      const clearPlateBtn = document.getElementById('clearPlateBtn');
-      const serveBtn = document.getElementById('serveBtn');
-      const toastEl = document.getElementById('toast');
-
-      const roomStatusBadge = document.getElementById('roomStatusBadge');
-      const player1Badge = document.getElementById('player1Badge');
-      const player2Badge = document.getElementById('player2Badge');
-      const roomCodeDisplay = document.getElementById('roomCodeDisplay');
-      const createRoomBtn = document.getElementById('createRoomBtn');
-      const roomCodeInput = document.getElementById('roomCodeInput');
-      const joinRoomBtn = document.getElementById('joinRoomBtn');
-      const copyInviteBtn = document.getElementById('copyInviteBtn');
-      const leaveRoomBtn = document.getElementById('leaveRoomBtn');
-      const stampBtns = Array.from(document.querySelectorAll('.stamp-btn'));
-
-      let toastTimer = null;
-      function showToast(msg) {
-        if (!toastEl) return;
-        toastEl.textContent = msg;
-        toastEl.classList.add('show');
-        clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
-      }
-
-      // =====================================================================
-      // 4B. REAL-TIME MULTIPLAYER TRANSPORT (FIRESTORE + BROADCAST FALLBACK)
-      // =====================================================================
-      const appId = typeof __app_id !== 'undefined' ? __app_id : 'purr-pan-kitchen';
-      let firestoreDb = null;
-      let authUser = null;
-      let firebaseReady = false;
-
-      async function initFirebaseIfConfigured() {
-        try {
-          if (typeof __firebase_config === 'undefined' || !__firebase_config) return;
-          const cfg = JSON.parse(__firebase_config);
-          if (!cfg || !cfg.apiKey) return;
-          const app = initializeApp(cfg);
-          const auth = getAuth(app);
-          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-            await signInWithCustomToken(auth, __initial_auth_token);
-          } else {
-            await signInAnonymously(auth);
-          }
-          authUser = auth.currentUser;
-          firestoreDb = getFirestore(app);
-          firebaseReady = Boolean(authUser && firestoreDb);
-        } catch (_) {
-          firebaseReady = false;
-        }
-      }
-
-      const roomState = {
-        active: false,
-        code: '',
-        role: 'solo', // 'host' | 'guest' | 'solo'
-        mode: 'solo', // 'cloud' | 'local-tab' | 'solo'
-        unsubscribe: null,
-        channel: null,
-        peers: {}, // clientId -> { name, role, x, y, updatedAt }
-        lastPushAt: 0,
-        lastCursorAt: 0,
-        suppressRemoteEcho: false
-      };
-
-      const floatingStamps = [];
-      let localPointer = { x: 0.5, y: 0.5 };
-
-      function generateRoomCode() {
-        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-        let out = '';
-        for (let i = 0; i < 6; i++) out += chars[Math.floor(Math.random() * chars.length)];
-        return out;
-      }
-
-      function getRoomDocRef(code) {
-        return doc(firestoreDb, 'artifacts', appId, 'public', 'data', 'kitchen_rooms', code);
-      }
-
-      function serializeKitchenSnapshot() {
-        return {
-          coins: state.coins,
-          stars: state.stars,
-          servedCount: state.servedCount,
-          lampMode: state.lampMode,
-          orders: orders.map((o) => ({ recipeId: o.recipe.id, patience: o.patience })),
-          stations: stations.map((st) => ({
-            id: st.id,
-            items: [...st.items],
-            progress: st.progress,
-            target: st.target,
-            readyRecipeId: st.readyRecipe ? st.readyRecipe.id : null,
-            ownerId: st.ownerId || null,
-            ownerName: st.ownerName || null,
-            claimedAt: st.claimedAt || 0
-          })),
-          updatedBy: CLIENT_ID,
-          updatedAt: Date.now()
-        };
-      }
-
-      function applyRemoteKitchenSnapshot(snap) {
-        if (!snap || snap.updatedBy === CLIENT_ID) return;
-        roomState.suppressRemoteEcho = true;
-        if (typeof snap.coins === 'number') state.coins = snap.coins;
-        if (typeof snap.stars === 'number') state.stars = snap.stars;
-        if (typeof snap.servedCount === 'number') state.servedCount = snap.servedCount;
-        if (typeof snap.lampMode === 'boolean') state.lampMode = snap.lampMode;
-
-        if (Array.isArray(snap.orders) && snap.orders.length > 0) {
-          orders.length = 0;
-          snap.orders.slice(0, 3).forEach((o, idx) => {
-            const rec = RECIPES.find((r) => r.id === o.recipeId) || RECIPES[0];
-            orders.push({ recipe: rec, patience: o.patience ?? 1, bob: idx * 1.1 });
-          });
-          ensureOrders();
-        }
-
-        if (Array.isArray(snap.stations)) {
-          for (const remoteSt of snap.stations) {
-            const localSt = stations.find((s) => s.id === remoteSt.id);
-            if (!localSt) continue;
-            // Respect active local drag lock so we don't clobber in-flight drags
-            if (localSt.ownerId === CLIENT_ID && Date.now() - (localSt.claimedAt || 0) < 2500) {
-              continue;
-            }
-            localSt.items = Array.isArray(remoteSt.items) ? [...remoteSt.items] : [];
-            localSt.progress = Number(remoteSt.progress) || 0;
-            localSt.target = Number(remoteSt.target) || 0;
-            localSt.readyRecipe = remoteSt.readyRecipeId
-              ? RECIPES.find((r) => r.id === remoteSt.readyRecipeId) || null
-              : null;
-            localSt.ownerId = remoteSt.ownerId || null;
-            localSt.ownerName = remoteSt.ownerName || null;
-            localSt.claimedAt = Number(remoteSt.claimedAt) || 0;
-          }
-        }
-        roomState.suppressRemoteEcho = false;
-        syncHUD();
-      }
-
-      function emitRoomMessage(payload) {
-        if (!roomState.active || roomState.suppressRemoteEcho) return;
-        const msg = { ...payload, senderId: CLIENT_ID, senderName: LOCAL_PLAYER_NAME, ts: Date.now() };
-        if (roomState.channel) {
-          roomState.channel.postMessage(msg);
-        }
-        if (roomState.mode === 'cloud' && firebaseReady && authUser) {
-          const ref = getRoomDocRef(roomState.code);
-          setDoc(
-            ref,
-            {
-              code: roomState.code,
-              kitchen: serializeKitchenSnapshot(),
-              presence: {
-                ...(roomState.peers || {}),
-                [CLIENT_ID]: {
-                  name: LOCAL_PLAYER_NAME,
-                  role: roomState.role,
-                  x: localPointer.x,
-                  y: localPointer.y,
-                  updatedAt: Date.now()
-                }
-              },
-              lastEvent: msg.type === 'stamp' ? msg : null,
-              updatedAt: Date.now()
-            },
-            { merge: true }
-          ).catch(() => {});
-        }
-      }
-
-      function pushKitchenSync(force = false) {
-        if (!roomState.active || roomState.suppressRemoteEcho) return;
-        const now = Date.now();
-        if (!force && now - roomState.lastPushAt < 180) return;
-        roomState.lastPushAt = now;
-        emitRoomMessage({ type: 'kitchen', snapshot: serializeKitchenSnapshot() });
-      }
-
-      function pushCursorSync(nx, ny) {
-        localPointer = { x: nx, y: ny };
-        if (!roomState.active) return;
-        const now = Date.now();
-        if (now - roomState.lastCursorAt < 90) return;
-        roomState.lastCursorAt = now;
-        emitRoomMessage({ type: 'cursor', x: nx, y: ny, role: roomState.role });
-      }
-
-      function sendStamp(emoji) {
-        floatingStamps.push({
-          emoji,
-          x: localPointer.x * viewW,
-          y: localPointer.y * viewH,
-          vy: -48,
-          life: 1,
-          label: LOCAL_PLAYER_NAME
-        });
-        audio.done();
-        emitRoomMessage({ type: 'stamp', emoji, x: localPointer.x, y: localPointer.y });
-      }
-
-      function handleIncomingRoomMessage(msg) {
-        if (!msg || msg.senderId === CLIENT_ID) return;
-        if (msg.type === 'cursor') {
-          roomState.peers[msg.senderId] = {
-            name: msg.senderName || 'Friend',
-            role: msg.role || 'guest',
-            x: msg.x,
-            y: msg.y,
-            updatedAt: Date.now()
-          };
-          syncRoomBadges();
-        } else if (msg.type === 'kitchen' && msg.snapshot) {
-          applyRemoteKitchenSnapshot(msg.snapshot);
-        } else if (msg.type === 'stamp') {
-          floatingStamps.push({
-            emoji: msg.emoji || '💕',
-            x: (msg.x ?? 0.5) * viewW,
-            y: (msg.y ?? 0.4) * viewH,
-            vy: -48,
-            life: 1,
-            label: msg.senderName || 'Friend'
-          });
-          audio.pickup();
-        } else if (msg.type === 'leave') {
-          delete roomState.peers[msg.senderId];
-          showToast(`${msg.senderName || 'Friend'} left the kitchen.`);
-          syncRoomBadges();
-        }
-      }
-
-      function syncRoomBadges() {
-        const now = Date.now();
-        const activePeers = Object.entries(roomState.peers).filter(
-          ([id, p]) => id !== CLIENT_ID && now - (p.updatedAt || 0) < 15000
-        );
-
-        if (!roomState.active) {
-          roomStatusBadge.textContent = '🏠 Solo Practice';
-          player1Badge.textContent = `🐱 ${LOCAL_PLAYER_NAME} (Solo)`;
-          player2Badge.textContent = '🐾 Waiting for friend';
-          player2Badge.classList.add('opacity-70');
-          roomCodeDisplay.classList.add('hidden');
-          copyInviteBtn.classList.add('hidden');
-          leaveRoomBtn.classList.add('hidden');
-          return;
-        }
-
-        const modeLabel = roomState.mode === 'cloud' ? '🌐 Online Room' : '🪟 Local Tab Room';
-        roomStatusBadge.textContent = modeLabel;
-        player1Badge.textContent = `🐱 ${LOCAL_PLAYER_NAME} (${roomState.role === 'host' ? 'Host' : 'Guest'})`;
-        roomCodeDisplay.textContent = `Code: ${roomState.code}`;
-        roomCodeDisplay.classList.remove('hidden');
-        copyInviteBtn.classList.remove('hidden');
-        leaveRoomBtn.classList.remove('hidden');
-
-        if (activePeers.length > 0) {
-          const [, peer] = activePeers[0];
-          player2Badge.textContent = `🐾 ${peer.name} (Connected)`;
-          player2Badge.classList.remove('opacity-70');
-        } else {
-          player2Badge.textContent = '🐾 Waiting for friend';
-          player2Badge.classList.add('opacity-70');
-        }
-      }
-
-      async function connectRoom(code, role) {
-        leaveRoom(true);
-        const cleanCode = code.trim().toUpperCase();
-        if (!cleanCode) return;
-
-        roomState.active = true;
-        roomState.code = cleanCode;
-        roomState.role = role;
-        roomState.peers = {};
-
-        // Same-browser tab/window BroadcastChannel fallback so two tabs can test immediately
-        if ('BroadcastChannel' in window) {
-          const ch = new BroadcastChannel(`purr_pan_room_${cleanCode}`);
-          ch.onmessage = (ev) => handleIncomingRoomMessage(ev.data);
-          roomState.channel = ch;
-        }
-
-        if (firebaseReady && authUser) {
-          roomState.mode = 'cloud';
-          const ref = getRoomDocRef(cleanCode);
-          if (role === 'guest') {
-            const existing = await getDoc(ref).catch(() => null);
-            if (existing && existing.exists()) {
-              const data = existing.data();
-              if (data.kitchen) applyRemoteKitchenSnapshot(data.kitchen);
-            }
-          }
-          await setDoc(
-            ref,
-            {
-              code: cleanCode,
-              kitchen: serializeKitchenSnapshot(),
-              presence: {
-                [CLIENT_ID]: {
-                  name: LOCAL_PLAYER_NAME,
-                  role,
-                  x: localPointer.x,
-                  y: localPointer.y,
-                  updatedAt: Date.now()
-                }
-              },
-              updatedAt: Date.now()
-            },
-            { merge: true }
-          ).catch(() => {});
-
-          roomState.unsubscribe = onSnapshot(
-            ref,
-            (snap) => {
-              if (!snap.exists()) return;
-              const data = snap.data();
-              if (data.presence) {
-                roomState.peers = data.presence;
-                syncRoomBadges();
-              }
-              if (data.kitchen) applyRemoteKitchenSnapshot(data.kitchen);
-              if (data.lastEvent && data.lastEvent.senderId !== CLIENT_ID) {
-                const ev = data.lastEvent;
-                if (ev.ts && Date.now() - ev.ts < 4000) {
-                  handleIncomingRoomMessage({ ...ev, type: 'stamp' });
-                }
-              }
-            },
-            () => {}
-          );
-        } else {
-          roomState.mode = 'local-tab';
-          emitRoomMessage({ type: 'cursor', x: localPointer.x, y: localPointer.y, role });
-          pushKitchenSync(true);
-        }
-
-        const url = new URL(window.location.href);
-        url.searchParams.set('room', cleanCode);
-        window.history.replaceState({}, '', url.toString());
-
-        syncRoomBadges();
-        showToast(
-          roomState.mode === 'cloud'
-            ? `Joined room ${cleanCode}!`
-            : `Room ${cleanCode} ready (local fallback — share link or open another tab).`
-        );
-      }
-
-      function leaveRoom(silent = false) {
-        if (!roomState.active) return;
-        emitRoomMessage({ type: 'leave' });
-        if (roomState.unsubscribe) {
-          roomState.unsubscribe();
-          roomState.unsubscribe = null;
-        }
-        if (roomState.channel) {
-          roomState.channel.close();
-          roomState.channel = null;
-        }
-        roomState.active = false;
-        roomState.code = '';
-        roomState.role = 'solo';
-        roomState.mode = 'solo';
-        roomState.peers = {};
-        const url = new URL(window.location.href);
-        url.searchParams.delete('room');
-        window.history.replaceState({}, '', url.toString());
-        syncRoomBadges();
-        if (!silent) showToast('Returned to Solo Practice.');
-      }
-
-      function isStationLockedByOther(st) {
-        if (!st.ownerId || st.ownerId === CLIENT_ID) return false;
-        return Date.now() - (st.claimedAt || 0) < 3500;
-      }
-
-      function claimStation(st) {
-        st.ownerId = CLIENT_ID;
-        st.ownerName = LOCAL_PLAYER_NAME;
-        st.claimedAt = Date.now();
-      }
-
-      function releaseStationLock(st) {
-        if (st.ownerId === CLIENT_ID) {
-          st.ownerId = null;
-          st.ownerName = null;
-          st.claimedAt = 0;
-        }
-      }
-
-      function syncHUD() {
-        document.body.classList.toggle('lamp-mode', state.lampMode);
-        coinsEl.textContent = state.coins;
-        starsEl.textContent = state.stars;
-
-        lampIcon.textContent = state.lampMode ? '🪔' : '☀️';
-        lampLabel.textContent = state.lampMode ? 'Warm Lamp' : 'Daylight';
-        lampBtn.classList.toggle('active', state.lampMode);
-
-        muteIcon.textContent = state.muted ? '🔇' : '🔊';
-        muteLabel.textContent = state.muted ? 'Muted' : 'Sound';
-        muteBtn.classList.toggle('active', state.muted);
-        syncRoomBadges();
-      }
-
-      function renderRecipes() {
-        recipeGrid.innerHTML = '';
-        for (const r of RECIPES) {
-          const ingLabels = r.ingredients
-            .map((id) => INGREDIENTS.find((i) => i.id === id)?.emoji || '')
-            .join(' + ');
-          const stationLabel =
-            r.station === 'prep' ? 'Prep Board' : r.station === 'skillet' ? 'Skillet' : 'Steamer';
-          const chip = document.createElement('div');
-          chip.className = 'recipe-chip';
-          chip.innerHTML = `
-            <div>
-              <div class="font-semibold">${r.emoji} ${r.name}</div>
-              <div class="text-xs opacity-75">${ingLabels} → ${stationLabel}</div>
-            </div>
-            <div class="text-xs font-semibold text-amber-700 dark:text-amber-300 shrink-0">+${r.reward}🪙</div>
-          `;
-          recipeGrid.appendChild(chip);
-        }
-      }
-
-      // =====================================================================
-      // 5. ORDERS, STATIONS, DRAGGABLE TOKENS & PARTICLES
-      // =====================================================================
-      const orders = [];
-      function createOrder() {
-        const recipe = RECIPES[Math.floor(Math.random() * RECIPES.length)];
-        return {
-          recipe,
-          patience: 1, // Soft visual indicator; never fails/removes orders harshly
-          bob: Math.random() * Math.PI * 2
-        };
-      }
-
-      function ensureOrders() {
-        while (orders.length < 3) {
-          orders.push(createOrder());
-        }
-      }
-      ensureOrders();
-
-      const stations = [
-        { id: 'prep', label: 'Prep Board', icon: '🔪', x: 0, y: 0, w: 120, h: 86, items: [], progress: 0, target: 0, readyRecipe: null, ownerId: null, ownerName: null, claimedAt: 0 },
-        { id: 'skillet', label: 'Skillet', icon: '🍳', x: 0, y: 0, w: 120, h: 86, items: [], progress: 0, target: 0, readyRecipe: null, ownerId: null, ownerName: null, claimedAt: 0 },
-        { id: 'steamer', label: 'Oven/Steamer', icon: '♨️', x: 0, y: 0, w: 120, h: 86, items: [], progress: 0, target: 0, readyRecipe: null, ownerId: null, ownerName: null, claimedAt: 0 },
-        { id: 'plating', label: 'Plating', icon: '🍽️', x: 0, y: 0, w: 132, h: 86, items: [], progress: 0, target: 0, readyRecipe: null, ownerId: null, ownerName: null, claimedAt: 0 }
-      ];
-
-      const pantryTokens = INGREDIENTS.map((ing) => ({
-        ...ing,
-        homeX: 0,
-        homeY: 0,
-        x: 0,
-        y: 0,
-        r: 25,
-        dragging: false
-      }));
-
-      const particles = [];
-      let catHappyTimer = 0;
-      let elapsed = 0;
-      let viewW = 900;
-      let viewH = 500;
-      let dpr = 1;
-
-      function resizeCanvas() {
-        const rect = canvas.getBoundingClientRect();
-        viewW = Math.max(320, rect.width);
-        viewH = Math.max(360, rect.height);
-        dpr = Math.min(window.devicePixelRatio || 1, 2);
-
-        canvas.width = Math.round(viewW * dpr);
-        canvas.height = Math.round(viewH * dpr);
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-        // Layout stations across mid counter
-        const gap = Math.max(10, (viewW - 48 - stations.length * 120) / Math.max(1, stations.length - 1));
-        const sw = Math.min(185, (viewW - 48 - (stations.length - 1) * 12) / stations.length);
-        const totalW = stations.length * sw + (stations.length - 1) * 12;
-        const startX = (viewW - totalW) * 0.5;
-        const sy = viewH * 0.53;
-
-        stations.forEach((st, idx) => {
-          st.w = sw;
-          st.h = 96;
-          st.x = startX + idx * (sw + 12);
-          st.y = sy;
-        });
-
-        // Layout pantry ingredient tokens along bottom shelf
-        const cols = Math.min(8, Math.max(4, Math.floor((viewW - 40) / 88)));
-        const rows = Math.ceil(pantryTokens.length / cols);
-        const spacingX = (viewW - 48) / cols;
-        const baseY = viewH * 0.79;
-
-        pantryTokens.forEach((tok, idx) => {
-          const col = idx % cols;
-          const row = Math.floor(idx / cols);
-          tok.homeX = 24 + spacingX * (col + 0.5);
-          tok.homeY = baseY + row * 56;
-          tok.r = Math.min(26, Math.max(20, spacingX * 0.34));
-          if (!tok.dragging) {
-            tok.x = tok.homeX;
-            tok.y = tok.homeY;
-          }
-        });
-      }
-
-      function spawnParticle(x, y, textOrColor, isText = false) {
-        particles.push({
-          x,
-          y,
-          vx: (Math.random() - 0.5) * 34,
-          vy: -42 - Math.random() * 35,
-          life: 1,
-          maxLife: 1.05,
-          text: isText ? textOrColor : null,
-          color: isText ? null : textOrColor
-        });
-      }
-
-      function findMatchingRecipe(items, stationId) {
-        const sorted = [...items].sort().join(',');
-        return RECIPES.find(
-          (r) => r.station === stationId && [...r.ingredients].sort().join(',') === sorted
-        ) || null;
-      }
-
-      function servePlatedDish() {
-        const plating = stations.find((s) => s.id === 'plating');
-        if (!plating.readyRecipe) {
-          showToast('Move a finished dish to Plating first!');
-          audio.gentle();
-          return;
-        }
-
-        const dish = plating.readyRecipe;
-        const orderIdx = orders.findIndex((o) => o.recipe.id === dish.id);
-        const matchedOrder = orderIdx >= 0;
-        const bonus = matchedOrder ? 10 : 0;
-        const earned = dish.reward + bonus;
-
-        state.coins += earned;
-        state.stars += matchedOrder ? 2 : 1;
-        state.servedCount += 1;
-        catHappyTimer = 1.6;
-
-        if (matchedOrder) {
-          orders.splice(orderIdx, 1);
-          ensureOrders();
-        }
-
-        plating.readyRecipe = null;
-        plating.items = [];
-        releaseStationLock(plating);
-
-        audio.serve();
-        spawnParticle(plating.x + plating.w * 0.5, plating.y, `+${earned} 🪙`, true);
-        statusLine.textContent = matchedOrder
-          ? `Order complete! Served ${dish.name} (+${earned} coins, +2 stars).`
-          : `Served cozy ${dish.name}! (+${earned} coins, +1 star).`;
-
-        saveState();
-        syncHUD();
-        pushKitchenSync(true);
-      }
-
-      function clearPlating() {
-        const plating = stations.find((s) => s.id === 'plating');
-        if (isStationLockedByOther(plating)) {
-          showToast(`${plating.ownerName || 'Friend'} is plating right now.`);
-          return;
-        }
-        plating.readyRecipe = null;
-        plating.items = [];
-        releaseStationLock(plating);
-        audio.gentle();
-        showToast('Cleared the plate.');
-        pushKitchenSync(true);
-      }
-
-      // =====================================================================
-      // 6. POINTER DRAG & DROP
-      // =====================================================================
-      let activeToken = null;
-
-      function getPoint(e) {
-        const rect = canvas.getBoundingClientRect();
-        return { x: e.clientX - rect.left, y: e.clientY - rect.top };
-      }
-
-      canvas.addEventListener('pointerdown', (e) => {
-        const pt = getPoint(e);
-        pushCursorSync(pt.x / viewW, pt.y / viewH);
-
-        // Check if tapping a ready dish on a cooking station to send to plating
-        for (const st of stations) {
-          if (
-            st.id !== 'plating' &&
-            st.readyRecipe &&
-            pt.x >= st.x &&
-            pt.x <= st.x + st.w &&
-            pt.y >= st.y &&
-            pt.y <= st.y + st.h
-          ) {
-            if (isStationLockedByOther(st)) {
-              showToast(`${st.ownerName || 'Friend'} is finishing on ${st.label}.`);
-              return;
-            }
-            const plating = stations.find((s) => s.id === 'plating');
-            if (!plating.readyRecipe) {
-              plating.readyRecipe = st.readyRecipe;
-              claimStation(plating);
-              st.readyRecipe = null;
-              st.items = [];
-              st.progress = 0;
-              st.target = 0;
-              releaseStationLock(st);
-              audio.pickup();
-              showToast(`Moved ${plating.readyRecipe.name} to Plating!`);
-              pushKitchenSync(true);
-              return;
-            }
-          }
-        }
-
-        // Check if tapping plating to serve
-        const plating = stations.find((s) => s.id === 'plating');
-        if (
-          plating.readyRecipe &&
-          pt.x >= plating.x &&
-          pt.x <= plating.x + plating.w &&
-          pt.y >= plating.y &&
-          pt.y <= plating.y + plating.h
-        ) {
-          servePlatedDish();
-          return;
-        }
-
-        // Check pantry ingredient tokens
-        for (let i = pantryTokens.length - 1; i >= 0; i--) {
-          const tok = pantryTokens[i];
-          if (Math.hypot(pt.x - tok.x, pt.y - tok.y) <= tok.r + 8) {
-            activeToken = tok;
-            tok.dragging = true;
-            tok.x = pt.x;
-            tok.y = pt.y;
-            canvas.classList.add('dragging');
-            canvas.setPointerCapture(e.pointerId);
-            audio.pickup();
-            return;
-          }
-        }
-
-        // Pet chef cat for cozy purr
-        const catX = viewW * 0.85;
-        const catY = viewH * 0.21;
-        if (Math.hypot(pt.x - catX, pt.y - catY) < 46) {
-          catHappyTimer = 1.1;
-          audio.pickup();
-          spawnParticle(catX, catY - 24, '💕', true);
-        }
-      });
-
-      canvas.addEventListener('pointermove', (e) => {
-        const pt = getPoint(e);
-        pushCursorSync(pt.x / viewW, pt.y / viewH);
-        if (!activeToken) return;
-        activeToken.x = pt.x;
-        activeToken.y = pt.y;
-      });
-
-      function releaseToken() {
-        if (!activeToken) return;
-        const tok = activeToken;
-        tok.dragging = false;
-        activeToken = null;
-        canvas.classList.remove('dragging');
-
-        // Drop onto a station
-        const targetStation = stations.find(
-          (st) =>
-            st.id !== 'plating' &&
-            tok.x >= st.x - 10 &&
-            tok.x <= st.x + st.w + 10 &&
-            tok.y >= st.y - 14 &&
-            tok.y <= st.y + st.h + 14
-        );
-
-        if (targetStation && !targetStation.readyRecipe) {
-          if (isStationLockedByOther(targetStation)) {
-            showToast(`${targetStation.ownerName || 'Friend'} is using ${targetStation.label}!`);
-            tok.x = tok.homeX;
-            tok.y = tok.homeY;
-            return;
-          }
-          claimStation(targetStation);
-          if (targetStation.items.length >= 2) {
-            targetStation.items = [];
-            targetStation.progress = 0;
-            targetStation.target = 0;
-          }
-          targetStation.items.push(tok.id);
-          audio.chop();
-          spawnParticle(targetStation.x + targetStation.w * 0.5, targetStation.y, tok.emoji, true);
-
-          const matched = findMatchingRecipe(targetStation.items, targetStation.id);
-          if (matched) {
-            targetStation.target = matched.cookTime;
-            targetStation.progress = 0.01;
-            statusLine.textContent = `Cooking ${matched.name} on ${targetStation.label}...`;
-          }
-          pushKitchenSync(true);
-        }
-
-        tok.x = tok.homeX;
-        tok.y = tok.homeY;
-      }
-
-      canvas.addEventListener('pointerup', releaseToken);
-      canvas.addEventListener('pointercancel', releaseToken);
-
-      // Room & Stamp Controls
-      createRoomBtn.addEventListener('click', () => {
-        const code = generateRoomCode();
-        roomCodeInput.value = code;
-        connectRoom(code, 'host');
-      });
-
-      joinRoomBtn.addEventListener('click', () => {
-        const code = roomCodeInput.value.trim().toUpperCase();
-        if (code.length < 4) {
-          showToast('Enter a valid room code first.');
-          return;
-        }
-        connectRoom(code, 'guest');
-      });
-
-      copyInviteBtn.addEventListener('click', () => {
-        if (!roomState.active) return;
-        const url = new URL(window.location.href);
-        url.searchParams.set('room', roomState.code);
-        const inviteText = url.toString();
-        const ta = document.createElement('textarea');
-        ta.value = inviteText;
-        document.body.appendChild(ta);
-        ta.select();
-        try {
-          document.execCommand('copy');
-          showToast(`Copied invite link for ${roomState.code}!`);
-        } catch (_) {
-          showToast(`Room code: ${roomState.code}`);
-        }
-        document.body.removeChild(ta);
-      });
-
-      leaveRoomBtn.addEventListener('click', () => leaveRoom(false));
-
-      stampBtns.forEach((btn) => {
-        btn.addEventListener('click', () => sendStamp(btn.dataset.stamp || '💕'));
-      });
-
-      // Controls
-      lampBtn.addEventListener('click', () => {
-        state.lampMode = !state.lampMode;
-        audio.gentle();
-        saveState();
-        syncHUD();
-        pushKitchenSync(true);
-      });
-
-      function releaseToken() {
-        if (!activeToken) return;
-        const tok = activeToken;
-        tok.dragging = false;
-        activeToken = null;
-        canvas.classList.remove('dragging');
-
-        // Drop onto a station
-        const targetStation = stations.find(
-          (st) =>
-            st.id !== 'plating' &&
-            tok.x >= st.x - 10 &&
-            tok.x <= st.x + st.w + 10 &&
-            tok.y >= st.y - 14 &&
-            tok.y <= st.y + st.h + 14
-        );
-
-        if (targetStation && !targetStation.readyRecipe) {
-          if (targetStation.items.length >= 2) {
-            targetStation.items = [];
-            targetStation.progress = 0;
-            targetStation.target = 0;
-          }
-          targetStation.items.push(tok.id);
-          audio.chop();
-          spawnParticle(targetStation.x + targetStation.w * 0.5, targetStation.y, tok.emoji, true);
-
-          const matched = findMatchingRecipe(targetStation.items, targetStation.id);
-          if (matched) {
-            targetStation.target = matched.cookTime;
-            targetStation.progress = 0.01;
-            statusLine.textContent = `Cooking ${matched.name} on ${targetStation.label}...`;
-          }
-        }
-
-        tok.x = tok.homeX;
-        tok.y = tok.homeY;
-      }
-
-      canvas.addEventListener('pointerup', releaseToken);
-      canvas.addEventListener('pointercancel', releaseToken);
-
-      // Controls
-      lampBtn.addEventListener('click', () => {
-        state.lampMode = !state.lampMode;
-        audio.gentle();
-        saveState();
-        syncHUD();
-      });
-
-      muteBtn.addEventListener('click', () => {
-        state.muted = !state.muted;
-        audio.muted = state.muted;
-        if (!state.muted) audio.gentle();
-        saveState();
-        syncHUD();
-      });
-
-      serveBtn.addEventListener('click', servePlatedDish);
-      clearPlateBtn.addEventListener('click', clearPlating);
-
-      resetBtn.addEventListener('click', () => {
-        resetModal.classList.remove('hidden');
-        resetModal.classList.add('flex');
-      });
-
-      cancelResetBtn.addEventListener('click', () => {
-        resetModal.classList.add('hidden');
-        resetModal.classList.remove('flex');
-      });
-
-      confirmResetBtn.addEventListener('click', () => {
-        const fresh = defaultState();
-        Object.assign(state, fresh);
-        audio.muted = false;
-        localStorage.removeItem(STORAGE_KEY);
-        resetModal.classList.add('hidden');
-        resetModal.classList.remove('flex');
-        showToast('Kitchen progress reset!');
-        syncHUD();
-      });
-
-      // =====================================================================
-      // 7. UPDATE & RENDER LOOP
-      // =====================================================================
-      let lastTime = performance.now();
-
-      function update(dt) {
-        elapsed += dt;
-        catHappyTimer = Math.max(0, catHappyTimer - dt);
-
-        // Gentle order queue drift (no harsh fail states)
-        for (const o of orders) {
-          o.bob += dt * 2.4;
-          o.patience = Math.max(0.2, o.patience - dt * 0.008);
-        }
-
-        // Station cooking progress
-        for (const st of stations) {
-          if (st.target > 0 && !st.readyRecipe) {
-            st.progress += dt;
-            if (st.progress >= st.target) {
-              const recipe = findMatchingRecipe(st.items, st.id);
-              if (recipe) {
-                st.readyRecipe = recipe;
-                releaseStationLock(st);
-                audio.done();
-                spawnParticle(st.x + st.w * 0.5, st.y - 6, '✨', true);
-                statusLine.textContent = `${recipe.name} is ready! Tap ${st.label} to move to Plating.`;
-                pushKitchenSync(true);
-              }
-              st.progress = 0;
-              st.target = 0;
-            }
-          }
-        }
-
-        // Floating reaction stamps
-        for (let i = floatingStamps.length - 1; i >= 0; i--) {
-          const s = floatingStamps[i];
-          s.life -= dt * 0.72;
-          s.y += s.vy * dt;
-          if (s.life <= 0) floatingStamps.splice(i, 1);
-        }
-
-        // Particles
-        for (let i = particles.length - 1; i >= 0; i--) {
-          const p = particles[i];
-          p.life -= dt / p.maxLife;
-          if (p.life <= 0) {
-            particles.splice(i, 1);
-            continue;
-          }
-          p.x += p.vx * dt;
-          p.y += p.vy * dt;
-        }
-      }
-
-      function roundRect(x, y, w, h, r) {
-        const rad = Math.min(r, w / 2, h / 2);
-        ctx.beginPath();
-        ctx.moveTo(x + rad, y);
-        ctx.arcTo(x + w, y, x + w, y + h, rad);
-        ctx.arcTo(x + w, y + h, x, y + h, rad);
-        ctx.arcTo(x, y + h, x, y, rad);
-        ctx.arcTo(x, y, x + w, y, rad);
-        ctx.closePath();
-      }
-
-      function drawKitchenBackdrop() {
-        const grad = ctx.createLinearGradient(0, 0, 0, viewH);
-        if (state.lampMode) {
-          grad.addColorStop(0, '#2a1d19');
-          grad.addColorStop(0.66, '#3e2b25');
-          grad.addColorStop(0.66, '#5c3f32');
-          grad.addColorStop(1, '#3b261e');
-        } else {
-          grad.addColorStop(0, '#fff7eb');
-          grad.addColorStop(0.66, '#f7e4c8');
-          grad.addColorStop(0.66, '#deb68a');
-          grad.addColorStop(1, '#c89968');
-        }
-        ctx.fillStyle = grad;
-        ctx.fillRect(0, 0, viewW, viewH);
-
-        // Warm pendant lamp glow
-        if (state.lampMode) {
-          const lx = viewW * 0.5;
-          const ly = 48;
-          const glow = ctx.createRadialGradient(lx, ly, 10, lx, ly + 80, viewW * 0.55);
-          glow.addColorStop(0, 'rgba(255, 206, 128, 0.35)');
-          glow.addColorStop(1, 'rgba(255, 206, 128, 0)');
-          ctx.fillStyle = glow;
-          ctx.fillRect(0, 0, viewW, viewH);
-        }
-
-        // Counter edge highlight
-        ctx.fillStyle = state.lampMode ? 'rgba(255, 214, 165, 0.14)' : 'rgba(255, 255, 255, 0.45)';
-        ctx.fillRect(0, viewH * 0.66, viewW, 6);
-      }
-
-      function drawOrders() {
-        const cardW = Math.min(210, (viewW - 170) / 3);
-        const startX = 18;
-        orders.forEach((o, i) => {
-          const x = startX + i * (cardW + 10);
-          const y = 16 + Math.sin(o.bob) * 2.5;
-          ctx.save();
-          roundRect(x, y, cardW, 76, 16);
-          ctx.fillStyle = state.lampMode ? 'rgba(72, 52, 46, 0.9)' : 'rgba(255, 252, 246, 0.92)';
-          ctx.fill();
-          ctx.lineWidth = 1.5;
-          ctx.strokeStyle = state.lampMode ? 'rgba(255, 208, 156, 0.25)' : 'rgba(155, 118, 86, 0.25)';
-          ctx.stroke();
-
-          ctx.fillStyle = state.lampMode ? '#fff2e2' : '#47352b';
-          ctx.font = '600 13px Inter, sans-serif';
-          ctx.fillText(`${o.recipe.emoji} ${o.recipe.name}`, x + 12, y + 26);
-
-          const ings = o.recipe.ingredients
-            .map((id) => INGREDIENTS.find((k) => k.id === id)?.emoji || '')
-            .join(' + ');
-          ctx.font = '12px Inter, sans-serif';
-          ctx.fillStyle = state.lampMode ? '#e5cfc0' : '#7b6252';
-          ctx.fillText(`${ings} • ${o.recipe.station}`, x + 12, y + 48);
-
-          // Soft patience bar
-          roundRect(x + 12, y + 58, cardW - 24, 6, 3);
-          ctx.fillStyle = 'rgba(160, 130, 105, 0.22)';
-          ctx.fill();
-          roundRect(x + 12, y + 58, (cardW - 24) * o.patience, 6, 3);
-          ctx.fillStyle = '#f29e74';
-          ctx.fill();
-          ctx.restore();
-        });
-      }
-
-      function drawChefCat() {
-        const cx = viewW * 0.88;
-        const cy = viewH * 0.21;
-        if (cx < 260) return;
-
-        ctx.save();
-        ctx.translate(cx, cy + Math.sin(elapsed * 2.6) * 3);
-
-        // Chef hat
-        ctx.fillStyle = '#fffDF9';
-        ctx.beginPath();
-        ctx.arc(0, -34, 15, 0, Math.PI * 2);
-        ctx.arc(-12, -28, 11, 0, Math.PI * 2);
-        ctx.arc(12, -28, 11, 0, Math.PI * 2);
-        ctx.fillRect(-16, -26, 32, 10);
-        ctx.fill();
-
-        // Cat head
-        ctx.fillStyle = '#ffd8be';
-        ctx.beginPath();
-        ctx.arc(0, 0, 26, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Ears
-        ctx.beginPath();
-        ctx.moveTo(-20, -12);
-        ctx.lineTo(-26, -30);
-        ctx.lineTo(-8, -22);
-        ctx.moveTo(20, -12);
-        ctx.lineTo(26, -30);
-        ctx.lineTo(8, -22);
-        ctx.fill();
-
-        // Face
-        ctx.strokeStyle = '#47352b';
-        ctx.lineWidth = 2.4;
-        ctx.lineCap = 'round';
-        if (catHappyTimer > 0) {
-          ctx.beginPath();
-          ctx.arc(-9, -2, 4, Math.PI * 1.1, Math.PI * 1.9);
-          ctx.stroke();
-          ctx.beginPath();
-          ctx.arc(9, -2, 4, Math.PI * 1.1, Math.PI * 1.9);
-          ctx.stroke();
-        } else {
-          ctx.fillStyle = '#47352b';
-          ctx.beginPath();
-          ctx.arc(-9, -2, 3, 0, Math.PI * 2);
-          ctx.arc(9, -2, 3, 0, Math.PI * 2);
-          ctx.fill();
-        }
-        ctx.beginPath();
-        ctx.arc(0, 4, 4.5, 0.15 * Math.PI, 0.85 * Math.PI);
-        ctx.stroke();
-
-        // Tiny sprout friend on shoulder
-        ctx.strokeStyle = '#6db36f';
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.moveTo(-28, 22);
-        ctx.lineTo(-28, 8);
-        ctx.stroke();
-        ctx.fillStyle = '#89cc88';
-        ctx.beginPath();
-        ctx.ellipse(-34, 8, 6, 3.5, -0.4, 0, Math.PI * 2);
-        ctx.ellipse(-22, 8, 6, 3.5, 0.4, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.restore();
-      }
-
-      function drawStations() {
-        for (const st of stations) {
-          ctx.save();
-          roundRect(st.x, st.y, st.w, st.h, 18);
-          ctx.fillStyle = st.readyRecipe
-            ? 'rgba(255, 236, 179, 0.94)'
-            : state.lampMode
-            ? 'rgba(66, 48, 43, 0.88)'
-            : 'rgba(255, 252, 246, 0.88)';
-          ctx.fill();
-          ctx.lineWidth = st.readyRecipe ? 3 : 1.8;
-          ctx.strokeStyle = st.readyRecipe ? '#f59f00' : 'rgba(155, 118, 86, 0.35)';
-          ctx.stroke();
-
-          ctx.fillStyle = st.readyRecipe ? '#47352b' : state.lampMode ? '#f7eadc' : '#47352b';
-          ctx.font = '600 12px Inter, sans-serif';
-          ctx.textAlign = 'center';
-          ctx.fillText(`${st.icon} ${st.label}`, st.x + st.w * 0.5, st.y + 22);
-
-          if (st.readyRecipe) {
-            ctx.font = '26px Inter, sans-serif';
-            ctx.fillText(st.readyRecipe.emoji, st.x + st.w * 0.5, st.y + 58);
-            ctx.font = '600 11px Inter, sans-serif';
-            ctx.fillText(st.id === 'plating' ? 'Tap to Serve!' : 'Tap to Plate', st.x + st.w * 0.5, st.y + 82);
-          } else if (st.target > 0) {
-            const pct = Math.min(1, st.progress / st.target);
-            roundRect(st.x + 14, st.y + 44, st.w - 28, 12, 6);
-            ctx.fillStyle = 'rgba(140, 110, 85, 0.22)';
-            ctx.fill();
-            roundRect(st.x + 14, st.y + 44, (st.w - 28) * pct, 12, 6);
-            ctx.fillStyle = '#ff922b';
-            ctx.fill();
-            ctx.font = '11px Inter, sans-serif';
-            ctx.fillText('Cooking...', st.x + st.w * 0.5, st.y + 76);
-          } else {
-            const icons = st.items
-              .map((id) => INGREDIENTS.find((k) => k.id === id)?.emoji || '')
-              .join(' ');
-            ctx.font = '22px Inter, sans-serif';
-            ctx.fillText(icons || '· ·', st.x + st.w * 0.5, st.y + 62);
-          }
-
-          if (isStationLockedByOther(st)) {
-            ctx.font = '600 10px Inter, sans-serif';
-            ctx.fillStyle = '#e8590c';
-            ctx.fillText(`🔒 ${st.ownerName || 'Friend'}`, st.x + st.w * 0.5, st.y + st.h - 6);
-          }
-          ctx.restore();
-        }
-      }
-
-      function drawPantry() {
-        for (const tok of pantryTokens) {
-          ctx.save();
-          ctx.beginPath();
-          ctx.arc(tok.x, tok.y, tok.r, 0, Math.PI * 2);
-          ctx.fillStyle = tok.color;
-          ctx.fill();
-          ctx.lineWidth = tok.dragging ? 3 : 1.5;
-          ctx.strokeStyle = tok.dragging ? '#e8590c' : 'rgba(92, 66, 45, 0.32)';
-          ctx.stroke();
-
-          ctx.font = `${Math.round(tok.r * 0.95)}px Inter, sans-serif`;
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText(tok.emoji, tok.x, tok.y + 1);
-          ctx.restore();
-        }
-      }
-
-      function drawParticles() {
-        for (const p of particles) {
-          ctx.save();
-          ctx.globalAlpha = Math.max(0, p.life);
-          ctx.font = '700 15px Inter, sans-serif';
-          ctx.textAlign = 'center';
-          ctx.fillStyle = '#fff3bf';
-          ctx.fillText(p.text || '✨', p.x, p.y);
-          ctx.restore();
-        }
-
-        for (const s of floatingStamps) {
-          ctx.save();
-          ctx.globalAlpha = Math.max(0, s.life);
-          ctx.textAlign = 'center';
-          ctx.font = '32px Inter, sans-serif';
-          ctx.fillText(s.emoji, s.x, s.y);
-          ctx.font = '600 11px Inter, sans-serif';
-          ctx.fillStyle = state.lampMode ? '#ffe8cc' : '#47352b';
-          ctx.fillText(s.label, s.x, s.y + 20);
-          ctx.restore();
-        }
-      }
-
-      function drawPeerCursors() {
-        if (!roomState.active) return;
-        const now = Date.now();
-        for (const [id, peer] of Object.entries(roomState.peers)) {
-          if (id === CLIENT_ID || now - (peer.updatedAt || 0) > 15000) continue;
-          const cx = (peer.x ?? 0.5) * viewW;
-          const cy = (peer.y ?? 0.5) * viewH;
-
-          ctx.save();
-          ctx.beginPath();
-          ctx.moveTo(cx, cy);
-          ctx.lineTo(cx + 14, cy + 8);
-          ctx.lineTo(cx + 5, cy + 16);
-          ctx.closePath();
-          ctx.fillStyle = '#ff7b8e';
-          ctx.fill();
-          ctx.strokeStyle = '#fffDF9';
-          ctx.lineWidth = 1.5;
-          ctx.stroke();
-
-          ctx.font = '600 11px Inter, sans-serif';
-          const tag = `🐾 ${peer.name || 'Friend'}`;
-          const tw = ctx.measureText(tag).width + 14;
-          roundRect(cx + 12, cy + 10, tw, 20, 9);
-          ctx.fillStyle = 'rgba(71, 53, 43, 0.9)';
-          ctx.fill();
-          ctx.fillStyle = '#fff7ed';
-          ctx.fillText(tag, cx + 19, cy + 24);
-          ctx.restore();
-        }
-      }
-
-      function render() {
-        drawKitchenBackdrop();
-        drawOrders();
-        drawChefCat();
-        drawStations();
-        drawPantry();
-        drawParticles();
-        drawPeerCursors();
-      }
-
-      function loop(now) {
-        const dt = Math.min(0.05, (now - lastTime) / 1000);
-        lastTime = now;
-        update(dt);
-        render();
-        requestAnimationFrame(loop);
-      }
-
-      // =====================================================================
-      // 8. INIT
-      // =====================================================================
-      window.addEventListener('resize', resizeCanvas);
-      resizeCanvas();
-      renderRecipes();
-      syncHUD();
-      initFirebaseIfConfigured().then(() => {
-        const params = new URLSearchParams(window.location.search);
-        const inviteCode = params.get('room');
-        if (inviteCode) {
-          roomCodeInput.value = inviteCode.toUpperCase();
-          connectRoom(inviteCode, 'guest');
-        }
-      });
-      requestAnimationFrame(loop);
-    })();
-  </script>
+<div class="container">
+
+<h1>☕ Cozy Café 🧁</h1>
+<p>Welcome to your little dream café! ♡</p>
+
+<!-- JOIN SCREEN -->
+<div id="joinScreen" class="card">
+ <h2>🌷 Open your café</h2>
+ <input id="nickname" placeholder="Your barista name..." maxlength="16">
+ <button onclick="createRoom()">✨ Create a café</button>
+ <hr style="border:1px solid #f5d4df;margin:18px">
+ <h3>💌 Join a friend's café</h3>
+ <input id="roomInput" placeholder="Enter room code" maxlength="6">
+ <button onclick="joinRoom()">Join café ♡</button>
+ <p class="small">Share your room code with your friends!</p>
+</div>
+
+<!-- GAME SCREEN -->
+<div id="gameScreen" class="hidden">
+
+<div class="stats">
+ <span>🪙 <span id="coins">0</span></span>
+ <span>👩‍🍳 <span id="players">1</span></span>
+ <span>☕ Cozy Café</span>
+</div>
+
+<div class="card">
+ <p>Your room code</p>
+ <div class="roomcode" id="roomCode">------</div>
+ <button onclick="copyCode()">Copy invite code 💌</button>
+ <div id="playerList" class="small"></div>
+</div>
+
+<div id="cafe">
+ <div>🌷 🪴 🪟 🌷</div>
+ <div id="customers">🧑🏻‍🍳</div>
+ <div>☕ 🧁 🍰</div>
+</div>
+
+<div class="card">
+ <h2>💌 Customer's order</h2>
+ <div id="order" style="font-size:23px;font-weight:900">
+ Waiting for a customer...
+ </div>
+ <button onclick="newCustomer()">New customer 🌸</button>
+</div>
+
+<div class="card">
+ <h2>🧋 Make a drink</h2>
+ <p>Choose what you want to prepare!</p>
+
+ <div class="drinks" id="drinks">
+  <button class="drink" onclick="chooseDrink('Latte','☕')">☕<br>Latte</button>
+  <button class="drink" onclick="chooseDrink('Matcha','🍵')">🍵<br>Matcha</button>
+  <button class="drink" onclick="chooseDrink('Hot Chocolate','🍫')">🍫<br>Hot Chocolate</button>
+  <button class="drink" onclick="chooseDrink('Strawberry Milk','🍓')">🍓<br>Strawberry Milk</button>
+ </div>
+
+ <p id="selected">No drink selected ♡</p>
+ <button onclick="serve()">Serve customer! 💗</button>
+</div>
+
+<div class="card">
+ <h2>🍰 Café counter</h2>
+ <p>Every correct order earns 10 coins!</p>
+ <div id="status">Welcome to Cozy Café! ♡</div>
+</div>
+
+<button onclick="leaveRoom()" style="background:#c7a2b6">Leave café</button>
+</div>
+</div>
+
+<script>
+// ------------------------------------
+// 1. FIREBASE SETUP
+// Replace this with your Firebase config
+// ------------------------------------
+
+const firebaseConfig = {
+ apiKey: "YOUR_API_KEY",
+ authDomain: "YOUR_PROJECT.firebaseapp.com",
+ databaseURL: "YOUR_DATABASE_URL",
+ projectId: "YOUR_PROJECT",
+ storageBucket: "YOUR_PROJECT.appspot.com",
+ messagingSenderId: "YOUR_SENDER_ID",
+ appId: "YOUR_APP_ID"
+};
+
+let db;
+let connected = false;
+
+try {
+ if(firebaseConfig.apiKey !== "YOUR_API_KEY"){
+  firebase.initializeApp(firebaseConfig);
+  db=firebase.database();
+  connected=true;
+ }
+} catch(e){console.error(e);}
+
+let room="";
+let myName="";
+let myId=localStorage.getItem("cozyBaristaId");
+if(!myId){
+ myId="barista_"+Math.random().toString(36).slice(2);
+ localStorage.setItem("cozyBaristaId",myId);
+}
+
+let selectedDrink="";
+let selectedEmoji="";
+let roomRef=null;
+let roomListener=null;
+
+// ------------------------------------
+// 2. CREATE AND JOIN ROOMS
+// ------------------------------------
+
+function makeCode(){
+ return Math.random().toString(36).substring(2,8).toUpperCase();
+}
+
+function validate(){
+ if(!connected){
+  alert("Add your Firebase configuration first! See the instructions below the code.");
+  return false;
+ }
+ myName=document.getElementById("nickname").value.trim()||"Cute Barista";
+ return true;
+}
+
+async function createRoom(){
+ if(!validate())return;
+
+ room=makeCode();
+ const ref=db.ref("cafes/"+room);
+
+ await ref.set({
+  coins:0,
+  order:null,
+  players:{},
+  createdAt:Date.now()
+ });
+
+ await enterRoom();
+}
+
+async function joinRoom(){
+ if(!validate())return;
+
+ room=document.getElementById("roomInput").value.trim().toUpperCase();
+
+ if(!/^[A-Z0-9]{6}$/.test(room)){
+  alert("Please enter a valid 6-character room code!");
+  return;
+ }
+
+ const snapshot=await db.ref("cafes/"+room).once("value");
+
+ if(!snapshot.exists()){
+  alert("Café not found! Check the room code.");
+  return;
+ }
+
+ await enterRoom();
+}
+
+async function enterRoom(){
+ roomRef=db.ref("cafes/"+room);
+
+ await roomRef.child("players/"+myId).set({
+  name:myName,
+  joinedAt:Date.now()
+ });
+
+ roomRef.child("players/"+myId).onDisconnect().remove();
+
+ document.getElementById("joinScreen").classList.add("hidden");
+ document.getElementById("gameScreen").classList.remove("hidden");
+ document.getElementById("roomCode").textContent=room;
+
+ roomListener=snapshot=>{
+  const data=snapshot.val();
+  if(!data)return;
+
+  document.getElementById("coins").textContent=data.coins||0;
+
+  const players=Object.values(data.players||{});
+  document.getElementById("players").textContent=players.length;
+  document.getElementById("playerList").textContent=
+   "Online: "+players.map(p=>p.name).join(" · ");
+
+  const order=data.order;
+  document.getElementById("order").textContent=
+   order ? order.customer+" wants "+order.emoji+" "+order.drink+"!" :
+   "Waiting for a customer...";
+
+  document.getElementById("customers").textContent=
+   order ? order.customerEmoji : "🌷";
+ };
+
+ roomRef.on("value",roomListener);
+
+ document.getElementById("status").textContent=
+  "Your café is open! Welcome, "+myName+" 💗";
+}
+
+async function copyCode(){
+ try{
+  await navigator.clipboard.writeText(room);
+  document.getElementById("status").textContent="Room code copied! 💌";
+ }catch(e){
+  document.getElementById("status").textContent="Your room code is "+room;
+ }
+}
+
+// ------------------------------------
+// 3. CUSTOMERS AND ORDERS
+// ------------------------------------
+
+const menu=[
+ {name:"Latte",emoji:"☕"},
+ {name:"Matcha",emoji:"🍵"},
+ {name:"Hot Chocolate",emoji:"🍫"},
+ {name:"Strawberry Milk",emoji:"🍓"}
+];
+
+const customers=[
+ {name:"Mochi",emoji:"🐻"},
+ {name:"Luna",emoji:"🐱"},
+ {name:"Bunny",emoji:"🐰"},
+ {name:"Cookie",emoji:"🐶"},
+ {name:"Mimi",emoji:"🐹"}
+];
+
+async function newCustomer(){
+ if(!roomRef)return;
+
+ const ref=roomRef.child("order");
+
+ const result=await ref.transaction(current=>{
+  if(current)return;
+  const drink=menu[Math.floor(Math.random()*menu.length)];
+  const customer=customers[Math.floor(Math.random()*customers.length)];
+
+  return {
+   id:Date.now().toString(),
+   drink:drink.name,
+   emoji:drink.emoji,
+   customer:customer.name,
+   customerEmoji:customer.emoji
+  };
+ });
+
+ if(!result.committed){
+  document.getElementById("status").textContent=
+   "Someone is already waiting! Serve them first ♡";
+ }else{
+  document.getElementById("status").textContent=
+   "A new customer arrived! 💕";
+ }
+}
+
+// ------------------------------------
+// 4. MAKE AND SERVE DRINKS
+// ------------------------------------
+
+function chooseDrink(name,emoji){
+ selectedDrink=name;
+ selectedEmoji=emoji;
+
+ document.querySelectorAll(".drink").forEach(b=>{
+  b.classList.remove("selected");
+ });
+
+ const buttons=[...document.querySelectorAll(".drink")];
+ const index=menu.findIndex(d=>d.name===name);
+ buttons[index].classList.add("selected");
+
+ document.getElementById("selected").textContent=
+  "Preparing "+emoji+" "+name+" ♡";
+}
+
+async function serve(){
+ if(!roomRef)return;
+
+ if(!selectedDrink){
+  document.getElementById("status").textContent=
+   "Choose a drink first! ☕";
+  return;
+ }
+
+ const ref=roomRef;
+
+ const result=await ref.transaction(data=>{
+  if(!data || !data.order)return;
+
+  if(data.order.drink!==selectedDrink)return;
+
+  data.coins=(data.coins||0)+10;
+  data.order=null;
+  return data;
+ });
+
+ if(result.committed){
+  document.getElementById("status").textContent=
+   "Perfect drink! +10 coins! 🎉";
+ }else{
+  document.getElementById("status").textContent=
+   "Oops! Wrong drink or customer already served! 💗";
+ }
+
+ selectedDrink="";
+ selectedEmoji="";
+ document.getElementById("selected").textContent="No drink selected ♡";
+
+ document.querySelectorAll(".drink").forEach(b=>{
+  b.classList.remove("selected");
+ });
+}
+
+// ------------------------------------
+// 5. LEAVE
+// ------------------------------------
+
+async function leaveRoom(){
+ if(roomRef){
+  roomRef.child("players/"+myId).remove();
+  if(roomListener)roomRef.off("value",roomListener);
+  roomRef=null;
+ }
+
+ room="";
+ selectedDrink="";
+ document.getElementById("gameScreen").classList.add("hidden");
+ document.getElementById("joinScreen").classList.remove("hidden");
+ document.getElementById("status").textContent="See you again! ♡";
+}
+</script>
 </body>
 </html>
