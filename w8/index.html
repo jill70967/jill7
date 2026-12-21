@@ -3,17 +3,18 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Mochi Terrarium — Cozy Desk Pet</title>
+  <title>Purr &amp; Pan Kitchen — Cozy Cooking Game</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg-day-top: #fdf6ec;
-      --bg-day-bottom: #f2e2ce;
-      --bg-night-top: #1c2238;
-      --bg-night-bottom: #2c3554;
+      --bg-top: #fdf4e7;
+      --bg-bottom: #f2dcc0;
+      --panel: rgba(255, 250, 243, 0.86);
+      --border: rgba(145, 106, 74, 0.22);
+      --ink: #47352b;
     }
 
     * {
@@ -25,307 +26,370 @@
       font-family: 'Inter', system-ui, -apple-system, sans-serif;
       margin: 0;
       min-height: 100vh;
+      background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-bottom) 100%);
+      color: var(--ink);
+      transition: background 0.65s ease, color 0.45s ease;
       overflow-x: hidden;
-      background: linear-gradient(180deg, #fdf6ec 0%, #f1dfc8 100%);
-      color: #4b3b32;
-      transition: background 0.7s ease, color 0.5s ease;
     }
 
-    body.night-mode {
-      background: linear-gradient(180deg, #171d31 0%, #27314f 100%);
-      color: #f4efe8;
+    body.lamp-mode {
+      --bg-top: #231a18;
+      --bg-bottom: #3a2722;
+      --panel: rgba(54, 39, 35, 0.88);
+      --border: rgba(255, 206, 152, 0.2);
+      --ink: #f8efe4;
     }
 
-    .game-shell {
+    .shell {
       width: 100%;
-      max-width: 920px;
+      max-width: 1020px;
       margin: 0 auto;
-      padding: 1rem;
+      padding: 0.85rem;
       display: flex;
       flex-direction: column;
-      gap: 0.9rem;
+      gap: 0.75rem;
     }
 
-    .glass-panel {
-      background: rgba(255, 250, 244, 0.82);
+    .panel {
+      background: var(--panel);
       backdrop-filter: blur(12px);
-      border: 1px solid rgba(164, 130, 102, 0.22);
-      border-radius: 1.25rem;
-      box-shadow: 0 12px 30px rgba(92, 66, 45, 0.08);
-      transition: background 0.5s ease, border-color 0.5s ease, box-shadow 0.5s ease;
+      border: 1px solid var(--border);
+      border-radius: 1.2rem;
+      box-shadow: 0 12px 28px rgba(72, 46, 26, 0.09);
+      transition: background 0.45s ease, border-color 0.45s ease;
     }
 
-    body.night-mode .glass-panel {
-      background: rgba(34, 43, 69, 0.82);
-      border-color: rgba(190, 206, 255, 0.16);
-      box-shadow: 0 14px 34px rgba(6, 10, 22, 0.35);
+    body.lamp-mode .panel {
+      box-shadow: 0 14px 34px rgba(10, 5, 4, 0.42);
     }
 
-    .canvas-frame {
+    .canvas-wrap {
       position: relative;
       width: 100%;
       height: 62vh;
-      min-height: 360px;
-      max-height: 560px;
-      border-radius: 1.35rem;
+      min-height: 410px;
+      max-height: 590px;
+      border-radius: 1.3rem;
       overflow: hidden;
-      border: 1px solid rgba(164, 130, 102, 0.25);
-      box-shadow: 0 16px 40px rgba(80, 56, 36, 0.12);
-    }
-
-    body.night-mode .canvas-frame {
-      border-color: rgba(190, 206, 255, 0.18);
-      box-shadow: 0 18px 44px rgba(5, 8, 18, 0.45);
+      border: 1px solid var(--border);
+      box-shadow: 0 16px 38px rgba(72, 46, 26, 0.14);
     }
 
     canvas {
       display: block;
       width: 100%;
       height: 100%;
-      cursor: grab;
       touch-action: none;
+      cursor: grab;
     }
 
-    canvas:active {
+    canvas.dragging {
       cursor: grabbing;
     }
 
-    .action-btn {
+    .btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 0.45rem;
-      padding: 0.65rem 0.95rem;
-      border-radius: 0.95rem;
+      gap: 0.4rem;
+      padding: 0.58rem 0.9rem;
+      border-radius: 0.9rem;
       font-weight: 600;
-      font-size: 0.88rem;
-      border: 1px solid rgba(145, 110, 82, 0.22);
-      background: linear-gradient(180deg, #fffdf9 0%, #f7ead9 100%);
-      color: #4b3b32;
-      box-shadow: 0 4px 0 rgba(168, 132, 101, 0.28), 0 8px 16px rgba(92, 66, 45, 0.08);
-      transition: transform 0.12s ease, box-shadow 0.12s ease, opacity 0.2s ease, background 0.3s ease;
+      font-size: 0.85rem;
+      border: 1px solid var(--border);
+      background: linear-gradient(180deg, #fffdf9 0%, #f6e7d4 100%);
+      color: #47352b;
+      box-shadow: 0 3px 0 rgba(154, 114, 82, 0.28);
       cursor: pointer;
       user-select: none;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, opacity 0.2s ease;
     }
 
-    .action-btn:hover:not(:disabled) {
+    .btn:hover:not(:disabled) {
       transform: translateY(-1px);
-      background: linear-gradient(180deg, #ffffff 0%, #faefe2 100%);
     }
 
-    .action-btn:active:not(:disabled) {
+    .btn:active:not(:disabled) {
       transform: translateY(2px);
-      box-shadow: 0 1px 0 rgba(168, 132, 101, 0.28), 0 3px 8px rgba(92, 66, 45, 0.08);
+      box-shadow: 0 1px 0 rgba(154, 114, 82, 0.28);
     }
 
-    .action-btn:disabled {
-      opacity: 0.55;
+    .btn:disabled {
+      opacity: 0.5;
       cursor: not-allowed;
     }
 
-    body.night-mode .action-btn {
-      background: linear-gradient(180deg, #3a4870 0%, #2c3757 100%);
-      color: #f3efe9;
-      border-color: rgba(196, 211, 255, 0.22);
-      box-shadow: 0 4px 0 rgba(17, 23, 41, 0.55), 0 8px 18px rgba(5, 8, 18, 0.3);
+    body.lamp-mode .btn {
+      background: linear-gradient(180deg, #584038 0%, #423029 100%);
+      color: #f9efe3;
+      box-shadow: 0 3px 0 rgba(22, 14, 11, 0.55);
     }
 
-    .action-btn.active {
-      outline: 2px solid #e39b7b;
-      background: linear-gradient(180deg, #ffe9dc 0%, #fad4bf 100%);
+    .btn.active {
+      outline: 2px solid #e69b6c;
     }
 
-    body.night-mode .action-btn.active {
-      outline: 2px solid #ffd180;
-      background: linear-gradient(180deg, #526394 0%, #3d4b75 100%);
-    }
-
-    .shop-card {
+    .recipe-chip {
       display: flex;
-      flex-direction: column;
+      align-items: center;
       justify-content: space-between;
-      gap: 0.55rem;
-      padding: 0.85rem;
-      border-radius: 1rem;
-      background: rgba(255, 253, 249, 0.78);
-      border: 1px solid rgba(154, 120, 92, 0.2);
-      transition: transform 0.15s ease, border-color 0.2s ease;
+      gap: 0.5rem;
+      padding: 0.65rem 0.8rem;
+      border-radius: 0.95rem;
+      background: rgba(255, 253, 249, 0.72);
+      border: 1px solid var(--border);
+      font-size: 0.82rem;
     }
 
-    body.night-mode .shop-card {
-      background: rgba(45, 57, 90, 0.72);
-      border-color: rgba(192, 208, 255, 0.18);
+    body.lamp-mode .recipe-chip {
+      background: rgba(74, 54, 48, 0.72);
     }
 
-    .toast-pill {
+    .toast {
       position: fixed;
-      bottom: 1.25rem;
+      bottom: 1.15rem;
       left: 50%;
-      transform: translateX(-50%) translateY(20px);
+      transform: translateX(-50%) translateY(18px);
       opacity: 0;
       pointer-events: none;
-      z-index: 50;
-      padding: 0.6rem 1.15rem;
+      z-index: 60;
+      padding: 0.58rem 1.15rem;
       border-radius: 999px;
-      font-size: 0.88rem;
+      background: rgba(54, 38, 30, 0.94);
+      color: #fff7ed;
+      font-size: 0.86rem;
       font-weight: 600;
-      background: rgba(58, 43, 35, 0.92);
-      color: #fff8f0;
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.22);
-      transition: opacity 0.25s ease, transform 0.25s ease;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.25);
+      transition: opacity 0.24s ease, transform 0.24s ease;
     }
 
-    .toast-pill.show {
+    .toast.show {
       opacity: 1;
       transform: translateX(-50%) translateY(0);
+    }
+
+    .lobby-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.3rem 0.65rem;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: rgba(255, 253, 249, 0.78);
+    }
+
+    body.lamp-mode .lobby-badge {
+      background: rgba(74, 54, 48, 0.78);
+    }
+
+    .room-input {
+      width: 7.5rem;
+      padding: 0.48rem 0.65rem;
+      border-radius: 0.75rem;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.9);
+      color: #47352b;
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    body.lamp-mode .room-input {
+      background: rgba(42, 30, 26, 0.9);
+      color: #f8efe4;
     }
   </style>
 </head>
 <body>
-  <div class="game-shell">
+  <div class="shell">
     <!-- Top HUD -->
-    <header class="glass-panel px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+    <header class="panel px-4 py-3 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-2xl bg-amber-100/90 dark:bg-indigo-900/60 flex items-center justify-center text-xl shadow-inner" aria-hidden="true">
-          🫙
+        <div class="w-10 h-10 rounded-2xl bg-amber-100/90 flex items-center justify-center text-xl shadow-inner" aria-hidden="true">
+          🍳
         </div>
         <div>
-          <h1 class="text-lg sm:text-xl font-bold tracking-tight leading-tight">Mochi Terrarium</h1>
-          <p id="statusText" class="text-xs sm:text-sm opacity-75">Drag or click Mochi to pet • Cozy windowsill sanctuary</p>
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight leading-tight">Purr &amp; Pan Kitchen</h1>
+          <p id="statusLine" class="text-xs sm:text-sm opacity-80">Drag ingredients to matching stations, then serve from Plating!</p>
         </div>
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
-        <div class="px-3 py-1.5 rounded-xl bg-amber-50/90 border border-amber-300/50 text-amber-900 font-semibold text-sm flex items-center gap-1.5" title="Dew & Pebble Currency">
-          <span>💧</span>
-          <span id="dewCount">25</span>
-          <span class="text-xs opacity-75">dew</span>
+        <div class="px-3 py-1.5 rounded-xl bg-amber-50/95 border border-amber-300/60 text-amber-950 font-semibold text-sm flex items-center gap-1.5">
+          <span>🪙</span>
+          <span id="coinsEl">0</span>
+        </div>
+        <div class="px-3 py-1.5 rounded-xl bg-rose-50/95 border border-rose-300/60 text-rose-950 font-semibold text-sm flex items-center gap-1.5">
+          <span>⭐</span>
+          <span id="starsEl">0</span>
         </div>
 
-        <button id="dayNightBtn" class="action-btn" type="button" title="Toggle Day / Night">
-          <span id="dayNightIcon">☀️</span>
-          <span id="dayNightLabel">Day</span>
+        <button id="lampBtn" class="btn" type="button" title="Toggle Day / Warm Lamp">
+          <span id="lampIcon">☀️</span>
+          <span id="lampLabel">Daylight</span>
         </button>
 
-        <button id="soundBtn" class="action-btn" type="button" title="Toggle Web Audio Chimes">
-          <span id="soundIcon">🔊</span>
-          <span id="soundLabel">Sound</span>
+        <button id="muteBtn" class="btn" type="button" title="Toggle Audio">
+          <span id="muteIcon">🔊</span>
+          <span id="muteLabel">Sound</span>
         </button>
 
-        <button id="resetBtn" class="action-btn" type="button" title="Reset Save Data">
+        <button id="resetBtn" class="btn" type="button" title="Reset Save">
           <span>↺</span>
           <span class="hidden sm:inline">Reset</span>
         </button>
       </div>
     </header>
 
-    <!-- Main Terrarium Canvas -->
-    <main class="canvas-frame">
-      <canvas id="terrariumCanvas" aria-label="Interactive Mochi Terrarium Canvas"></canvas>
-      <div class="pointer-events-none absolute top-3 left-3 right-3 flex items-center justify-between text-xs font-medium">
-        <div id="moodBadge" class="px-3 py-1 rounded-full bg-white/75 text-stone-700 backdrop-blur-md shadow-sm">
-          Mood: Content ✨
-        </div>
-        <div id="plantBadge" class="px-3 py-1 rounded-full bg-white/75 text-stone-700 backdrop-blur-md shadow-sm">
-          Sprout: Stage 1/4
+    <!-- 2-Player Room Lobby, Presence & Reaction Stamps -->
+    <section class="panel px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+      <div class="flex flex-wrap items-center gap-2">
+        <span id="roomStatusBadge" class="lobby-badge">🏠 Solo Practice</span>
+        <span id="player1Badge" class="lobby-badge">🐱 You (Host)</span>
+        <span id="player2Badge" class="lobby-badge opacity-70">🐾 Waiting for friend</span>
+        <span id="roomCodeDisplay" class="hidden lobby-badge font-mono">Code: ----</span>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button id="createRoomBtn" class="btn active text-xs py-1.5 px-2.5" type="button">Create Room</button>
+        <input id="roomCodeInput" class="room-input" type="text" maxlength="6" placeholder="CODE" aria-label="Room code" />
+        <button id="joinRoomBtn" class="btn text-xs py-1.5 px-2.5" type="button">Join</button>
+        <button id="copyInviteBtn" class="btn text-xs py-1.5 px-2.5 hidden" type="button">Copy Link</button>
+        <button id="leaveRoomBtn" class="btn text-xs py-1.5 px-2.5 hidden" type="button">Leave</button>
+      </div>
+
+      <div class="w-full flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-amber-900/10">
+        <span class="text-xs opacity-75">Quick Stamps (syncs in room):</span>
+        <div class="flex items-center gap-1.5">
+          <button class="btn text-xs py-1 px-2.5 stamp-btn" data-stamp="💕" type="button">💕 Hearts</button>
+          <button class="btn text-xs py-1 px-2.5 stamp-btn" data-stamp="✨" type="button">✨ Sparkles</button>
+          <button class="btn text-xs py-1 px-2.5 stamp-btn" data-stamp="🔔" type="button">🔔 Bell</button>
         </div>
       </div>
-    </main>
-
-    <!-- Action Controls -->
-    <section class="glass-panel p-3 sm:p-4 flex flex-wrap items-center justify-center gap-2.5">
-      <button id="snackBtn" class="action-btn" type="button">
-        <span>🍓</span>
-        <span>Toss Snack</span>
-      </button>
-
-      <button id="waterBtn" class="action-btn" type="button">
-        <span>🚿</span>
-        <span>Water Sprout</span>
-      </button>
-
-      <button id="weatherBtn" class="action-btn" type="button">
-        <span id="weatherIcon">🌤️</span>
-        <span id="weatherLabel">Weather: Sunny</span>
-      </button>
     </section>
 
-    <!-- Cozy Decorations Shop -->
-    <section class="glass-panel p-4">
-      <div class="flex items-center justify-between mb-3">
-        <h2 class="text-sm sm:text-base font-bold">Terrarium Decorations</h2>
-        <span class="text-xs opacity-75">Unlock with dew &amp; toggle placement</span>
+    <!-- Main Interactive Kitchen Canvas -->
+    <main class="canvas-wrap">
+      <canvas id="kitchenCanvas" aria-label="Interactive Cozy Kitchen Canvas"></canvas>
+    </main>
+
+    <!-- Recipe Guide & Quick Serve Bar -->
+    <section class="panel p-3 sm:p-4 space-y-2.5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-sm sm:text-base font-bold">Cozy Recipe Book</h2>
+        <div class="flex items-center gap-2">
+          <button id="clearPlateBtn" class="btn text-xs py-1.5 px-3" type="button">Clear Plate</button>
+          <button id="serveBtn" class="btn active text-xs py-1.5 px-3.5" type="button">Serve Dish ✨</button>
+        </div>
       </div>
-      <div id="shopGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+      <div id="recipeGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5"></div>
     </section>
   </div>
 
-  <!-- Non-blocking Toast & Reset Confirmation -->
-  <div id="toast" class="toast-pill" role="status" aria-live="polite"></div>
+  <!-- Toast & Reset Confirmation Modal -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <div id="resetModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/45 backdrop-blur-xs p-4">
-    <div class="glass-panel max-w-sm w-full p-5 space-y-4">
-      <h3 class="text-base font-bold">Reset Terrarium?</h3>
-      <p class="text-sm opacity-80">This clears your dew balance, unlocked decorations, and sprout growth in localStorage.</p>
+    <div class="panel max-w-sm w-full p-5 space-y-4">
+      <h3 class="text-base font-bold">Reset Kitchen Progress?</h3>
+      <p class="text-sm opacity-80">This clears your saved coins, stars, and sound/lamp preferences in localStorage.</p>
       <div class="flex justify-end gap-2">
-        <button id="cancelResetBtn" class="action-btn" type="button">Cancel</button>
-        <button id="confirmResetBtn" class="action-btn active" type="button">Reset Save</button>
+        <button id="cancelResetBtn" class="btn" type="button">Cancel</button>
+        <button id="confirmResetBtn" class="btn active" type="button">Reset Save</button>
       </div>
     </div>
   </div>
 
-  <script>
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
+    import { getAuth, signInAnonymously, signInWithCustomToken } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
+    import {
+      getFirestore,
+      doc,
+      setDoc,
+      getDoc,
+      onSnapshot,
+      deleteDoc
+    } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
+
     (() => {
       'use strict';
 
       // =====================================================================
-      // 1. CONSTANTS & DECORATION CATALOG
+      // 1. RECIPES & INGREDIENTS CATALOG
       // =====================================================================
-      const STORAGE_KEY = 'mochi_terrarium_save_v1';
+      const STORAGE_KEY = 'purr_pan_kitchen_v1';
+      const CLIENT_ID = `chef_${Math.random().toString(36).slice(2, 8)}`;
+      const PLAYER_NAMES = ['Chef Mochi', 'Chef Yuzu', 'Chef Pip', 'Chef Boba'];
+      const LOCAL_PLAYER_NAME = PLAYER_NAMES[Math.floor(Math.random() * PLAYER_NAMES.length)];
 
-      const DECORATIONS = [
+      const RECIPES = [
         {
-          id: 'lantern',
-          name: 'Tiny Lantern',
-          cost: 30,
-          icon: '🏮',
-          desc: 'Warm hanging glow inside the jar.'
+          id: 'tamago_toast',
+          name: 'Tamago Toast',
+          emoji: '🥪',
+          ingredients: ['egg', 'bread'],
+          station: 'prep',
+          cookTime: 2.6,
+          reward: 18,
+          color: '#ffe082'
         },
         {
-          id: 'mushroom',
-          name: 'Dew Mushroom',
-          cost: 45,
-          icon: '🍄',
-          desc: 'Pastel toadstool tucked in moss.'
+          id: 'mochi_pancakes',
+          name: 'Strawberry Mochi Pancakes',
+          emoji: '🥞',
+          ingredients: ['mochi', 'berry'],
+          station: 'skillet',
+          cookTime: 3.4,
+          reward: 26,
+          color: '#ffb5c5'
         },
         {
-          id: 'crown',
-          name: 'Flower Crown',
-          cost: 65,
-          icon: '🌼',
-          desc: 'Petals resting atop Mochi.'
+          id: 'ramen_bowl',
+          name: 'Cozy Ramen Bowl',
+          emoji: '🍜',
+          ingredients: ['noodle', 'broth'],
+          station: 'steamer',
+          cookTime: 3.8,
+          reward: 32,
+          color: '#ffd199'
         },
         {
-          id: 'starlight',
-          name: 'Starlight Jar',
-          cost: 90,
-          icon: '✨',
-          desc: 'Floating twilight motes & ribbons.'
+          id: 'matcha_latte',
+          name: 'Matcha Latte',
+          emoji: '🍵',
+          ingredients: ['matcha', 'milk'],
+          station: 'steamer',
+          cookTime: 2.4,
+          reward: 22,
+          color: '#b7e4a8'
         }
       ];
 
-      const WEATHER_MODES = ['sunny', 'rain', 'fireflies'];
+      const INGREDIENTS = [
+        { id: 'egg', label: 'Egg', emoji: '🥚', color: '#fff4d6' },
+        { id: 'bread', label: 'Bread', emoji: '🍞', color: '#e6b17a' },
+        { id: 'mochi', label: 'Mochi', emoji: '🍡', color: '#ffd6e2' },
+        { id: 'berry', label: 'Berry', emoji: '🍓', color: '#ff7b8e' },
+        { id: 'noodle', label: 'Noodle', emoji: '🌾', color: '#f7d58b' },
+        { id: 'broth', label: 'Broth', emoji: '🥣', color: '#f2b872' },
+        { id: 'matcha', label: 'Matcha', emoji: '🍃', color: '#9cd189' },
+        { id: 'milk', label: 'Milk', emoji: '🥛', color: '#f7fbff' }
+      ];
 
       // =====================================================================
-      // 2. GENTLE SYNTHESIZED WEB AUDIO
+      // 2. SYNTHESIZED WEB AUDIO
       // =====================================================================
-      class CozyAudio {
+      class KitchenAudio {
         constructor() {
           this.ctx = null;
           this.muted = false;
         }
 
-        ensureContext() {
+        ensure() {
           if (this.muted) return null;
           if (!this.ctx) {
             const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -338,8 +402,8 @@
           return this.ctx;
         }
 
-        playTone(freq, duration = 0.16, type = 'sine', volume = 0.06, delay = 0) {
-          const ctx = this.ensureContext();
+        tone(freq, dur = 0.14, type = 'sine', vol = 0.05, delay = 0) {
+          const ctx = this.ensure();
           if (!ctx) return;
           try {
             const now = ctx.currentTime + delay;
@@ -348,64 +412,41 @@
             osc.type = type;
             osc.frequency.setValueAtTime(freq, now);
             gain.gain.setValueAtTime(0.0001, now);
-            gain.gain.exponentialRampToValueAtTime(volume, now + 0.02);
-            gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+            gain.gain.exponentialRampToValueAtTime(vol, now + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
             osc.connect(gain);
             gain.connect(ctx.destination);
             osc.start(now);
-            osc.stop(now + duration + 0.03);
-          } catch (_) {
-            // Ignore audio errors on restricted devices
-          }
+            osc.stop(now + dur + 0.03);
+          } catch (_) {}
         }
 
-        pet() {
-          const notes = [523.25, 587.33, 659.25, 783.99];
-          const n = notes[Math.floor(Math.random() * notes.length)];
-          this.playTone(n, 0.14, 'sine', 0.05);
+        pickup() { this.tone(520, 0.08, 'sine', 0.04); }
+        chop() { this.tone(360, 0.07, 'triangle', 0.045); }
+        done() {
+          this.tone(659.25, 0.14, 'sine', 0.05, 0);
+          this.tone(880, 0.2, 'sine', 0.05, 0.09);
         }
-
-        snack() {
-          this.playTone(440, 0.11, 'triangle', 0.05, 0);
-          this.playTone(587.33, 0.15, 'sine', 0.05, 0.08);
+        serve() {
+          this.tone(523.25, 0.14, 'triangle', 0.055, 0);
+          this.tone(659.25, 0.14, 'triangle', 0.055, 0.09);
+          this.tone(783.99, 0.24, 'sine', 0.06, 0.18);
         }
-
-        water() {
-          this.playTone(698.46, 0.12, 'sine', 0.04, 0);
-          this.playTone(523.25, 0.16, 'sine', 0.035, 0.09);
-        }
-
-        unlock() {
-          this.playTone(523.25, 0.16, 'triangle', 0.06, 0);
-          this.playTone(659.25, 0.16, 'triangle', 0.06, 0.1);
-          this.playTone(783.99, 0.28, 'sine', 0.07, 0.2);
-        }
-
-        toggle() {
-          this.playTone(480, 0.09, 'sine', 0.04);
-        }
+        gentle() { this.tone(410, 0.12, 'sine', 0.04); }
       }
 
-      const audio = new CozyAudio();
+      const audio = new KitchenAudio();
 
       // =====================================================================
-      // 3. STATE & PERSISTENCE
+      // 3. STATE & LOCALSTORAGE
       // =====================================================================
       function defaultState() {
         return {
-          dew: 25,
-          isNight: false,
-          weather: 'sunny',
-          muted: false,
-          plantGrowth: 0.25, // 0..1
-          happiness: 75,     // 0..100
-          unlocked: [],
-          equipped: {
-            lantern: false,
-            mushroom: false,
-            crown: false,
-            starlight: false
-          }
+          coins: 0,
+          stars: 0,
+          servedCount: 0,
+          lampMode: false,
+          muted: false
         };
       }
 
@@ -414,13 +455,7 @@
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
           if (!raw) return base;
-          const parsed = JSON.parse(raw);
-          return {
-            ...base,
-            ...parsed,
-            unlocked: Array.isArray(parsed.unlocked) ? parsed.unlocked : [],
-            equipped: { ...base.equipped, ...(parsed.equipped || {}) }
-          };
+          return { ...base, ...JSON.parse(raw) };
         } catch (_) {
           return base;
         }
@@ -429,414 +464,869 @@
       const state = loadState();
       audio.muted = Boolean(state.muted);
 
-      let saveTimer = null;
       function saveState() {
-        clearTimeout(saveTimer);
-        saveTimer = setTimeout(() => {
-          try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-          } catch (_) {
-            // Storage quota / private mode fallback
-          }
-        }, 120);
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (_) {}
       }
 
       // =====================================================================
-      // 4. DOM REFERENCES & UI HELPERS
+      // 4. DOM & UI SYNC
       // =====================================================================
-      const canvas = document.getElementById('terrariumCanvas');
+      const canvas = document.getElementById('kitchenCanvas');
       const ctx = canvas.getContext('2d');
-      const dewCountEl = document.getElementById('dewCount');
-      const moodBadgeEl = document.getElementById('moodBadge');
-      const plantBadgeEl = document.getElementById('plantBadge');
-      const statusTextEl = document.getElementById('statusText');
-      const dayNightBtn = document.getElementById('dayNightBtn');
-      const dayNightIcon = document.getElementById('dayNightIcon');
-      const dayNightLabel = document.getElementById('dayNightLabel');
-      const soundBtn = document.getElementById('soundBtn');
-      const soundIcon = document.getElementById('soundIcon');
-      const soundLabel = document.getElementById('soundLabel');
-      const weatherBtn = document.getElementById('weatherBtn');
-      const weatherIcon = document.getElementById('weatherIcon');
-      const weatherLabel = document.getElementById('weatherLabel');
-      const snackBtn = document.getElementById('snackBtn');
-      const waterBtn = document.getElementById('waterBtn');
+      const coinsEl = document.getElementById('coinsEl');
+      const starsEl = document.getElementById('starsEl');
+      const statusLine = document.getElementById('statusLine');
+      const lampBtn = document.getElementById('lampBtn');
+      const lampIcon = document.getElementById('lampIcon');
+      const lampLabel = document.getElementById('lampLabel');
+      const muteBtn = document.getElementById('muteBtn');
+      const muteIcon = document.getElementById('muteIcon');
+      const muteLabel = document.getElementById('muteLabel');
       const resetBtn = document.getElementById('resetBtn');
       const resetModal = document.getElementById('resetModal');
       const cancelResetBtn = document.getElementById('cancelResetBtn');
       const confirmResetBtn = document.getElementById('confirmResetBtn');
-      const shopGrid = document.getElementById('shopGrid');
+      const recipeGrid = document.getElementById('recipeGrid');
+      const clearPlateBtn = document.getElementById('clearPlateBtn');
+      const serveBtn = document.getElementById('serveBtn');
       const toastEl = document.getElementById('toast');
 
-      let toastTimeout = null;
+      const roomStatusBadge = document.getElementById('roomStatusBadge');
+      const player1Badge = document.getElementById('player1Badge');
+      const player2Badge = document.getElementById('player2Badge');
+      const roomCodeDisplay = document.getElementById('roomCodeDisplay');
+      const createRoomBtn = document.getElementById('createRoomBtn');
+      const roomCodeInput = document.getElementById('roomCodeInput');
+      const joinRoomBtn = document.getElementById('joinRoomBtn');
+      const copyInviteBtn = document.getElementById('copyInviteBtn');
+      const leaveRoomBtn = document.getElementById('leaveRoomBtn');
+      const stampBtns = Array.from(document.querySelectorAll('.stamp-btn'));
+
+      let toastTimer = null;
       function showToast(msg) {
+        if (!toastEl) return;
         toastEl.textContent = msg;
         toastEl.classList.add('show');
-        clearTimeout(toastTimeout);
-        toastTimeout = setTimeout(() => toastEl.classList.remove('show'), 2200);
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
       }
 
-      function getPlantStage() {
-        if (state.plantGrowth < 0.25) return 1;
-        if (state.plantGrowth < 0.55) return 2;
-        if (state.plantGrowth < 0.85) return 3;
-        return 4;
-      }
+      // =====================================================================
+      // 4B. REAL-TIME MULTIPLAYER TRANSPORT (FIRESTORE + BROADCAST FALLBACK)
+      // =====================================================================
+      const appId = typeof __app_id !== 'undefined' ? __app_id : 'purr-pan-kitchen';
+      let firestoreDb = null;
+      let authUser = null;
+      let firebaseReady = false;
 
-      function getMoodLabel() {
-        if (state.happiness >= 85) return 'Mood: Ecstatic 💕';
-        if (state.happiness >= 55) return 'Mood: Content ✨';
-        if (state.happiness >= 30) return 'Mood: Sleepy ☁️';
-        return 'Mood: Needs Love 🍃';
-      }
-
-      function syncUI() {
-        document.body.classList.toggle('night-mode', state.isNight);
-        dewCountEl.textContent = Math.floor(state.dew);
-        moodBadgeEl.textContent = getMoodLabel();
-        plantBadgeEl.textContent = `Sprout: Stage ${getPlantStage()}/4`;
-
-        dayNightIcon.textContent = state.isNight ? '🌙' : '☀️';
-        dayNightLabel.textContent = state.isNight ? 'Night' : 'Day';
-        dayNightBtn.classList.toggle('active', state.isNight);
-
-        soundIcon.textContent = state.muted ? '🔇' : '🔊';
-        soundLabel.textContent = state.muted ? 'Muted' : 'Sound';
-        soundBtn.classList.toggle('active', state.muted);
-
-        const weatherMeta = {
-          sunny: ['🌤️', 'Weather: Sunny'],
-          rain: ['🌧️', 'Weather: Cozy Rain'],
-          fireflies: ['✨', 'Weather: Fireflies']
-        };
-        const [wIcon, wLabel] = weatherMeta[state.weather] || weatherMeta.sunny;
-        weatherIcon.textContent = wIcon;
-        weatherLabel.textContent = wLabel;
-        weatherBtn.classList.toggle('active', state.weather !== 'sunny');
-
-        renderShop();
-      }
-
-      function renderShop() {
-        shopGrid.innerHTML = '';
-        for (const item of DECORATIONS) {
-          const isUnlocked = state.unlocked.includes(item.id);
-          const isEquipped = Boolean(state.equipped[item.id]);
-          const canAfford = state.dew >= item.cost;
-
-          const card = document.createElement('div');
-          card.className = 'shop-card';
-          card.innerHTML = `
-            <div class="flex items-start justify-between gap-2">
-              <div class="flex items-center gap-2">
-                <span class="text-2xl" aria-hidden="true">${item.icon}</span>
-                <div>
-                  <div class="font-semibold text-sm leading-tight">${item.name}</div>
-                  <div class="text-xs opacity-75">${item.desc}</div>
-                </div>
-              </div>
-            </div>
-          `;
-
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = `action-btn w-full text-xs py-2 ${isEquipped ? 'active' : ''}`;
-
-          if (!isUnlocked) {
-            btn.disabled = !canAfford;
-            btn.textContent = `Unlock • 💧 ${item.cost}`;
-            btn.addEventListener('click', () => {
-              if (state.dew < item.cost) return;
-              state.dew -= item.cost;
-              state.unlocked.push(item.id);
-              state.equipped[item.id] = true;
-              audio.unlock();
-              spawnBurst(jarLayout.cx, jarLayout.cy - 20, 'sparkle', 14);
-              showToast(`Unlocked ${item.name}!`);
-              saveState();
-              syncUI();
-            });
+      async function initFirebaseIfConfigured() {
+        try {
+          if (typeof __firebase_config === 'undefined' || !__firebase_config) return;
+          const cfg = JSON.parse(__firebase_config);
+          if (!cfg || !cfg.apiKey) return;
+          const app = initializeApp(cfg);
+          const auth = getAuth(app);
+          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+            await signInWithCustomToken(auth, __initial_auth_token);
           } else {
-            btn.textContent = isEquipped ? 'Equipped ✓ (Hide)' : 'Place in Jar';
-            btn.addEventListener('click', () => {
-              state.equipped[item.id] = !state.equipped[item.id];
-              audio.toggle();
-              showToast(state.equipped[item.id] ? `Placed ${item.name}` : `Stored ${item.name}`);
-              saveState();
-              syncUI();
-            });
+            await signInAnonymously(auth);
           }
+          authUser = auth.currentUser;
+          firestoreDb = getFirestore(app);
+          firebaseReady = Boolean(authUser && firestoreDb);
+        } catch (_) {
+          firebaseReady = false;
+        }
+      }
 
-          card.appendChild(btn);
-          shopGrid.appendChild(card);
+      const roomState = {
+        active: false,
+        code: '',
+        role: 'solo', // 'host' | 'guest' | 'solo'
+        mode: 'solo', // 'cloud' | 'local-tab' | 'solo'
+        unsubscribe: null,
+        channel: null,
+        peers: {}, // clientId -> { name, role, x, y, updatedAt }
+        lastPushAt: 0,
+        lastCursorAt: 0,
+        suppressRemoteEcho: false
+      };
+
+      const floatingStamps = [];
+      let localPointer = { x: 0.5, y: 0.5 };
+
+      function generateRoomCode() {
+        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        let out = '';
+        for (let i = 0; i < 6; i++) out += chars[Math.floor(Math.random() * chars.length)];
+        return out;
+      }
+
+      function getRoomDocRef(code) {
+        return doc(firestoreDb, 'artifacts', appId, 'public', 'data', 'kitchen_rooms', code);
+      }
+
+      function serializeKitchenSnapshot() {
+        return {
+          coins: state.coins,
+          stars: state.stars,
+          servedCount: state.servedCount,
+          lampMode: state.lampMode,
+          orders: orders.map((o) => ({ recipeId: o.recipe.id, patience: o.patience })),
+          stations: stations.map((st) => ({
+            id: st.id,
+            items: [...st.items],
+            progress: st.progress,
+            target: st.target,
+            readyRecipeId: st.readyRecipe ? st.readyRecipe.id : null,
+            ownerId: st.ownerId || null,
+            ownerName: st.ownerName || null,
+            claimedAt: st.claimedAt || 0
+          })),
+          updatedBy: CLIENT_ID,
+          updatedAt: Date.now()
+        };
+      }
+
+      function applyRemoteKitchenSnapshot(snap) {
+        if (!snap || snap.updatedBy === CLIENT_ID) return;
+        roomState.suppressRemoteEcho = true;
+        if (typeof snap.coins === 'number') state.coins = snap.coins;
+        if (typeof snap.stars === 'number') state.stars = snap.stars;
+        if (typeof snap.servedCount === 'number') state.servedCount = snap.servedCount;
+        if (typeof snap.lampMode === 'boolean') state.lampMode = snap.lampMode;
+
+        if (Array.isArray(snap.orders) && snap.orders.length > 0) {
+          orders.length = 0;
+          snap.orders.slice(0, 3).forEach((o, idx) => {
+            const rec = RECIPES.find((r) => r.id === o.recipeId) || RECIPES[0];
+            orders.push({ recipe: rec, patience: o.patience ?? 1, bob: idx * 1.1 });
+          });
+          ensureOrders();
+        }
+
+        if (Array.isArray(snap.stations)) {
+          for (const remoteSt of snap.stations) {
+            const localSt = stations.find((s) => s.id === remoteSt.id);
+            if (!localSt) continue;
+            // Respect active local drag lock so we don't clobber in-flight drags
+            if (localSt.ownerId === CLIENT_ID && Date.now() - (localSt.claimedAt || 0) < 2500) {
+              continue;
+            }
+            localSt.items = Array.isArray(remoteSt.items) ? [...remoteSt.items] : [];
+            localSt.progress = Number(remoteSt.progress) || 0;
+            localSt.target = Number(remoteSt.target) || 0;
+            localSt.readyRecipe = remoteSt.readyRecipeId
+              ? RECIPES.find((r) => r.id === remoteSt.readyRecipeId) || null
+              : null;
+            localSt.ownerId = remoteSt.ownerId || null;
+            localSt.ownerName = remoteSt.ownerName || null;
+            localSt.claimedAt = Number(remoteSt.claimedAt) || 0;
+          }
+        }
+        roomState.suppressRemoteEcho = false;
+        syncHUD();
+      }
+
+      function emitRoomMessage(payload) {
+        if (!roomState.active || roomState.suppressRemoteEcho) return;
+        const msg = { ...payload, senderId: CLIENT_ID, senderName: LOCAL_PLAYER_NAME, ts: Date.now() };
+        if (roomState.channel) {
+          roomState.channel.postMessage(msg);
+        }
+        if (roomState.mode === 'cloud' && firebaseReady && authUser) {
+          const ref = getRoomDocRef(roomState.code);
+          setDoc(
+            ref,
+            {
+              code: roomState.code,
+              kitchen: serializeKitchenSnapshot(),
+              presence: {
+                ...(roomState.peers || {}),
+                [CLIENT_ID]: {
+                  name: LOCAL_PLAYER_NAME,
+                  role: roomState.role,
+                  x: localPointer.x,
+                  y: localPointer.y,
+                  updatedAt: Date.now()
+                }
+              },
+              lastEvent: msg.type === 'stamp' ? msg : null,
+              updatedAt: Date.now()
+            },
+            { merge: true }
+          ).catch(() => {});
+        }
+      }
+
+      function pushKitchenSync(force = false) {
+        if (!roomState.active || roomState.suppressRemoteEcho) return;
+        const now = Date.now();
+        if (!force && now - roomState.lastPushAt < 180) return;
+        roomState.lastPushAt = now;
+        emitRoomMessage({ type: 'kitchen', snapshot: serializeKitchenSnapshot() });
+      }
+
+      function pushCursorSync(nx, ny) {
+        localPointer = { x: nx, y: ny };
+        if (!roomState.active) return;
+        const now = Date.now();
+        if (now - roomState.lastCursorAt < 90) return;
+        roomState.lastCursorAt = now;
+        emitRoomMessage({ type: 'cursor', x: nx, y: ny, role: roomState.role });
+      }
+
+      function sendStamp(emoji) {
+        floatingStamps.push({
+          emoji,
+          x: localPointer.x * viewW,
+          y: localPointer.y * viewH,
+          vy: -48,
+          life: 1,
+          label: LOCAL_PLAYER_NAME
+        });
+        audio.done();
+        emitRoomMessage({ type: 'stamp', emoji, x: localPointer.x, y: localPointer.y });
+      }
+
+      function handleIncomingRoomMessage(msg) {
+        if (!msg || msg.senderId === CLIENT_ID) return;
+        if (msg.type === 'cursor') {
+          roomState.peers[msg.senderId] = {
+            name: msg.senderName || 'Friend',
+            role: msg.role || 'guest',
+            x: msg.x,
+            y: msg.y,
+            updatedAt: Date.now()
+          };
+          syncRoomBadges();
+        } else if (msg.type === 'kitchen' && msg.snapshot) {
+          applyRemoteKitchenSnapshot(msg.snapshot);
+        } else if (msg.type === 'stamp') {
+          floatingStamps.push({
+            emoji: msg.emoji || '💕',
+            x: (msg.x ?? 0.5) * viewW,
+            y: (msg.y ?? 0.4) * viewH,
+            vy: -48,
+            life: 1,
+            label: msg.senderName || 'Friend'
+          });
+          audio.pickup();
+        } else if (msg.type === 'leave') {
+          delete roomState.peers[msg.senderId];
+          showToast(`${msg.senderName || 'Friend'} left the kitchen.`);
+          syncRoomBadges();
+        }
+      }
+
+      function syncRoomBadges() {
+        const now = Date.now();
+        const activePeers = Object.entries(roomState.peers).filter(
+          ([id, p]) => id !== CLIENT_ID && now - (p.updatedAt || 0) < 15000
+        );
+
+        if (!roomState.active) {
+          roomStatusBadge.textContent = '🏠 Solo Practice';
+          player1Badge.textContent = `🐱 ${LOCAL_PLAYER_NAME} (Solo)`;
+          player2Badge.textContent = '🐾 Waiting for friend';
+          player2Badge.classList.add('opacity-70');
+          roomCodeDisplay.classList.add('hidden');
+          copyInviteBtn.classList.add('hidden');
+          leaveRoomBtn.classList.add('hidden');
+          return;
+        }
+
+        const modeLabel = roomState.mode === 'cloud' ? '🌐 Online Room' : '🪟 Local Tab Room';
+        roomStatusBadge.textContent = modeLabel;
+        player1Badge.textContent = `🐱 ${LOCAL_PLAYER_NAME} (${roomState.role === 'host' ? 'Host' : 'Guest'})`;
+        roomCodeDisplay.textContent = `Code: ${roomState.code}`;
+        roomCodeDisplay.classList.remove('hidden');
+        copyInviteBtn.classList.remove('hidden');
+        leaveRoomBtn.classList.remove('hidden');
+
+        if (activePeers.length > 0) {
+          const [, peer] = activePeers[0];
+          player2Badge.textContent = `🐾 ${peer.name} (Connected)`;
+          player2Badge.classList.remove('opacity-70');
+        } else {
+          player2Badge.textContent = '🐾 Waiting for friend';
+          player2Badge.classList.add('opacity-70');
+        }
+      }
+
+      async function connectRoom(code, role) {
+        leaveRoom(true);
+        const cleanCode = code.trim().toUpperCase();
+        if (!cleanCode) return;
+
+        roomState.active = true;
+        roomState.code = cleanCode;
+        roomState.role = role;
+        roomState.peers = {};
+
+        // Same-browser tab/window BroadcastChannel fallback so two tabs can test immediately
+        if ('BroadcastChannel' in window) {
+          const ch = new BroadcastChannel(`purr_pan_room_${cleanCode}`);
+          ch.onmessage = (ev) => handleIncomingRoomMessage(ev.data);
+          roomState.channel = ch;
+        }
+
+        if (firebaseReady && authUser) {
+          roomState.mode = 'cloud';
+          const ref = getRoomDocRef(cleanCode);
+          if (role === 'guest') {
+            const existing = await getDoc(ref).catch(() => null);
+            if (existing && existing.exists()) {
+              const data = existing.data();
+              if (data.kitchen) applyRemoteKitchenSnapshot(data.kitchen);
+            }
+          }
+          await setDoc(
+            ref,
+            {
+              code: cleanCode,
+              kitchen: serializeKitchenSnapshot(),
+              presence: {
+                [CLIENT_ID]: {
+                  name: LOCAL_PLAYER_NAME,
+                  role,
+                  x: localPointer.x,
+                  y: localPointer.y,
+                  updatedAt: Date.now()
+                }
+              },
+              updatedAt: Date.now()
+            },
+            { merge: true }
+          ).catch(() => {});
+
+          roomState.unsubscribe = onSnapshot(
+            ref,
+            (snap) => {
+              if (!snap.exists()) return;
+              const data = snap.data();
+              if (data.presence) {
+                roomState.peers = data.presence;
+                syncRoomBadges();
+              }
+              if (data.kitchen) applyRemoteKitchenSnapshot(data.kitchen);
+              if (data.lastEvent && data.lastEvent.senderId !== CLIENT_ID) {
+                const ev = data.lastEvent;
+                if (ev.ts && Date.now() - ev.ts < 4000) {
+                  handleIncomingRoomMessage({ ...ev, type: 'stamp' });
+                }
+              }
+            },
+            () => {}
+          );
+        } else {
+          roomState.mode = 'local-tab';
+          emitRoomMessage({ type: 'cursor', x: localPointer.x, y: localPointer.y, role });
+          pushKitchenSync(true);
+        }
+
+        const url = new URL(window.location.href);
+        url.searchParams.set('room', cleanCode);
+        window.history.replaceState({}, '', url.toString());
+
+        syncRoomBadges();
+        showToast(
+          roomState.mode === 'cloud'
+            ? `Joined room ${cleanCode}!`
+            : `Room ${cleanCode} ready (local fallback — share link or open another tab).`
+        );
+      }
+
+      function leaveRoom(silent = false) {
+        if (!roomState.active) return;
+        emitRoomMessage({ type: 'leave' });
+        if (roomState.unsubscribe) {
+          roomState.unsubscribe();
+          roomState.unsubscribe = null;
+        }
+        if (roomState.channel) {
+          roomState.channel.close();
+          roomState.channel = null;
+        }
+        roomState.active = false;
+        roomState.code = '';
+        roomState.role = 'solo';
+        roomState.mode = 'solo';
+        roomState.peers = {};
+        const url = new URL(window.location.href);
+        url.searchParams.delete('room');
+        window.history.replaceState({}, '', url.toString());
+        syncRoomBadges();
+        if (!silent) showToast('Returned to Solo Practice.');
+      }
+
+      function isStationLockedByOther(st) {
+        if (!st.ownerId || st.ownerId === CLIENT_ID) return false;
+        return Date.now() - (st.claimedAt || 0) < 3500;
+      }
+
+      function claimStation(st) {
+        st.ownerId = CLIENT_ID;
+        st.ownerName = LOCAL_PLAYER_NAME;
+        st.claimedAt = Date.now();
+      }
+
+      function releaseStationLock(st) {
+        if (st.ownerId === CLIENT_ID) {
+          st.ownerId = null;
+          st.ownerName = null;
+          st.claimedAt = 0;
+        }
+      }
+
+      function syncHUD() {
+        document.body.classList.toggle('lamp-mode', state.lampMode);
+        coinsEl.textContent = state.coins;
+        starsEl.textContent = state.stars;
+
+        lampIcon.textContent = state.lampMode ? '🪔' : '☀️';
+        lampLabel.textContent = state.lampMode ? 'Warm Lamp' : 'Daylight';
+        lampBtn.classList.toggle('active', state.lampMode);
+
+        muteIcon.textContent = state.muted ? '🔇' : '🔊';
+        muteLabel.textContent = state.muted ? 'Muted' : 'Sound';
+        muteBtn.classList.toggle('active', state.muted);
+        syncRoomBadges();
+      }
+
+      function renderRecipes() {
+        recipeGrid.innerHTML = '';
+        for (const r of RECIPES) {
+          const ingLabels = r.ingredients
+            .map((id) => INGREDIENTS.find((i) => i.id === id)?.emoji || '')
+            .join(' + ');
+          const stationLabel =
+            r.station === 'prep' ? 'Prep Board' : r.station === 'skillet' ? 'Skillet' : 'Steamer';
+          const chip = document.createElement('div');
+          chip.className = 'recipe-chip';
+          chip.innerHTML = `
+            <div>
+              <div class="font-semibold">${r.emoji} ${r.name}</div>
+              <div class="text-xs opacity-75">${ingLabels} → ${stationLabel}</div>
+            </div>
+            <div class="text-xs font-semibold text-amber-700 dark:text-amber-300 shrink-0">+${r.reward}🪙</div>
+          `;
+          recipeGrid.appendChild(chip);
         }
       }
 
       // =====================================================================
-      // 5. SIMULATION ENTITIES & CANVAS LAYOUT
+      // 5. ORDERS, STATIONS, DRAGGABLE TOKENS & PARTICLES
       // =====================================================================
-      let viewW = 800;
-      let viewH = 460;
-      let dpr = 1;
+      const orders = [];
+      function createOrder() {
+        const recipe = RECIPES[Math.floor(Math.random() * RECIPES.length)];
+        return {
+          recipe,
+          patience: 1, // Soft visual indicator; never fails/removes orders harshly
+          bob: Math.random() * Math.PI * 2
+        };
+      }
 
-      const jarLayout = {
-        cx: 400,
-        cy: 245,
-        w: 360,
-        h: 270,
-        soilY: 345
-      };
+      function ensureOrders() {
+        while (orders.length < 3) {
+          orders.push(createOrder());
+        }
+      }
+      ensureOrders();
 
-      const pet = {
-        x: 380,
-        y: 315,
-        vx: 0,
-        vy: 0,
-        scaleX: 1,
-        scaleY: 1,
-        targetScaleX: 1,
-        targetScaleY: 1,
-        blinkTimer: 2.5,
-        isBlinking: false,
-        petCooldown: 0,
-        wanderTimer: 1.5,
-        dragging: false,
-        pointerOffsetX: 0,
-        pointerOffsetY: 0,
-        happyTimer: 0
-      };
+      const stations = [
+        { id: 'prep', label: 'Prep Board', icon: '🔪', x: 0, y: 0, w: 120, h: 86, items: [], progress: 0, target: 0, readyRecipe: null, ownerId: null, ownerName: null, claimedAt: 0 },
+        { id: 'skillet', label: 'Skillet', icon: '🍳', x: 0, y: 0, w: 120, h: 86, items: [], progress: 0, target: 0, readyRecipe: null, ownerId: null, ownerName: null, claimedAt: 0 },
+        { id: 'steamer', label: 'Oven/Steamer', icon: '♨️', x: 0, y: 0, w: 120, h: 86, items: [], progress: 0, target: 0, readyRecipe: null, ownerId: null, ownerName: null, claimedAt: 0 },
+        { id: 'plating', label: 'Plating', icon: '🍽️', x: 0, y: 0, w: 132, h: 86, items: [], progress: 0, target: 0, readyRecipe: null, ownerId: null, ownerName: null, claimedAt: 0 }
+      ];
 
-      const snacks = [];
+      const pantryTokens = INGREDIENTS.map((ing) => ({
+        ...ing,
+        homeX: 0,
+        homeY: 0,
+        x: 0,
+        y: 0,
+        r: 25,
+        dragging: false
+      }));
+
       const particles = [];
-      const raindrops = [];
-      const fireflies = [];
-
-      function initWeatherParticles() {
-        raindrops.length = 0;
-        for (let i = 0; i < 65; i++) {
-          raindrops.push({
-            x: Math.random(),
-            y: Math.random(),
-            len: 10 + Math.random() * 12,
-            speed: 0.55 + Math.random() * 0.45
-          });
-        }
-
-        fireflies.length = 0;
-        for (let i = 0; i < 18; i++) {
-          fireflies.push({
-            x: Math.random(),
-            y: 0.25 + Math.random() * 0.55,
-            phase: Math.random() * Math.PI * 2,
-            speed: 0.6 + Math.random() * 0.9,
-            r: 2 + Math.random() * 2.5
-          });
-        }
-      }
-      initWeatherParticles();
+      let catHappyTimer = 0;
+      let elapsed = 0;
+      let viewW = 900;
+      let viewH = 500;
+      let dpr = 1;
 
       function resizeCanvas() {
         const rect = canvas.getBoundingClientRect();
-        viewW = Math.max(300, rect.width);
-        viewH = Math.max(260, rect.height);
+        viewW = Math.max(320, rect.width);
+        viewH = Math.max(360, rect.height);
         dpr = Math.min(window.devicePixelRatio || 1, 2);
 
         canvas.width = Math.round(viewW * dpr);
         canvas.height = Math.round(viewH * dpr);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-        const prevCx = jarLayout.cx;
-        const prevSoilY = jarLayout.soilY;
+        // Layout stations across mid counter
+        const gap = Math.max(10, (viewW - 48 - stations.length * 120) / Math.max(1, stations.length - 1));
+        const sw = Math.min(185, (viewW - 48 - (stations.length - 1) * 12) / stations.length);
+        const totalW = stations.length * sw + (stations.length - 1) * 12;
+        const startX = (viewW - totalW) * 0.5;
+        const sy = viewH * 0.53;
 
-        jarLayout.cx = viewW * 0.5;
-        jarLayout.w = Math.min(viewW * 0.78, 430);
-        jarLayout.h = Math.min(viewH * 0.66, 315);
-        jarLayout.cy = viewH * 0.52;
-        jarLayout.soilY = jarLayout.cy + jarLayout.h * 0.34;
+        stations.forEach((st, idx) => {
+          st.w = sw;
+          st.h = 96;
+          st.x = startX + idx * (sw + 12);
+          st.y = sy;
+        });
 
-        // Keep pet proportionally inside the jar on resize
-        const dx = jarLayout.cx - prevCx;
-        const dy = jarLayout.soilY - prevSoilY;
-        pet.x = clamp(pet.x + dx, jarLayout.cx - jarLayout.w * 0.28, jarLayout.cx + jarLayout.w * 0.28);
-        pet.y = jarLayout.soilY - 8;
+        // Layout pantry ingredient tokens along bottom shelf
+        const cols = Math.min(8, Math.max(4, Math.floor((viewW - 40) / 88)));
+        const rows = Math.ceil(pantryTokens.length / cols);
+        const spacingX = (viewW - 48) / cols;
+        const baseY = viewH * 0.79;
+
+        pantryTokens.forEach((tok, idx) => {
+          const col = idx % cols;
+          const row = Math.floor(idx / cols);
+          tok.homeX = 24 + spacingX * (col + 0.5);
+          tok.homeY = baseY + row * 56;
+          tok.r = Math.min(26, Math.max(20, spacingX * 0.34));
+          if (!tok.dragging) {
+            tok.x = tok.homeX;
+            tok.y = tok.homeY;
+          }
+        });
       }
 
-      function clamp(v, min, max) {
-        return Math.max(min, Math.min(max, v));
-      }
-
-      function spawnParticle(x, y, kind = 'heart') {
-        const angle = (Math.random() - 0.5) * Math.PI * 0.9 - Math.PI / 2;
-        const speed = 28 + Math.random() * 55;
+      function spawnParticle(x, y, textOrColor, isText = false) {
         particles.push({
           x,
           y,
-          vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed - 18,
+          vx: (Math.random() - 0.5) * 34,
+          vy: -42 - Math.random() * 35,
           life: 1,
-          maxLife: 0.9 + Math.random() * 0.5,
-          size: kind === 'heart' ? 10 + Math.random() * 6 : 4 + Math.random() * 4,
-          kind,
-          rotation: (Math.random() - 0.5) * 0.6
+          maxLife: 1.05,
+          text: isText ? textOrColor : null,
+          color: isText ? null : textOrColor
         });
       }
 
-      function spawnBurst(x, y, kind = 'heart', count = 6) {
-        for (let i = 0; i < count; i++) {
-          spawnParticle(x + (Math.random() - 0.5) * 28, y + (Math.random() - 0.5) * 18, kind);
-        }
+      function findMatchingRecipe(items, stationId) {
+        const sorted = [...items].sort().join(',');
+        return RECIPES.find(
+          (r) => r.station === stationId && [...r.ingredients].sort().join(',') === sorted
+        ) || null;
       }
 
-      function awardDew(amount, msg = null) {
-        state.dew += amount;
-        state.happiness = clamp(state.happiness + amount * 0.8, 0, 100);
-        if (msg) statusTextEl.textContent = msg;
+      function servePlatedDish() {
+        const plating = stations.find((s) => s.id === 'plating');
+        if (!plating.readyRecipe) {
+          showToast('Move a finished dish to Plating first!');
+          audio.gentle();
+          return;
+        }
+
+        const dish = plating.readyRecipe;
+        const orderIdx = orders.findIndex((o) => o.recipe.id === dish.id);
+        const matchedOrder = orderIdx >= 0;
+        const bonus = matchedOrder ? 10 : 0;
+        const earned = dish.reward + bonus;
+
+        state.coins += earned;
+        state.stars += matchedOrder ? 2 : 1;
+        state.servedCount += 1;
+        catHappyTimer = 1.6;
+
+        if (matchedOrder) {
+          orders.splice(orderIdx, 1);
+          ensureOrders();
+        }
+
+        plating.readyRecipe = null;
+        plating.items = [];
+        releaseStationLock(plating);
+
+        audio.serve();
+        spawnParticle(plating.x + plating.w * 0.5, plating.y, `+${earned} 🪙`, true);
+        statusLine.textContent = matchedOrder
+          ? `Order complete! Served ${dish.name} (+${earned} coins, +2 stars).`
+          : `Served cozy ${dish.name}! (+${earned} coins, +1 star).`;
+
         saveState();
-        syncUI();
+        syncHUD();
+        pushKitchenSync(true);
       }
 
-      // =====================================================================
-      // 6. USER ACTIONS
-      // =====================================================================
-      function tossSnack() {
-        const kind = Math.random() < 0.5 ? 'berry' : 'mochi';
-        const sx = jarLayout.cx + (Math.random() - 0.5) * (jarLayout.w * 0.52);
-        const sy = jarLayout.cy - jarLayout.h * 0.45;
-        snacks.push({
-          x: sx,
-          y: sy,
-          vy: 20,
-          kind,
-          eaten: false,
-          bob: Math.random() * Math.PI * 2
-        });
-        audio.snack();
-        awardDew(2, `Tossed a sweet ${kind} into the jar!`);
-      }
-
-      function waterSprout() {
-        const plantX = jarLayout.cx - jarLayout.w * 0.31;
-        const plantTop = jarLayout.soilY - 85;
-        for (let i = 0; i < 18; i++) {
-          particles.push({
-            x: plantX + (Math.random() - 0.5) * 44,
-            y: plantTop + (Math.random() - 0.5) * 24,
-            vx: (Math.random() - 0.5) * 20,
-            vy: 90 + Math.random() * 80,
-            life: 1,
-            maxLife: 0.75 + Math.random() * 0.35,
-            size: 4 + Math.random() * 3,
-            kind: 'droplet',
-            rotation: 0
-          });
+      function clearPlating() {
+        const plating = stations.find((s) => s.id === 'plating');
+        if (isStationLockedByOther(plating)) {
+          showToast(`${plating.ownerName || 'Friend'} is plating right now.`);
+          return;
         }
-        state.plantGrowth = clamp(state.plantGrowth + 0.14, 0, 1);
-        audio.water();
-        awardDew(3, `Watered the sprout — Stage ${getPlantStage()}/4!`);
-      }
-
-      function cycleWeather() {
-        const idx = WEATHER_MODES.indexOf(state.weather);
-        state.weather = WEATHER_MODES[(idx + 1) % WEATHER_MODES.length];
-        audio.toggle();
-        const labels = {
-          sunny: 'Warm sunbeams streaming across the sill.',
-          rain: 'Gentle rain tapping on the glass jar.',
-          fireflies: 'Soft fireflies drifting around the moss.'
-        };
-        statusTextEl.textContent = labels[state.weather];
-        saveState();
-        syncUI();
-      }
-
-      function petCritter(px, py) {
-        pet.targetScaleX = 1.24;
-        pet.targetScaleY = 0.78;
-        pet.happyTimer = 1.1;
-        spawnBurst(px, py - 12, Math.random() < 0.7 ? 'heart' : 'sparkle', 3);
-
-        if (pet.petCooldown <= 0) {
-          pet.petCooldown = 0.75;
-          audio.pet();
-          awardDew(1, 'Mochi purrs happily as you pet them!');
-        }
+        plating.readyRecipe = null;
+        plating.items = [];
+        releaseStationLock(plating);
+        audio.gentle();
+        showToast('Cleared the plate.');
+        pushKitchenSync(true);
       }
 
       // =====================================================================
-      // 7. POINTER INTERACTION (CLICK & DRAG)
+      // 6. POINTER DRAG & DROP
       // =====================================================================
-      function getCanvasPoint(e) {
+      let activeToken = null;
+
+      function getPoint(e) {
         const rect = canvas.getBoundingClientRect();
-        return {
-          x: e.clientX - rect.left,
-          y: e.clientY - rect.top
-        };
+        return { x: e.clientX - rect.left, y: e.clientY - rect.top };
       }
 
       canvas.addEventListener('pointerdown', (e) => {
-        const pt = getCanvasPoint(e);
-        const dist = Math.hypot(pt.x - pet.x, pt.y - (pet.y - 24));
-        if (dist < 72) {
-          pet.dragging = true;
-          pet.pointerOffsetX = pet.x - pt.x;
-          pet.pointerOffsetY = pet.y - pt.y;
-          canvas.setPointerCapture(e.pointerId);
-          petCritter(pt.x, pt.y);
-        } else {
-          // Clicking anywhere inside the jar spawns a soft sparkle
-          spawnBurst(pt.x, pt.y, 'sparkle', 4);
-          audio.pet();
+        const pt = getPoint(e);
+        pushCursorSync(pt.x / viewW, pt.y / viewH);
+
+        // Check if tapping a ready dish on a cooking station to send to plating
+        for (const st of stations) {
+          if (
+            st.id !== 'plating' &&
+            st.readyRecipe &&
+            pt.x >= st.x &&
+            pt.x <= st.x + st.w &&
+            pt.y >= st.y &&
+            pt.y <= st.y + st.h
+          ) {
+            if (isStationLockedByOther(st)) {
+              showToast(`${st.ownerName || 'Friend'} is finishing on ${st.label}.`);
+              return;
+            }
+            const plating = stations.find((s) => s.id === 'plating');
+            if (!plating.readyRecipe) {
+              plating.readyRecipe = st.readyRecipe;
+              claimStation(plating);
+              st.readyRecipe = null;
+              st.items = [];
+              st.progress = 0;
+              st.target = 0;
+              releaseStationLock(st);
+              audio.pickup();
+              showToast(`Moved ${plating.readyRecipe.name} to Plating!`);
+              pushKitchenSync(true);
+              return;
+            }
+          }
+        }
+
+        // Check if tapping plating to serve
+        const plating = stations.find((s) => s.id === 'plating');
+        if (
+          plating.readyRecipe &&
+          pt.x >= plating.x &&
+          pt.x <= plating.x + plating.w &&
+          pt.y >= plating.y &&
+          pt.y <= plating.y + plating.h
+        ) {
+          servePlatedDish();
+          return;
+        }
+
+        // Check pantry ingredient tokens
+        for (let i = pantryTokens.length - 1; i >= 0; i--) {
+          const tok = pantryTokens[i];
+          if (Math.hypot(pt.x - tok.x, pt.y - tok.y) <= tok.r + 8) {
+            activeToken = tok;
+            tok.dragging = true;
+            tok.x = pt.x;
+            tok.y = pt.y;
+            canvas.classList.add('dragging');
+            canvas.setPointerCapture(e.pointerId);
+            audio.pickup();
+            return;
+          }
+        }
+
+        // Pet chef cat for cozy purr
+        const catX = viewW * 0.85;
+        const catY = viewH * 0.21;
+        if (Math.hypot(pt.x - catX, pt.y - catY) < 46) {
+          catHappyTimer = 1.1;
+          audio.pickup();
+          spawnParticle(catX, catY - 24, '💕', true);
         }
       });
 
       canvas.addEventListener('pointermove', (e) => {
-        if (!pet.dragging) return;
-        const pt = getCanvasPoint(e);
-        const minX = jarLayout.cx - jarLayout.w * 0.31;
-        const maxX = jarLayout.cx + jarLayout.w * 0.31;
-        const minY = jarLayout.cy - jarLayout.h * 0.12;
-        const maxY = jarLayout.soilY - 4;
-
-        pet.x = clamp(pt.x + pet.pointerOffsetX, minX, maxX);
-        pet.y = clamp(pt.y + pet.pointerOffsetY, minY, maxY);
-        petCritter(pet.x, pet.y - 16);
+        const pt = getPoint(e);
+        pushCursorSync(pt.x / viewW, pt.y / viewH);
+        if (!activeToken) return;
+        activeToken.x = pt.x;
+        activeToken.y = pt.y;
       });
 
-      function endDrag() {
-        if (!pet.dragging) return;
-        pet.dragging = false;
-        pet.vy = -120;
-        pet.targetScaleX = 0.86;
-        pet.targetScaleY = 1.18;
+      function releaseToken() {
+        if (!activeToken) return;
+        const tok = activeToken;
+        tok.dragging = false;
+        activeToken = null;
+        canvas.classList.remove('dragging');
+
+        // Drop onto a station
+        const targetStation = stations.find(
+          (st) =>
+            st.id !== 'plating' &&
+            tok.x >= st.x - 10 &&
+            tok.x <= st.x + st.w + 10 &&
+            tok.y >= st.y - 14 &&
+            tok.y <= st.y + st.h + 14
+        );
+
+        if (targetStation && !targetStation.readyRecipe) {
+          if (isStationLockedByOther(targetStation)) {
+            showToast(`${targetStation.ownerName || 'Friend'} is using ${targetStation.label}!`);
+            tok.x = tok.homeX;
+            tok.y = tok.homeY;
+            return;
+          }
+          claimStation(targetStation);
+          if (targetStation.items.length >= 2) {
+            targetStation.items = [];
+            targetStation.progress = 0;
+            targetStation.target = 0;
+          }
+          targetStation.items.push(tok.id);
+          audio.chop();
+          spawnParticle(targetStation.x + targetStation.w * 0.5, targetStation.y, tok.emoji, true);
+
+          const matched = findMatchingRecipe(targetStation.items, targetStation.id);
+          if (matched) {
+            targetStation.target = matched.cookTime;
+            targetStation.progress = 0.01;
+            statusLine.textContent = `Cooking ${matched.name} on ${targetStation.label}...`;
+          }
+          pushKitchenSync(true);
+        }
+
+        tok.x = tok.homeX;
+        tok.y = tok.homeY;
       }
 
-      canvas.addEventListener('pointerup', endDrag);
-      canvas.addEventListener('pointercancel', endDrag);
+      canvas.addEventListener('pointerup', releaseToken);
+      canvas.addEventListener('pointercancel', releaseToken);
 
-      // Button listeners
-      snackBtn.addEventListener('click', tossSnack);
-      waterBtn.addEventListener('click', waterSprout);
-      weatherBtn.addEventListener('click', cycleWeather);
-
-      dayNightBtn.addEventListener('click', () => {
-        state.isNight = !state.isNight;
-        if (state.isNight && state.weather === 'sunny') {
-          state.weather = 'fireflies';
-        } else if (!state.isNight && state.weather === 'fireflies') {
-          state.weather = 'sunny';
-        }
-        audio.toggle();
-        saveState();
-        syncUI();
+      // Room & Stamp Controls
+      createRoomBtn.addEventListener('click', () => {
+        const code = generateRoomCode();
+        roomCodeInput.value = code;
+        connectRoom(code, 'host');
       });
 
-      soundBtn.addEventListener('click', () => {
+      joinRoomBtn.addEventListener('click', () => {
+        const code = roomCodeInput.value.trim().toUpperCase();
+        if (code.length < 4) {
+          showToast('Enter a valid room code first.');
+          return;
+        }
+        connectRoom(code, 'guest');
+      });
+
+      copyInviteBtn.addEventListener('click', () => {
+        if (!roomState.active) return;
+        const url = new URL(window.location.href);
+        url.searchParams.set('room', roomState.code);
+        const inviteText = url.toString();
+        const ta = document.createElement('textarea');
+        ta.value = inviteText;
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast(`Copied invite link for ${roomState.code}!`);
+        } catch (_) {
+          showToast(`Room code: ${roomState.code}`);
+        }
+        document.body.removeChild(ta);
+      });
+
+      leaveRoomBtn.addEventListener('click', () => leaveRoom(false));
+
+      stampBtns.forEach((btn) => {
+        btn.addEventListener('click', () => sendStamp(btn.dataset.stamp || '💕'));
+      });
+
+      // Controls
+      lampBtn.addEventListener('click', () => {
+        state.lampMode = !state.lampMode;
+        audio.gentle();
+        saveState();
+        syncHUD();
+        pushKitchenSync(true);
+      });
+
+      function releaseToken() {
+        if (!activeToken) return;
+        const tok = activeToken;
+        tok.dragging = false;
+        activeToken = null;
+        canvas.classList.remove('dragging');
+
+        // Drop onto a station
+        const targetStation = stations.find(
+          (st) =>
+            st.id !== 'plating' &&
+            tok.x >= st.x - 10 &&
+            tok.x <= st.x + st.w + 10 &&
+            tok.y >= st.y - 14 &&
+            tok.y <= st.y + st.h + 14
+        );
+
+        if (targetStation && !targetStation.readyRecipe) {
+          if (targetStation.items.length >= 2) {
+            targetStation.items = [];
+            targetStation.progress = 0;
+            targetStation.target = 0;
+          }
+          targetStation.items.push(tok.id);
+          audio.chop();
+          spawnParticle(targetStation.x + targetStation.w * 0.5, targetStation.y, tok.emoji, true);
+
+          const matched = findMatchingRecipe(targetStation.items, targetStation.id);
+          if (matched) {
+            targetStation.target = matched.cookTime;
+            targetStation.progress = 0.01;
+            statusLine.textContent = `Cooking ${matched.name} on ${targetStation.label}...`;
+          }
+        }
+
+        tok.x = tok.homeX;
+        tok.y = tok.homeY;
+      }
+
+      canvas.addEventListener('pointerup', releaseToken);
+      canvas.addEventListener('pointercancel', releaseToken);
+
+      // Controls
+      lampBtn.addEventListener('click', () => {
+        state.lampMode = !state.lampMode;
+        audio.gentle();
+        saveState();
+        syncHUD();
+      });
+
+      muteBtn.addEventListener('click', () => {
         state.muted = !state.muted;
         audio.muted = state.muted;
-        if (!state.muted) audio.toggle();
+        if (!state.muted) audio.gentle();
         saveState();
-        syncUI();
+        syncHUD();
       });
+
+      serveBtn.addEventListener('click', servePlatedDish);
+      clearPlateBtn.addEventListener('click', clearPlating);
 
       resetBtn.addEventListener('click', () => {
         resetModal.classList.remove('hidden');
@@ -851,96 +1341,55 @@
       confirmResetBtn.addEventListener('click', () => {
         const fresh = defaultState();
         Object.assign(state, fresh);
-        state.equipped = { ...fresh.equipped };
         audio.muted = false;
         localStorage.removeItem(STORAGE_KEY);
         resetModal.classList.add('hidden');
         resetModal.classList.remove('flex');
-        showToast('Terrarium reset to fresh start!');
-        syncUI();
+        showToast('Kitchen progress reset!');
+        syncHUD();
       });
 
       // =====================================================================
-      // 8. UPDATE LOOP
+      // 7. UPDATE & RENDER LOOP
       // =====================================================================
       let lastTime = performance.now();
-      let elapsed = 0;
 
       function update(dt) {
         elapsed += dt;
-        pet.petCooldown = Math.max(0, pet.petCooldown - dt);
-        pet.happyTimer = Math.max(0, pet.happyTimer - dt);
+        catHappyTimer = Math.max(0, catHappyTimer - dt);
 
-        // Blinking
-        pet.blinkTimer -= dt;
-        if (pet.blinkTimer <= 0) {
-          pet.isBlinking = !pet.isBlinking;
-          pet.blinkTimer = pet.isBlinking ? 0.14 : 2.2 + Math.random() * 2.5;
+        // Gentle order queue drift (no harsh fail states)
+        for (const o of orders) {
+          o.bob += dt * 2.4;
+          o.patience = Math.max(0.2, o.patience - dt * 0.008);
         }
 
-        // Gentle idle breathing & squash-and-stretch recovery
-        const breath = Math.sin(elapsed * 3.1) * 0.04;
-        const desiredSX = pet.dragging ? 1.12 : 1 + breath;
-        const desiredSY = pet.dragging ? 0.9 : 1 - breath * 0.85;
-        pet.targetScaleX += (desiredSX - pet.targetScaleX) * Math.min(1, dt * 8);
-        pet.targetScaleY += (desiredSY - pet.targetScaleY) * Math.min(1, dt * 8);
-
-        pet.scaleX += (pet.targetScaleX - pet.scaleX) * Math.min(1, dt * 14);
-        pet.scaleY += (pet.targetScaleY - pet.scaleY) * Math.min(1, dt * 14);
-
-        // Gravity & wandering when not dragged
-        if (!pet.dragging) {
-          const groundY = jarLayout.soilY - 6;
-          if (pet.y < groundY || pet.vy < 0) {
-            pet.vy += 520 * dt;
-            pet.y += pet.vy * dt;
-            if (pet.y >= groundY) {
-              pet.y = groundY;
-              if (pet.vy > 60) {
-                pet.scaleX = 1.2;
-                pet.scaleY = 0.82;
+        // Station cooking progress
+        for (const st of stations) {
+          if (st.target > 0 && !st.readyRecipe) {
+            st.progress += dt;
+            if (st.progress >= st.target) {
+              const recipe = findMatchingRecipe(st.items, st.id);
+              if (recipe) {
+                st.readyRecipe = recipe;
+                releaseStationLock(st);
+                audio.done();
+                spawnParticle(st.x + st.w * 0.5, st.y - 6, '✨', true);
+                statusLine.textContent = `${recipe.name} is ready! Tap ${st.label} to move to Plating.`;
+                pushKitchenSync(true);
               }
-              pet.vy = 0;
+              st.progress = 0;
+              st.target = 0;
             }
-          } else {
-            pet.wanderTimer -= dt;
-            if (pet.wanderTimer <= 0) {
-              pet.wanderTimer = 1.8 + Math.random() * 2.4;
-              const dir = Math.random() < 0.5 ? -1 : 1;
-              pet.vx = dir * (18 + Math.random() * 22);
-            }
-            pet.x += pet.vx * dt;
-            const minX = jarLayout.cx - jarLayout.w * 0.24;
-            const maxX = jarLayout.cx + jarLayout.w * 0.26;
-            if (pet.x < minX) {
-              pet.x = minX;
-              pet.vx = Math.abs(pet.vx);
-            } else if (pet.x > maxX) {
-              pet.x = maxX;
-              pet.vx = -Math.abs(pet.vx);
-            }
-            pet.vx *= Math.pow(0.25, dt);
           }
         }
 
-        // Snacks falling & being eaten
-        for (let i = snacks.length - 1; i >= 0; i--) {
-          const s = snacks[i];
-          s.bob += dt * 4;
-          const targetY = jarLayout.soilY - 6;
-          if (s.y < targetY) {
-            s.vy += 260 * dt;
-            s.y = Math.min(targetY, s.y + s.vy * dt);
-          }
-          const distToPet = Math.hypot(s.x - pet.x, s.y - (pet.y - 16));
-          if (distToPet < 56 && !pet.dragging) {
-            pet.targetScaleX = 1.26;
-            pet.targetScaleY = 0.76;
-            pet.happyTimer = 1.3;
-            spawnBurst(s.x, s.y - 10, 'heart', 5);
-            audio.pet();
-            snacks.splice(i, 1);
-          }
+        // Floating reaction stamps
+        for (let i = floatingStamps.length - 1; i >= 0; i--) {
+          const s = floatingStamps[i];
+          s.life -= dt * 0.72;
+          s.y += s.vy * dt;
+          if (s.life <= 0) floatingStamps.splice(i, 1);
         }
 
         // Particles
@@ -953,390 +1402,225 @@
           }
           p.x += p.vx * dt;
           p.y += p.vy * dt;
-          if (p.kind === 'droplet') {
-            p.vy += 220 * dt;
-          } else {
-            p.vy -= 12 * dt;
-          }
-        }
-
-        // Weather particles
-        for (const r of raindrops) {
-          r.y += r.speed * dt;
-          r.x -= r.speed * 0.14 * dt;
-          if (r.y > 1.05) {
-            r.y = -0.05;
-            r.x = Math.random();
-          }
-          if (r.x < -0.05) r.x += 1.1;
-        }
-
-        for (const f of fireflies) {
-          f.phase += f.speed * dt;
         }
       }
 
-      // =====================================================================
-      // 9. RENDERING (WINDOWSILL, JAR, SPROUT, DECORATIONS, MOCHI)
-      // =====================================================================
-      function drawBackground() {
+      function roundRect(x, y, w, h, r) {
+        const rad = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + rad, y);
+        ctx.arcTo(x + w, y, x + w, y + h, rad);
+        ctx.arcTo(x + w, y + h, x, y + h, rad);
+        ctx.arcTo(x, y + h, x, y, rad);
+        ctx.arcTo(x, y, x + w, y, rad);
+        ctx.closePath();
+      }
+
+      function drawKitchenBackdrop() {
         const grad = ctx.createLinearGradient(0, 0, 0, viewH);
-        if (state.isNight) {
-          grad.addColorStop(0, '#1a233b');
-          grad.addColorStop(0.68, '#2b385c');
-          grad.addColorStop(0.68, '#3b2f3d');
-          grad.addColorStop(1, '#261e2a');
+        if (state.lampMode) {
+          grad.addColorStop(0, '#2a1d19');
+          grad.addColorStop(0.66, '#3e2b25');
+          grad.addColorStop(0.66, '#5c3f32');
+          grad.addColorStop(1, '#3b261e');
         } else {
           grad.addColorStop(0, '#fff7eb');
-          grad.addColorStop(0.68, '#f8e6ce');
-          grad.addColorStop(0.68, '#e3be96');
-          grad.addColorStop(1, '#cfa174');
+          grad.addColorStop(0.66, '#f7e4c8');
+          grad.addColorStop(0.66, '#deb68a');
+          grad.addColorStop(1, '#c89968');
         }
         ctx.fillStyle = grad;
         ctx.fillRect(0, 0, viewW, viewH);
 
-        // Sunbeams or Moon glow
-        if (state.isNight) {
-          const moonX = viewW * 0.82;
-          const moonY = viewH * 0.2;
-          const glow = ctx.createRadialGradient(moonX, moonY, 6, moonX, moonY, 95);
-          glow.addColorStop(0, 'rgba(255, 244, 198, 0.95)');
-          glow.addColorStop(0.35, 'rgba(255, 232, 165, 0.24)');
-          glow.addColorStop(1, 'rgba(255, 232, 165, 0)');
+        // Warm pendant lamp glow
+        if (state.lampMode) {
+          const lx = viewW * 0.5;
+          const ly = 48;
+          const glow = ctx.createRadialGradient(lx, ly, 10, lx, ly + 80, viewW * 0.55);
+          glow.addColorStop(0, 'rgba(255, 206, 128, 0.35)');
+          glow.addColorStop(1, 'rgba(255, 206, 128, 0)');
           ctx.fillStyle = glow;
-          ctx.beginPath();
-          ctx.arc(moonX, moonY, 95, 0, Math.PI * 2);
-          ctx.fill();
-        } else if (state.weather === 'sunny') {
+          ctx.fillRect(0, 0, viewW, viewH);
+        }
+
+        // Counter edge highlight
+        ctx.fillStyle = state.lampMode ? 'rgba(255, 214, 165, 0.14)' : 'rgba(255, 255, 255, 0.45)';
+        ctx.fillRect(0, viewH * 0.66, viewW, 6);
+      }
+
+      function drawOrders() {
+        const cardW = Math.min(210, (viewW - 170) / 3);
+        const startX = 18;
+        orders.forEach((o, i) => {
+          const x = startX + i * (cardW + 10);
+          const y = 16 + Math.sin(o.bob) * 2.5;
           ctx.save();
-          ctx.fillStyle = 'rgba(255, 246, 214, 0.34)';
-          ctx.beginPath();
-          ctx.moveTo(viewW * 0.12, 0);
-          ctx.lineTo(viewW * 0.34, 0);
-          ctx.lineTo(viewW * 0.65, viewH * 0.72);
-          ctx.lineTo(viewW * 0.32, viewH * 0.72);
-          ctx.closePath();
+          roundRect(x, y, cardW, 76, 16);
+          ctx.fillStyle = state.lampMode ? 'rgba(72, 52, 46, 0.9)' : 'rgba(255, 252, 246, 0.92)';
+          ctx.fill();
+          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = state.lampMode ? 'rgba(255, 208, 156, 0.25)' : 'rgba(155, 118, 86, 0.25)';
+          ctx.stroke();
+
+          ctx.fillStyle = state.lampMode ? '#fff2e2' : '#47352b';
+          ctx.font = '600 13px Inter, sans-serif';
+          ctx.fillText(`${o.recipe.emoji} ${o.recipe.name}`, x + 12, y + 26);
+
+          const ings = o.recipe.ingredients
+            .map((id) => INGREDIENTS.find((k) => k.id === id)?.emoji || '')
+            .join(' + ');
+          ctx.font = '12px Inter, sans-serif';
+          ctx.fillStyle = state.lampMode ? '#e5cfc0' : '#7b6252';
+          ctx.fillText(`${ings} • ${o.recipe.station}`, x + 12, y + 48);
+
+          // Soft patience bar
+          roundRect(x + 12, y + 58, cardW - 24, 6, 3);
+          ctx.fillStyle = 'rgba(160, 130, 105, 0.22)';
+          ctx.fill();
+          roundRect(x + 12, y + 58, (cardW - 24) * o.patience, 6, 3);
+          ctx.fillStyle = '#f29e74';
           ctx.fill();
           ctx.restore();
-        }
-
-        // Windowsill highlight edge
-        const sillY = viewH * 0.68;
-        ctx.fillStyle = state.isNight ? 'rgba(255, 224, 185, 0.12)' : 'rgba(255, 255, 255, 0.45)';
-        ctx.fillRect(0, sillY, viewW, 6);
+        });
       }
 
-      function drawJarBack() {
-        const { cx, cy, w, h, soilY } = jarLayout;
-        const left = cx - w / 2;
-        const top = cy - h / 2;
+      function drawChefCat() {
+        const cx = viewW * 0.88;
+        const cy = viewH * 0.21;
+        if (cx < 260) return;
 
-        // Soft shadow under jar
-        ctx.fillStyle = state.isNight ? 'rgba(6, 9, 20, 0.45)' : 'rgba(84, 54, 32, 0.16)';
+        ctx.save();
+        ctx.translate(cx, cy + Math.sin(elapsed * 2.6) * 3);
+
+        // Chef hat
+        ctx.fillStyle = '#fffDF9';
         ctx.beginPath();
-        ctx.ellipse(cx, soilY + h * 0.18, w * 0.46, 16, 0, 0, Math.PI * 2);
+        ctx.arc(0, -34, 15, 0, Math.PI * 2);
+        ctx.arc(-12, -28, 11, 0, Math.PI * 2);
+        ctx.arc(12, -28, 11, 0, Math.PI * 2);
+        ctx.fillRect(-16, -26, 32, 10);
         ctx.fill();
 
-        // Jar interior tint
-        ctx.save();
-        roundRectPath(ctx, left, top, w, h, 38);
-        ctx.fillStyle = state.isNight ? 'rgba(25, 36, 62, 0.62)' : 'rgba(255, 255, 255, 0.38)';
+        // Cat head
+        ctx.fillStyle = '#ffd8be';
+        ctx.beginPath();
+        ctx.arc(0, 0, 26, 0, Math.PI * 2);
         ctx.fill();
-        ctx.clip();
 
-        // Soil & moss bed
-        const soilGrad = ctx.createLinearGradient(0, soilY - 14, 0, top + h);
-        soilGrad.addColorStop(0, state.isNight ? '#4f7d5c' : '#85be88');
-        soilGrad.addColorStop(0.26, state.isNight ? '#4b382e' : '#7b5a44');
-        soilGrad.addColorStop(1, state.isNight ? '#2e221d' : '#573e2f');
-        ctx.fillStyle = soilGrad;
-        ctx.fillRect(left - 10, soilY - 10, w + 20, h);
+        // Ears
+        ctx.beginPath();
+        ctx.moveTo(-20, -12);
+        ctx.lineTo(-26, -30);
+        ctx.lineTo(-8, -22);
+        ctx.moveTo(20, -12);
+        ctx.lineTo(26, -30);
+        ctx.lineTo(8, -22);
+        ctx.fill();
 
-        // Pebbles
-        const pebbleColors = ['#d7c9bc', '#b6a89c', '#e6d8ca'];
-        for (let i = 0; i < 9; i++) {
-          const px = left + 36 + i * ((w - 72) / 8);
-          const py = soilY + 26 + (i % 2) * 14;
-          ctx.fillStyle = pebbleColors[i % pebbleColors.length];
-          ctx.beginPath();
-          ctx.ellipse(px, py, 9, 5, (i % 3 - 1) * 0.2, 0, Math.PI * 2);
-          ctx.fill();
-        }
-
-        // Decoration: Starlight Jar motes
-        if (state.equipped.starlight) {
-          for (let i = 0; i < 12; i++) {
-            const sx = left + 34 + ((i * 53 + elapsed * 14) % (w - 68));
-            const sy = top + 34 + Math.sin(elapsed * 1.6 + i) * 26 + (i % 3) * 44;
-            const alpha = 0.35 + 0.45 * Math.sin(elapsed * 2.5 + i * 1.7);
-            ctx.fillStyle = `rgba(255, 240, 175, ${alpha})`;
-            ctx.beginPath();
-            ctx.arc(sx, sy, 2.8, 0, Math.PI * 2);
-            ctx.fill();
-          }
-        }
-
-        // Decoration: Dew Mushroom
-        if (state.equipped.mushroom) {
-          const mx = cx + w * 0.31;
-          const my = soilY - 4;
-          ctx.fillStyle = '#f5ede0';
-          ctx.fillRect(mx - 6, my - 22, 12, 22);
-          ctx.fillStyle = '#f28b82';
-          ctx.beginPath();
-          ctx.arc(mx, my - 22, 18, Math.PI, 0);
-          ctx.fill();
-          ctx.fillStyle = '#fff9f2';
-          ctx.beginPath();
-          ctx.arc(mx - 6, my - 30, 3.5, 0, Math.PI * 2);
-          ctx.arc(mx + 6, my - 28, 3, 0, Math.PI * 2);
-          ctx.fill();
-        }
-
-        // Decoration: Tiny Lantern
-        if (state.equipped.lantern) {
-          const lx = cx - w * 0.26;
-          const ly = top + 52;
-          ctx.strokeStyle = '#6c5242';
-          ctx.lineWidth = 2.5;
-          ctx.beginPath();
-          ctx.moveTo(lx, top);
-          ctx.lineTo(lx, ly - 14);
-          ctx.stroke();
-
-          const glow = ctx.createRadialGradient(lx, ly + 8, 2, lx, ly + 8, 56);
-          glow.addColorStop(0, 'rgba(255, 214, 122, 0.72)');
-          glow.addColorStop(1, 'rgba(255, 214, 122, 0)');
-          ctx.fillStyle = glow;
-          ctx.beginPath();
-          ctx.arc(lx, ly + 8, 56, 0, Math.PI * 2);
-          ctx.fill();
-
-          ctx.fillStyle = '#ffcf70';
-          roundRectPath(ctx, lx - 10, ly - 8, 20, 26, 7);
-          ctx.fill();
-          ctx.fillStyle = '#6b4833';
-          ctx.fillRect(lx - 13, ly - 12, 26, 5);
-        }
-
-        // Sprout plant (left side)
-        drawSprout(cx - w * 0.31, soilY - 6);
-
-        ctx.restore();
-      }
-
-      function drawSprout(x, y) {
-        const stage = getPlantStage();
-        const sway = Math.sin(elapsed * 2.2) * 3.5;
-        const height = 22 + stage * 15;
-
-        ctx.save();
-        ctx.strokeStyle = '#5c9e64';
-        ctx.lineWidth = 5;
+        // Face
+        ctx.strokeStyle = '#47352b';
+        ctx.lineWidth = 2.4;
         ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.moveTo(x, y);
-        ctx.quadraticCurveTo(x + sway * 0.5, y - height * 0.55, x + sway, y - height);
-        ctx.stroke();
-
-        const topX = x + sway;
-        const topY = y - height;
-
-        // Leaves
-        ctx.fillStyle = '#7ec482';
-        ctx.beginPath();
-        ctx.ellipse(topX - 11, topY + 2, 11, 6, -0.45, 0, Math.PI * 2);
-        ctx.fill();
-
-        if (stage >= 2) {
+        if (catHappyTimer > 0) {
           ctx.beginPath();
-          ctx.ellipse(topX + 11, topY + 2, 11, 6, 0.45, 0, Math.PI * 2);
-          ctx.fill();
-        }
-
-        if (stage >= 3) {
-          ctx.fillStyle = '#97d693';
-          ctx.beginPath();
-          ctx.ellipse(topX, topY - 8, 7, 12, 0, 0, Math.PI * 2);
-          ctx.fill();
-        }
-
-        if (stage >= 4) {
-          // Cozy pastel blossom
-          ctx.fillStyle = '#ffd6e0';
-          for (let i = 0; i < 5; i++) {
-            const a = (i * Math.PI * 2) / 5;
-            ctx.beginPath();
-            ctx.arc(topX + Math.cos(a) * 7, topY - 12 + Math.sin(a) * 7, 5, 0, Math.PI * 2);
-            ctx.fill();
-          }
-          ctx.fillStyle = '#ffcf56';
-          ctx.beginPath();
-          ctx.arc(topX, topY - 12, 4.5, 0, Math.PI * 2);
-          ctx.fill();
-        }
-
-        ctx.restore();
-      }
-
-      function drawSnacks() {
-        for (const s of snacks) {
-          const bobY = s.y + Math.sin(s.bob) * 2;
-          ctx.save();
-          if (s.kind === 'berry') {
-            ctx.fillStyle = '#ef6f7a';
-            ctx.beginPath();
-            ctx.arc(s.x, bobY, 8, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.fillStyle = '#6db36f';
-            ctx.beginPath();
-            ctx.ellipse(s.x, bobY - 8, 5, 2.5, 0, 0, Math.PI * 2);
-            ctx.fill();
-          } else {
-            ctx.fillStyle = '#fff3e6';
-            ctx.beginPath();
-            ctx.ellipse(s.x, bobY, 10, 7, 0, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.fillStyle = '#f6b8c4';
-            ctx.beginPath();
-            ctx.arc(s.x, bobY - 1, 3, 0, Math.PI * 2);
-            ctx.fill();
-          }
-          ctx.restore();
-        }
-      }
-
-      function drawMochiPet() {
-        ctx.save();
-        ctx.translate(pet.x, pet.y);
-        ctx.scale(pet.scaleX, pet.scaleY);
-
-        const bodyW = 58;
-        const bodyH = 48;
-
-        // Soft mochi body
-        const grad = ctx.createRadialGradient(-10, -34, 6, 0, -24, 56);
-        grad.addColorStop(0, '#fff7f8');
-        grad.addColorStop(0.65, '#ffd8df');
-        grad.addColorStop(1, '#f4b6c4');
-
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.moveTo(-bodyW, 0);
-        ctx.bezierCurveTo(-bodyW * 1.05, -bodyH * 1.35, bodyW * 1.05, -bodyH * 1.35, bodyW, 0);
-        ctx.quadraticCurveTo(0, 8, -bodyW, 0);
-        ctx.closePath();
-        ctx.fill();
-
-        // Rosy cheeks
-        ctx.fillStyle = 'rgba(247, 132, 152, 0.45)';
-        ctx.beginPath();
-        ctx.ellipse(-28, -18, 8, 5, 0, 0, Math.PI * 2);
-        ctx.ellipse(28, -18, 8, 5, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Eyes
-        ctx.strokeStyle = '#4a373a';
-        ctx.fillStyle = '#4a373a';
-        ctx.lineWidth = 3;
-        ctx.lineCap = 'round';
-
-        if (pet.happyTimer > 0.25) {
-          // Happy ^ ^ eyes
-          ctx.beginPath();
-          ctx.arc(-18, -24, 6, Math.PI * 1.15, Math.PI * 1.85);
+          ctx.arc(-9, -2, 4, Math.PI * 1.1, Math.PI * 1.9);
           ctx.stroke();
           ctx.beginPath();
-          ctx.arc(18, -24, 6, Math.PI * 1.15, Math.PI * 1.85);
-          ctx.stroke();
-        } else if (pet.isBlinking) {
-          ctx.beginPath();
-          ctx.moveTo(-24, -23);
-          ctx.lineTo(-12, -23);
-          ctx.moveTo(12, -23);
-          ctx.lineTo(24, -23);
+          ctx.arc(9, -2, 4, Math.PI * 1.1, Math.PI * 1.9);
           ctx.stroke();
         } else {
+          ctx.fillStyle = '#47352b';
           ctx.beginPath();
-          ctx.arc(-18, -24, 4.5, 0, Math.PI * 2);
-          ctx.arc(18, -24, 4.5, 0, Math.PI * 2);
+          ctx.arc(-9, -2, 3, 0, Math.PI * 2);
+          ctx.arc(9, -2, 3, 0, Math.PI * 2);
           ctx.fill();
         }
-
-        // Cute smile
         ctx.beginPath();
-        ctx.arc(0, -18, 5.5, 0.15 * Math.PI, 0.85 * Math.PI);
+        ctx.arc(0, 4, 4.5, 0.15 * Math.PI, 0.85 * Math.PI);
         ctx.stroke();
 
-        // Decoration: Flower Crown
-        if (state.equipped.crown) {
-          const colors = ['#ffe066', '#ffb5c2', '#c8e7ff', '#fff3b0'];
-          for (let i = -2; i <= 2; i++) {
-            const fx = i * 13;
-            const fy = -bodyH * 1.12 + Math.abs(i) * 3;
-            ctx.fillStyle = colors[(i + 2) % colors.length];
-            ctx.beginPath();
-            ctx.arc(fx, fy, 6.5, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.fillStyle = '#ff9f1c';
-            ctx.beginPath();
-            ctx.arc(fx, fy, 2.3, 0, Math.PI * 2);
-            ctx.fill();
-          }
-        }
+        // Tiny sprout friend on shoulder
+        ctx.strokeStyle = '#6db36f';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(-28, 22);
+        ctx.lineTo(-28, 8);
+        ctx.stroke();
+        ctx.fillStyle = '#89cc88';
+        ctx.beginPath();
+        ctx.ellipse(-34, 8, 6, 3.5, -0.4, 0, Math.PI * 2);
+        ctx.ellipse(-22, 8, 6, 3.5, 0.4, 0, Math.PI * 2);
+        ctx.fill();
 
         ctx.restore();
       }
 
-      function drawJarFrontGlass() {
-        const { cx, cy, w, h } = jarLayout;
-        const left = cx - w / 2;
-        const top = cy - h / 2;
-
-        // Glass rim / cork lid
-        ctx.fillStyle = state.isNight ? '#8a6248' : '#c6936c';
-        roundRectPath(ctx, cx - w * 0.34, top - 18, w * 0.68, 24, 10);
-        ctx.fill();
-
-        // Outer glass border
-        ctx.strokeStyle = state.isNight ? 'rgba(210, 226, 255, 0.42)' : 'rgba(255, 255, 255, 0.85)';
-        ctx.lineWidth = 3;
-        roundRectPath(ctx, left, top, w, h, 38);
-        ctx.stroke();
-
-        // Specular highlight stripe
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
-        roundRectPath(ctx, left + 18, top + 28, 14, h - 62, 7);
-        ctx.fill();
-      }
-
-      function drawWeather() {
-        if (state.weather === 'rain') {
+      function drawStations() {
+        for (const st of stations) {
           ctx.save();
-          ctx.strokeStyle = state.isNight ? 'rgba(178, 214, 255, 0.5)' : 'rgba(120, 165, 214, 0.42)';
-          ctx.lineWidth = 1.6;
-          for (const r of raindrops) {
-            const x = r.x * viewW;
-            const y = r.y * viewH;
-            ctx.beginPath();
-            ctx.moveTo(x, y);
-            ctx.lineTo(x - r.len * 0.14, y + r.len);
-            ctx.stroke();
+          roundRect(st.x, st.y, st.w, st.h, 18);
+          ctx.fillStyle = st.readyRecipe
+            ? 'rgba(255, 236, 179, 0.94)'
+            : state.lampMode
+            ? 'rgba(66, 48, 43, 0.88)'
+            : 'rgba(255, 252, 246, 0.88)';
+          ctx.fill();
+          ctx.lineWidth = st.readyRecipe ? 3 : 1.8;
+          ctx.strokeStyle = st.readyRecipe ? '#f59f00' : 'rgba(155, 118, 86, 0.35)';
+          ctx.stroke();
+
+          ctx.fillStyle = st.readyRecipe ? '#47352b' : state.lampMode ? '#f7eadc' : '#47352b';
+          ctx.font = '600 12px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(`${st.icon} ${st.label}`, st.x + st.w * 0.5, st.y + 22);
+
+          if (st.readyRecipe) {
+            ctx.font = '26px Inter, sans-serif';
+            ctx.fillText(st.readyRecipe.emoji, st.x + st.w * 0.5, st.y + 58);
+            ctx.font = '600 11px Inter, sans-serif';
+            ctx.fillText(st.id === 'plating' ? 'Tap to Serve!' : 'Tap to Plate', st.x + st.w * 0.5, st.y + 82);
+          } else if (st.target > 0) {
+            const pct = Math.min(1, st.progress / st.target);
+            roundRect(st.x + 14, st.y + 44, st.w - 28, 12, 6);
+            ctx.fillStyle = 'rgba(140, 110, 85, 0.22)';
+            ctx.fill();
+            roundRect(st.x + 14, st.y + 44, (st.w - 28) * pct, 12, 6);
+            ctx.fillStyle = '#ff922b';
+            ctx.fill();
+            ctx.font = '11px Inter, sans-serif';
+            ctx.fillText('Cooking...', st.x + st.w * 0.5, st.y + 76);
+          } else {
+            const icons = st.items
+              .map((id) => INGREDIENTS.find((k) => k.id === id)?.emoji || '')
+              .join(' ');
+            ctx.font = '22px Inter, sans-serif';
+            ctx.fillText(icons || '· ·', st.x + st.w * 0.5, st.y + 62);
+          }
+
+          if (isStationLockedByOther(st)) {
+            ctx.font = '600 10px Inter, sans-serif';
+            ctx.fillStyle = '#e8590c';
+            ctx.fillText(`🔒 ${st.ownerName || 'Friend'}`, st.x + st.w * 0.5, st.y + st.h - 6);
           }
           ctx.restore();
         }
+      }
 
-        if (state.weather === 'fireflies' || state.isNight) {
+      function drawPantry() {
+        for (const tok of pantryTokens) {
           ctx.save();
-          for (const f of fireflies) {
-            const alpha = 0.25 + 0.65 * Math.max(0, Math.sin(f.phase));
-            const x = f.x * viewW;
-            const y = f.y * viewH;
-            ctx.fillStyle = `rgba(255, 235, 130, ${alpha})`;
-            ctx.beginPath();
-            ctx.arc(x, y, f.r, 0, Math.PI * 2);
-            ctx.fill();
-          }
+          ctx.beginPath();
+          ctx.arc(tok.x, tok.y, tok.r, 0, Math.PI * 2);
+          ctx.fillStyle = tok.color;
+          ctx.fill();
+          ctx.lineWidth = tok.dragging ? 3 : 1.5;
+          ctx.strokeStyle = tok.dragging ? '#e8590c' : 'rgba(92, 66, 45, 0.32)';
+          ctx.stroke();
+
+          ctx.font = `${Math.round(tok.r * 0.95)}px Inter, sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(tok.emoji, tok.x, tok.y + 1);
           ctx.restore();
         }
       }
@@ -1344,53 +1628,67 @@
       function drawParticles() {
         for (const p of particles) {
           ctx.save();
-          ctx.globalAlpha = clamp(p.life, 0, 1);
-          ctx.translate(p.x, p.y);
-          ctx.rotate(p.rotation);
+          ctx.globalAlpha = Math.max(0, p.life);
+          ctx.font = '700 15px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#fff3bf';
+          ctx.fillText(p.text || '✨', p.x, p.y);
+          ctx.restore();
+        }
 
-          if (p.kind === 'heart') {
-            ctx.fillStyle = '#ff6b8b';
-            ctx.beginPath();
-            const s = p.size * 0.55;
-            ctx.moveTo(0, s * 0.6);
-            ctx.bezierCurveTo(-s * 1.4, -s * 0.5, -s * 0.6, -s * 1.6, 0, -s * 0.5);
-            ctx.bezierCurveTo(s * 0.6, -s * 1.6, s * 1.4, -s * 0.5, 0, s * 0.6);
-            ctx.fill();
-          } else if (p.kind === 'droplet') {
-            ctx.fillStyle = '#74c0fc';
-            ctx.beginPath();
-            ctx.arc(0, 0, p.size * 0.6, 0, Math.PI * 2);
-            ctx.fill();
-          } else {
-            ctx.fillStyle = '#ffe066';
-            ctx.beginPath();
-            ctx.arc(0, 0, p.size * 0.55, 0, Math.PI * 2);
-            ctx.fill();
-          }
-
+        for (const s of floatingStamps) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, s.life);
+          ctx.textAlign = 'center';
+          ctx.font = '32px Inter, sans-serif';
+          ctx.fillText(s.emoji, s.x, s.y);
+          ctx.font = '600 11px Inter, sans-serif';
+          ctx.fillStyle = state.lampMode ? '#ffe8cc' : '#47352b';
+          ctx.fillText(s.label, s.x, s.y + 20);
           ctx.restore();
         }
       }
 
-      function roundRectPath(c, x, y, w, h, r) {
-        const radius = Math.min(r, w / 2, h / 2);
-        c.beginPath();
-        c.moveTo(x + radius, y);
-        c.arcTo(x + w, y, x + w, y + h, radius);
-        c.arcTo(x + w, y + h, x, y + h, radius);
-        c.arcTo(x, y + h, x, y, radius);
-        c.arcTo(x, y, x + w, y, radius);
-        c.closePath();
+      function drawPeerCursors() {
+        if (!roomState.active) return;
+        const now = Date.now();
+        for (const [id, peer] of Object.entries(roomState.peers)) {
+          if (id === CLIENT_ID || now - (peer.updatedAt || 0) > 15000) continue;
+          const cx = (peer.x ?? 0.5) * viewW;
+          const cy = (peer.y ?? 0.5) * viewH;
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.lineTo(cx + 14, cy + 8);
+          ctx.lineTo(cx + 5, cy + 16);
+          ctx.closePath();
+          ctx.fillStyle = '#ff7b8e';
+          ctx.fill();
+          ctx.strokeStyle = '#fffDF9';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+
+          ctx.font = '600 11px Inter, sans-serif';
+          const tag = `🐾 ${peer.name || 'Friend'}`;
+          const tw = ctx.measureText(tag).width + 14;
+          roundRect(cx + 12, cy + 10, tw, 20, 9);
+          ctx.fillStyle = 'rgba(71, 53, 43, 0.9)';
+          ctx.fill();
+          ctx.fillStyle = '#fff7ed';
+          ctx.fillText(tag, cx + 19, cy + 24);
+          ctx.restore();
+        }
       }
 
       function render() {
-        drawBackground();
-        drawJarBack();
-        drawSnacks();
-        drawMochiPet();
-        drawJarFrontGlass();
-        drawWeather();
+        drawKitchenBackdrop();
+        drawOrders();
+        drawChefCat();
+        drawStations();
+        drawPantry();
         drawParticles();
+        drawPeerCursors();
       }
 
       function loop(now) {
@@ -1402,11 +1700,20 @@
       }
 
       // =====================================================================
-      // 10. INITIALIZATION
+      // 8. INIT
       // =====================================================================
       window.addEventListener('resize', resizeCanvas);
       resizeCanvas();
-      syncUI();
+      renderRecipes();
+      syncHUD();
+      initFirebaseIfConfigured().then(() => {
+        const params = new URLSearchParams(window.location.search);
+        const inviteCode = params.get('room');
+        if (inviteCode) {
+          roomCodeInput.value = inviteCode.toUpperCase();
+          connectRoom(inviteCode, 'guest');
+        }
+      });
       requestAnimationFrame(loop);
     })();
   </script>
