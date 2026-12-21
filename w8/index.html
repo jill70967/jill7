@@ -3,783 +3,1412 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Noël Tree — Interactive Christmas Wishlist Game</title>
+  <title>Mochi Terrarium — Cozy Desk Pet</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
-    /* =========================================================
-       DESIGN TOKENS & RESET (Zero External Dependencies)
-       ========================================================= */
     :root {
-      --bg-deep: #07131a;
-      --bg-mid: #0d2229;
-      --bg-pine: #112d28;
-      --surface-glass: rgba(13, 30, 36, 0.78);
-      --surface-card: #fcf8ef;
-      --surface-card-border: #e7dcc6;
-      --text-light: #f6f3ea;
-      --text-muted: #a6bcc2;
-      --text-dark: #1d2b28;
-      --gold: #f5c85b;
-      --gold-deep: #d39623;
-      --crimson: #c8333a;
-      --emerald: #208c61;
-      --border-soft: rgba(245, 200, 91, 0.22);
-      --shadow-lg: 0 22px 50px rgba(0, 0, 0, 0.55);
-      --radius-lg: 22px;
-      --radius-md: 14px;
-      --radius-sm: 10px;
-      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      --font-serif: Georgia, "Times New Roman", serif;
+      --bg-day-top: #fdf6ec;
+      --bg-day-bottom: #f2e2ce;
+      --bg-night-top: #1c2238;
+      --bg-night-bottom: #2c3554;
     }
 
     * {
       box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
-    html, body {
-      min-height: 100%;
-      font-family: var(--font-sans);
-      color: var(--text-light);
-      background: radial-gradient(circle at 50% 0%, #173a35 0%, #0b1c22 52%, #060f14 100%);
-      overflow-x: hidden;
       -webkit-tap-highlight-color: transparent;
     }
 
-    button, input, textarea {
-      font-family: inherit;
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      margin: 0;
+      min-height: 100vh;
+      overflow-x: hidden;
+      background: linear-gradient(180deg, #fdf6ec 0%, #f1dfc8 100%);
+      color: #4b3b32;
+      transition: background 0.7s ease, color 0.5s ease;
     }
 
-    button {
-      cursor: pointer;
-      border: none;
-      background: none;
-      color: inherit;
+    body.night-mode {
+      background: linear-gradient(180deg, #171d31 0%, #27314f 100%);
+      color: #f4efe8;
     }
 
-    .hidden {
-      display: none !important;
-    }
-
-    /* =========================================================
-       BACKGROUND SNOW & CONFETTI CANVASES
-       ========================================================= */
-    #snow-canvas, #confetti-canvas {
-      position: fixed;
-      inset: 0;
-      width: 100vw;
-      height: 100vh;
-      pointer-events: none;
-    }
-    #snow-canvas { z-index: 1; }
-    #confetti-canvas { z-index: 90; }
-
-    /* =========================================================
-       TOP HEADER BAR
-       ========================================================= */
-    .topbar {
-      position: sticky;
-      top: 0;
-      z-index: 30;
-      background: rgba(7, 19, 26, 0.82);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border-bottom: 1px solid var(--border-soft);
-      padding: 10px 16px;
-    }
-
-    .topbar-inner {
-      max-width: 1180px;
-      margin: 0 auto;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .brand-icon {
-      width: 38px;
-      height: 38px;
-      border-radius: 12px;
-      background: linear-gradient(135deg, #f7d373, #cf8d1c);
-      color: #16241d;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 20px;
-      box-shadow: 0 4px 14px rgba(245, 200, 91, 0.3);
-      flex-shrink: 0;
-    }
-
-    .brand-title {
-      font-family: var(--font-serif);
-      font-size: 1.18rem;
-      font-weight: 700;
-      color: #fdf2d0;
-      line-height: 1.15;
-    }
-
-    .brand-sub {
-      font-size: 0.74rem;
-      color: var(--text-muted);
-    }
-
-    .countdown-pill {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid var(--border-soft);
-      border-radius: 999px;
-      padding: 6px 14px;
-      font-size: 0.82rem;
-    }
-
-    .countdown-pill strong {
-      font-variant-numeric: tabular-nums;
-      color: var(--gold);
-      letter-spacing: 0.3px;
-    }
-
-    .topbar-actions {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      padding: 8px 14px;
-      border-radius: var(--radius-sm);
-      font-size: 0.84rem;
-      font-weight: 600;
-      transition: transform 0.14s ease, background 0.18s ease, box-shadow 0.18s ease;
-    }
-
-    .btn:active {
-      transform: scale(0.97);
-    }
-
-    .btn-ghost {
-      background: rgba(255, 255, 255, 0.07);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      color: var(--text-light);
-    }
-    .btn-ghost:hover {
-      background: rgba(255, 255, 255, 0.13);
-    }
-
-    .btn-gold {
-      background: linear-gradient(135deg, #f8d679, #d99722);
-      color: #16221c;
-      box-shadow: 0 6px 18px rgba(217, 151, 34, 0.32);
-    }
-    .btn-gold:hover {
-      filter: brightness(1.06);
-    }
-
-    .btn-emerald {
-      background: linear-gradient(135deg, #27a372, #17734f);
-      color: #ffffff;
-      box-shadow: 0 6px 16px rgba(23, 115, 79, 0.3);
-    }
-    .btn-emerald:hover {
-      filter: brightness(1.08);
-    }
-
-    .btn-crimson {
-      background: linear-gradient(135deg, #dc434a, #a8232a);
-      color: #ffffff;
-    }
-
-    .btn-toggle-active {
-      background: rgba(245, 200, 91, 0.22);
-      border: 1px solid var(--gold);
-      color: #ffe8a3;
-    }
-
-    /* =========================================================
-       MAIN CONTAINER & LOBBY VIEW
-       ========================================================= */
-    main {
-      position: relative;
-      z-index: 10;
-      max-width: 1180px;
-      margin: 0 auto;
-      padding: 22px 16px 60px;
-    }
-
-    .lobby-wrap {
-      max-width: 540px;
-      margin: 26px auto;
-      background: var(--surface-glass);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border: 1px solid var(--border-soft);
-      border-radius: var(--radius-lg);
-      padding: 32px 26px;
-      box-shadow: var(--shadow-lg);
-    }
-
-    .lobby-hero {
-      text-align: center;
-      margin-bottom: 24px;
-    }
-
-    .lobby-hero-emoji {
-      font-size: 3rem;
-      line-height: 1;
-      margin-bottom: 10px;
-      display: inline-block;
-      filter: drop-shadow(0 6px 14px rgba(245, 200, 91, 0.25));
-    }
-
-    .lobby-hero h1 {
-      font-family: var(--font-serif);
-      font-size: 1.9rem;
-      color: #fdf2d0;
-      margin-bottom: 8px;
-    }
-
-    .lobby-hero p {
-      font-size: 0.92rem;
-      color: var(--text-muted);
-      line-height: 1.5;
-    }
-
-    .tabs {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 6px;
-      background: rgba(0, 0, 0, 0.28);
-      padding: 5px;
-      border-radius: 12px;
-      margin-bottom: 20px;
-    }
-
-    .tab-btn {
-      padding: 10px;
-      border-radius: 9px;
-      font-size: 0.88rem;
-      font-weight: 600;
-      color: var(--text-muted);
-      transition: background 0.18s, color 0.18s;
-    }
-
-    .tab-btn.active {
-      background: linear-gradient(135deg, #f8d679, #d99722);
-      color: #16221c;
-    }
-
-    .form-group {
-      margin-bottom: 14px;
-    }
-
-    .form-label {
-      display: block;
-      font-size: 0.78rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.6px;
-      color: #e6d8b5;
-      margin-bottom: 6px;
-    }
-
-    .form-input, .form-textarea {
+    .game-shell {
       width: 100%;
-      padding: 11px 14px;
-      border-radius: var(--radius-sm);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      background: rgba(5, 14, 19, 0.72);
-      color: var(--text-light);
-      font-size: 0.94rem;
-      outline: none;
-      transition: border-color 0.18s;
-    }
-
-    .form-input:focus, .form-textarea:focus {
-      border-color: var(--gold);
-    }
-
-    .form-textarea {
-      resize: vertical;
-      min-height: 86px;
-    }
-
-    .divider {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      margin: 20px 0;
-      color: var(--text-muted);
-      font-size: 0.78rem;
-    }
-
-    .divider::before, .divider::after {
-      content: "";
-      flex: 1;
-      height: 1px;
-      background: rgba(255, 255, 255, 0.12);
-    }
-
-    /* =========================================================
-       TREE WORKSPACE VIEW
-       ========================================================= */
-    .room-banner {
-      background: var(--surface-glass);
-      border: 1px solid var(--border-soft);
-      border-radius: var(--radius-md);
-      padding: 14px 18px;
-      margin-bottom: 18px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-
-    .room-meta h2 {
-      font-family: var(--font-serif);
-      font-size: 1.4rem;
-      color: #fdf2d0;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .code-badge {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 0.82rem;
-      background: rgba(245, 200, 91, 0.16);
-      border: 1px solid rgba(245, 200, 91, 0.45);
-      color: var(--gold);
-      padding: 3px 10px;
-      border-radius: 999px;
-      letter-spacing: 0.8px;
-    }
-
-    .room-hint {
-      font-size: 0.82rem;
-      color: var(--text-muted);
-      margin-top: 4px;
-    }
-
-    .room-controls {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
-    .stage-card {
-      position: relative;
-      background: var(--surface-glass);
-      border: 1px solid var(--border-soft);
-      border-radius: var(--radius-lg);
-      padding: 18px 12px 24px;
-      box-shadow: var(--shadow-lg);
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 1rem;
       display: flex;
       flex-direction: column;
-      align-items: center;
-      overflow: hidden;
+      gap: 0.9rem;
     }
 
-    .stage-status-bar {
-      width: 100%;
-      max-width: 560px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 8px;
-      font-size: 0.8rem;
+    .glass-panel {
+      background: rgba(255, 250, 244, 0.82);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(164, 130, 102, 0.22);
+      border-radius: 1.25rem;
+      box-shadow: 0 12px 30px rgba(92, 66, 45, 0.08);
+      transition: background 0.5s ease, border-color 0.5s ease, box-shadow 0.5s ease;
     }
 
-    .lock-pill {
-      padding: 5px 12px;
-      border-radius: 999px;
-      font-weight: 600;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
+    body.night-mode .glass-panel {
+      background: rgba(34, 43, 69, 0.82);
+      border-color: rgba(190, 206, 255, 0.16);
+      box-shadow: 0 14px 34px rgba(6, 10, 22, 0.35);
     }
 
-    .lock-pill.locked {
-      background: rgba(200, 51, 58, 0.2);
-      border: 1px solid rgba(220, 67, 74, 0.45);
-      color: #ffb8bb;
-    }
-
-    .lock-pill.unlocked {
-      background: rgba(245, 200, 91, 0.22);
-      border: 1px solid rgba(245, 200, 91, 0.55);
-      color: #ffe9a8;
-    }
-
-    .tree-svg-wrap {
-      width: 100%;
-      max-width: 540px;
-      aspect-ratio: 5 / 6;
+    .canvas-frame {
       position: relative;
-      user-select: none;
-      -webkit-user-select: none;
+      width: 100%;
+      height: 62vh;
+      min-height: 360px;
+      max-height: 560px;
+      border-radius: 1.35rem;
+      overflow: hidden;
+      border: 1px solid rgba(164, 130, 102, 0.25);
+      box-shadow: 0 16px 40px rgba(80, 56, 36, 0.12);
     }
 
-    #christmas-tree-svg {
+    body.night-mode .canvas-frame {
+      border-color: rgba(190, 206, 255, 0.18);
+      box-shadow: 0 18px 44px rgba(5, 8, 18, 0.45);
+    }
+
+    canvas {
+      display: block;
       width: 100%;
       height: 100%;
-      display: block;
-      overflow: visible;
-      filter: drop-shadow(0 18px 28px rgba(0, 0, 0, 0.55));
-    }
-
-    /* Animated SVG Elements */
-    @keyframes starPulse {
-      0%, 100% { filter: drop-shadow(0 0 10px rgba(253, 224, 71, 0.85)); transform: scale(1); }
-      50% { filter: drop-shadow(0 0 22px rgba(253, 224, 71, 1)); transform: scale(1.06); }
-    }
-    .star-topper {
-      transform-origin: 250px 56px;
-      animation: starPulse 3s ease-in-out infinite;
-    }
-
-    @keyframes twinkle {
-      0%, 100% { opacity: 1; }
-      50% { opacity: 0.28; }
-    }
-    .light-a { animation: twinkle 2.2s ease-in-out infinite; }
-    .light-b { animation: twinkle 2.9s ease-in-out infinite 0.7s; }
-    .light-c { animation: twinkle 2.5s ease-in-out infinite 1.4s; }
-
-    @keyframes gentleSway {
-      0%, 100% { transform: rotate(-2.2deg); }
-      50% { transform: rotate(2.2deg); }
-    }
-
-    .ornament-group {
       cursor: grab;
       touch-action: none;
     }
-    .ornament-group:active {
+
+    canvas:active {
       cursor: grabbing;
     }
-    .ornament-sway {
-      transform-origin: 20px 2px;
-      animation: gentleSway 3.8s ease-in-out infinite;
-    }
-    .ornament-group:hover .ornament-sway {
-      filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.7));
-    }
 
-    /* =========================================================
-       MODALS & WISHLIST DRAWER
-       ========================================================= */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      z-index: 60;
-      background: rgba(3, 10, 14, 0.76);
-      backdrop-filter: blur(6px);
-      -webkit-backdrop-filter: blur(6px);
-      display: flex;
+    .action-btn {
+      display: inline-flex;
       align-items: center;
       justify-content: center;
-      padding: 16px;
-    }
-
-    .modal-box {
-      width: 100%;
-      max-width: 460px;
-      max-height: 92vh;
-      overflow-y: auto;
-      background: #10252d;
-      border: 1px solid var(--border-soft);
-      border-radius: var(--radius-lg);
-      padding: 24px;
-      box-shadow: var(--shadow-lg);
-      position: relative;
-    }
-
-    .modal-cream {
-      background: var(--surface-card);
-      color: var(--text-dark);
-      border: 2px solid var(--gold);
-    }
-
-    .modal-close {
-      position: absolute;
-      top: 14px;
-      right: 14px;
-      width: 32px;
-      height: 32px;
-      border-radius: 50%;
-      background: rgba(255, 255, 255, 0.1);
-      color: inherit;
-      font-size: 1.1rem;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .modal-cream .modal-close {
-      background: rgba(0, 0, 0, 0.08);
-    }
-
-    .modal-title {
-      font-family: var(--font-serif);
-      font-size: 1.38rem;
-      margin-bottom: 4px;
-      color: #fdf2d0;
-    }
-    .modal-cream .modal-title {
-      color: #193029;
-    }
-
-    /* Ornament Creator Pickers */
-    .preview-row {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      background: rgba(0, 0, 0, 0.26);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      border-radius: var(--radius-md);
-      padding: 12px;
-      margin: 14px 0;
-    }
-
-    .preview-circle {
-      width: 60px;
-      height: 60px;
-      border-radius: 14px;
-      background: radial-gradient(circle, #183d33, #0b1c22);
-      border: 1px solid var(--border-soft);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
-
-    .style-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-    }
-
-    .style-btn {
-      padding: 8px 6px;
-      border-radius: 10px;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      background: rgba(0, 0, 0, 0.24);
-      font-size: 0.78rem;
+      gap: 0.45rem;
+      padding: 0.65rem 0.95rem;
+      border-radius: 0.95rem;
       font-weight: 600;
-      color: var(--text-light);
+      font-size: 0.88rem;
+      border: 1px solid rgba(145, 110, 82, 0.22);
+      background: linear-gradient(180deg, #fffdf9 0%, #f7ead9 100%);
+      color: #4b3b32;
+      box-shadow: 0 4px 0 rgba(168, 132, 101, 0.28), 0 8px 16px rgba(92, 66, 45, 0.08);
+      transition: transform 0.12s ease, box-shadow 0.12s ease, opacity 0.2s ease, background 0.3s ease;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .action-btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+      background: linear-gradient(180deg, #ffffff 0%, #faefe2 100%);
+    }
+
+    .action-btn:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 rgba(168, 132, 101, 0.28), 0 3px 8px rgba(92, 66, 45, 0.08);
+    }
+
+    .action-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    body.night-mode .action-btn {
+      background: linear-gradient(180deg, #3a4870 0%, #2c3757 100%);
+      color: #f3efe9;
+      border-color: rgba(196, 211, 255, 0.22);
+      box-shadow: 0 4px 0 rgba(17, 23, 41, 0.55), 0 8px 18px rgba(5, 8, 18, 0.3);
+    }
+
+    .action-btn.active {
+      outline: 2px solid #e39b7b;
+      background: linear-gradient(180deg, #ffe9dc 0%, #fad4bf 100%);
+    }
+
+    body.night-mode .action-btn.active {
+      outline: 2px solid #ffd180;
+      background: linear-gradient(180deg, #526394 0%, #3d4b75 100%);
+    }
+
+    .shop-card {
       display: flex;
       flex-direction: column;
-      align-items: center;
-      gap: 4px;
-    }
-
-    .style-btn.selected {
-      border-color: var(--gold);
-      background: rgba(245, 200, 91, 0.2);
-      color: #ffe8a3;
-    }
-
-    .color-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-    }
-
-    .color-dot {
-      width: 32px;
-      height: 32px;
-      border-radius: 50%;
-      border: 2px solid transparent;
-      box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.35);
-      transition: transform 0.15s;
-    }
-    .color-dot.selected {
-      border-color: #ffffff;
-      transform: scale(1.14);
-      box-shadow: 0 0 0 3px rgba(245, 200, 91, 0.55);
-    }
-
-    /* Wax Seal & Wish Reveal Card */
-    .wax-seal {
-      width: 74px;
-      height: 74px;
-      margin: 6px auto 14px;
-      border-radius: 50%;
-      background: radial-gradient(circle at 32% 30%, #e1464d, #8c171d);
-      border: 3px solid #f5c85b;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 2rem;
-      box-shadow: 0 10px 24px rgba(140, 23, 29, 0.45);
-    }
-
-    .wish-paper {
-      background: #ffffff;
-      border: 1px solid var(--surface-card-border);
-      border-radius: 14px;
-      padding: 18px;
-      margin: 16px 0;
-      text-align: left;
-      font-family: var(--font-serif);
-      font-size: 1.05rem;
-      line-height: 1.6;
-      color: #1f332c;
-      white-space: pre-wrap;
-      word-break: break-word;
-      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.04);
-    }
-
-    /* Drawer */
-    .drawer-list {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      margin-top: 14px;
-      max-height: 58vh;
-      overflow-y: auto;
-    }
-
-    .drawer-item {
-      display: flex;
-      align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      padding: 10px 12px;
-      border-radius: 12px;
-      background: rgba(0, 0, 0, 0.28);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      text-align: left;
-      width: 100%;
-    }
-    .drawer-item:hover {
-      border-color: var(--gold);
+      gap: 0.55rem;
+      padding: 0.85rem;
+      border-radius: 1rem;
+      background: rgba(255, 253, 249, 0.78);
+      border: 1px solid rgba(154, 120, 92, 0.2);
+      transition: transform 0.15s ease, border-color 0.2s ease;
     }
 
-    .code-block {
-      width: 100%;
-      min-height: 135px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 0.74rem;
-      background: #061015;
-      color: #b7e4c7;
-      border: 1px solid rgba(255, 255, 255, 0.15);
-      border-radius: 10px;
-      padding: 10px;
-      resize: vertical;
+    body.night-mode .shop-card {
+      background: rgba(45, 57, 90, 0.72);
+      border-color: rgba(192, 208, 255, 0.18);
     }
 
-    /* Toast */
-    #toast-container {
+    .toast-pill {
       position: fixed;
-      bottom: 18px;
-      right: 18px;
-      z-index: 95;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      pointer-events: none;
-    }
-
-    .toast {
-      background: #102a33;
-      border: 1px solid var(--gold);
-      color: #fdf2d0;
-      padding: 10px 16px;
-      border-radius: 12px;
-      font-size: 0.84rem;
-      font-weight: 600;
-      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5);
+      bottom: 1.25rem;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
       opacity: 0;
-      transform: translateY(8px);
-      transition: opacity 0.22s, transform 0.22s;
-    }
-    .toast.show {
-      opacity: 1;
-      transform: translateY(0);
+      pointer-events: none;
+      z-index: 50;
+      padding: 0.6rem 1.15rem;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      background: rgba(58, 43, 35, 0.92);
+      color: #fff8f0;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.22);
+      transition: opacity 0.25s ease, transform 0.25s ease;
     }
 
-    @media (max-width: 640px) {
-      .topbar-inner { justify-content: center; }
-      .lobby-wrap { padding: 24px 18px; }
-      .room-banner { padding: 12px 14px; }
+    .toast-pill.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
     }
   </style>
 </head>
 <body>
-  <!-- Background Snow & Celebration Confetti -->
-  <canvas id="snow-canvas"></canvas>
-  <canvas id="confetti-canvas"></canvas>
-  <div id="toast-container"></div>
-
-  <!-- =========================================================
-       TOP HEADER BAR
-       ========================================================= -->
-  <header class="topbar">
-    <div class="topbar-inner">
-      <div class="brand">
-        <div class="brand-icon" aria-hidden="true">🎄</div>
+  <div class="game-shell">
+    <!-- Top HUD -->
+    <header class="glass-panel px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-amber-100/90 dark:bg-indigo-900/60 flex items-center justify-center text-xl shadow-inner" aria-hidden="true">
+          🫙
+        </div>
         <div>
-          <div class="brand-title">Noël Tree</div>
-          <div class="brand-sub">Shared Christmas Wishlist Game</div>
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight leading-tight">Mochi Terrarium</h1>
+          <p id="statusText" class="text-xs sm:text-sm opacity-75">Drag or click Mochi to pet • Cozy windowsill sanctuary</p>
         </div>
       </div>
 
-      <div class="countdown-pill" id="header-countdown-pill">
-        <span>⏳</span>
-        <span id="countdown-prefix">Dec 25 in</span>
-        <strong id="countdown-display">--d --h --m --s</strong>
-      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="px-3 py-1.5 rounded-xl bg-amber-50/90 border border-amber-300/50 text-amber-900 font-semibold text-sm flex items-center gap-1.5" title="Dew & Pebble Currency">
+          <span>💧</span>
+          <span id="dewCount">25</span>
+          <span class="text-xs opacity-75">dew</span>
+        </div>
 
-      <div class="topbar-actions">
-        <button type="button" id="btn-preview-unlock" class="btn btn-ghost" onclick="togglePreviewUnlock()">
-          🔓 Preview Dec 25 Unlock
+        <button id="dayNightBtn" class="action-btn" type="button" title="Toggle Day / Night">
+          <span id="dayNightIcon">☀️</span>
+          <span id="dayNightLabel">Day</span>
         </button>
-        <button type="button" class="btn btn-ghost" onclick="openCloudSyncModal()">
-          ☁️ Cloud Sync
+
+        <button id="soundBtn" class="action-btn" type="button" title="Toggle Web Audio Chimes">
+          <span id="soundIcon">🔊</span>
+          <span id="soundLabel">Sound</span>
         </button>
-        <button type="button" id="btn-switch-tree" class="btn btn-ghost hidden" onclick="returnToLobby()">
-          ↩ Switch Tree
+
+        <button id="resetBtn" class="action-btn" type="button" title="Reset Save Data">
+          <span>↺</span>
+          <span class="hidden sm:inline">Reset</span>
         </button>
+      </div>
+    </header>
+
+    <!-- Main Terrarium Canvas -->
+    <main class="canvas-frame">
+      <canvas id="terrariumCanvas" aria-label="Interactive Mochi Terrarium Canvas"></canvas>
+      <div class="pointer-events-none absolute top-3 left-3 right-3 flex items-center justify-between text-xs font-medium">
+        <div id="moodBadge" class="px-3 py-1 rounded-full bg-white/75 text-stone-700 backdrop-blur-md shadow-sm">
+          Mood: Content ✨
+        </div>
+        <div id="plantBadge" class="px-3 py-1 rounded-full bg-white/75 text-stone-700 backdrop-blur-md shadow-sm">
+          Sprout: Stage 1/4
+        </div>
+      </div>
+    </main>
+
+    <!-- Action Controls -->
+    <section class="glass-panel p-3 sm:p-4 flex flex-wrap items-center justify-center gap-2.5">
+      <button id="snackBtn" class="action-btn" type="button">
+        <span>🍓</span>
+        <span>Toss Snack</span>
+      </button>
+
+      <button id="waterBtn" class="action-btn" type="button">
+        <span>🚿</span>
+        <span>Water Sprout</span>
+      </button>
+
+      <button id="weatherBtn" class="action-btn" type="button">
+        <span id="weatherIcon">🌤️</span>
+        <span id="weatherLabel">Weather: Sunny</span>
+      </button>
+    </section>
+
+    <!-- Cozy Decorations Shop -->
+    <section class="glass-panel p-4">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-sm sm:text-base font-bold">Terrarium Decorations</h2>
+        <span class="text-xs opacity-75">Unlock with dew &amp; toggle placement</span>
+      </div>
+      <div id="shopGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+    </section>
+  </div>
+
+  <!-- Non-blocking Toast & Reset Confirmation -->
+  <div id="toast" class="toast-pill" role="status" aria-live="polite"></div>
+
+  <div id="resetModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/45 backdrop-blur-xs p-4">
+    <div class="glass-panel max-w-sm w-full p-5 space-y-4">
+      <h3 class="text-base font-bold">Reset Terrarium?</h3>
+      <p class="text-sm opacity-80">This clears your dew balance, unlocked decorations, and sprout growth in localStorage.</p>
+      <div class="flex justify-end gap-2">
+        <button id="cancelResetBtn" class="action-btn" type="button">Cancel</button>
+        <button id="confirmResetBtn" class="action-btn active" type="button">Reset Save</button>
       </div>
     </div>
-  </header>
+  </div>
 
-  <main>
-    <!-- =========================================================
-         VIEW 1: LANDING / ROOM SETUP
-         ========================================================= -->
-    <section id="view-lobby" class="lobby-wrap">
-      <div class="lobby-hero">
-        <div class="lobby-hero-emoji">🎄✨</div>
-        <h1>Decorate &amp; Seal Your Wishes</h1>
-        <p>Create a shared Christmas tree for your friends, hang custom ornaments with secret wishlists, and unwrap them together on <strong>December 25</strong>.</p>
-      </div>
+  <script>
+    (() => {
+      'use strict';
 
-      <div class="tabs">
-        <button type="button" id="tab-create" class="tab-btn active" onclick="setLobbyTab('create')">✨ Create New Tree</button>
-        <button type="button" id="tab-join" class="tab-btn" onclick="setLobbyTab('join')">🔑 Join Room Code</button>
-      </div>
+      // =====================================================================
+      // 1. CONSTANTS & DECORATION CATALOG
+      // =====================================================================
+      const STORAGE_KEY = 'mochi_terrarium_save_v1';
 
-      <!-- Create Tree Form -->
-      <form id="form-create" onsubmit="handleCreateTree(event)">
-        <div class="form-group">
-          <label class="form-label" for="input-tree-name">Tree Name</label>
-          <input id="input-tree-name" class="form-input" type="text" maxlength="40" required placeholder="e.g., Our Friend Group Tree" />
+      const DECORATIONS = [
+        {
+          id: 'lantern',
+          name: 'Tiny Lantern',
+          cost: 30,
+          icon: '🏮',
+          desc: 'Warm hanging glow inside the jar.'
+        },
+        {
+          id: 'mushroom',
+          name: 'Dew Mushroom',
+          cost: 45,
+          icon: '🍄',
+          desc: 'Pastel toadstool tucked in moss.'
+        },
+        {
+          id: 'crown',
+          name: 'Flower Crown',
+          cost: 65,
+          icon: '🌼',
+          desc: 'Petals resting atop Mochi.'
+        },
+        {
+          id: 'starlight',
+          name: 'Starlight Jar',
+          cost: 90,
+          icon: '✨',
+          desc: 'Floating twilight motes & ribbons.'
+        }
+      ];
+
+      const WEATHER_MODES = ['sunny', 'rain', 'fireflies'];
+
+      // =====================================================================
+      // 2. GENTLE SYNTHESIZED WEB AUDIO
+      // =====================================================================
+      class CozyAudio {
+        constructor() {
+          this.ctx = null;
+          this.muted = false;
+        }
+
+        ensureContext() {
+          if (this.muted) return null;
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return null;
+            this.ctx = new AudioCtx();
+          }
+          if (this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+          return this.ctx;
+        }
+
+        playTone(freq, duration = 0.16, type = 'sine', volume = 0.06, delay = 0) {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          try {
+            const now = ctx.currentTime + delay;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, now);
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.exponentialRampToValueAtTime(volume, now + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + duration + 0.03);
+          } catch (_) {
+            // Ignore audio errors on restricted devices
+          }
+        }
+
+        pet() {
+          const notes = [523.25, 587.33, 659.25, 783.99];
+          const n = notes[Math.floor(Math.random() * notes.length)];
+          this.playTone(n, 0.14, 'sine', 0.05);
+        }
+
+        snack() {
+          this.playTone(440, 0.11, 'triangle', 0.05, 0);
+          this.playTone(587.33, 0.15, 'sine', 0.05, 0.08);
+        }
+
+        water() {
+          this.playTone(698.46, 0.12, 'sine', 0.04, 0);
+          this.playTone(523.25, 0.16, 'sine', 0.035, 0.09);
+        }
+
+        unlock() {
+          this.playTone(523.25, 0.16, 'triangle', 0.06, 0);
+          this.playTone(659.25, 0.16, 'triangle', 0.06, 0.1);
+          this.playTone(783.99, 0.28, 'sine', 0.07, 0.2);
+        }
+
+        toggle() {
+          this.playTone(480, 0.09, 'sine', 0.04);
+        }
+      }
+
+      const audio = new CozyAudio();
+
+      // =====================================================================
+      // 3. STATE & PERSISTENCE
+      // =====================================================================
+      function defaultState() {
+        return {
+          dew: 25,
+          isNight: false,
+          weather: 'sunny',
+          muted: false,
+          plantGrowth: 0.25, // 0..1
+          happiness: 75,     // 0..100
+          unlocked: [],
+          equipped: {
+            lantern: false,
+            mushroom: false,
+            crown: false,
+            starlight: false
+          }
+        };
+      }
+
+      function loadState() {
+        const base = defaultState();
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return base;
+          const parsed = JSON.parse(raw);
+          return {
+            ...base,
+            ...parsed,
+            unlocked: Array.isArray(parsed.unlocked) ? parsed.unlocked : [],
+            equipped: { ...base.equipped, ...(parsed.equipped || {}) }
+          };
+        } catch (_) {
+          return base;
+        }
+      }
+
+      const state = loadState();
+      audio.muted = Boolean(state.muted);
+
+      let saveTimer = null;
+      function saveState() {
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(() => {
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          } catch (_) {
+            // Storage quota / private mode fallback
+          }
+        }, 120);
+      }
+
+      // =====================================================================
+      // 4. DOM REFERENCES & UI HELPERS
+      // =====================================================================
+      const canvas = document.getElementById('terrariumCanvas');
+      const ctx = canvas.getContext('2d');
+      const dewCountEl = document.getElementById('dewCount');
+      const moodBadgeEl = document.getElementById('moodBadge');
+      const plantBadgeEl = document.getElementById('plantBadge');
+      const statusTextEl = document.getElementById('statusText');
+      const dayNightBtn = document.getElementById('dayNightBtn');
+      const dayNightIcon = document.getElementById('dayNightIcon');
+      const dayNightLabel = document.getElementById('dayNightLabel');
+      const soundBtn = document.getElementById('soundBtn');
+      const soundIcon = document.getElementById('soundIcon');
+      const soundLabel = document.getElementById('soundLabel');
+      const weatherBtn = document.getElementById('weatherBtn');
+      const weatherIcon = document.getElementById('weatherIcon');
+      const weatherLabel = document.getElementById('weatherLabel');
+      const snackBtn = document.getElementById('snackBtn');
+      const waterBtn = document.getElementById('waterBtn');
+      const resetBtn = document.getElementById('resetBtn');
+      const resetModal = document.getElementById('resetModal');
+      const cancelResetBtn = document.getElementById('cancelResetBtn');
+      const confirmResetBtn = document.getElementById('confirmResetBtn');
+      const shopGrid = document.getElementById('shopGrid');
+      const toastEl = document.getElementById('toast');
+
+      let toastTimeout = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => toastEl.classList.remove('show'), 2200);
+      }
+
+      function getPlantStage() {
+        if (state.plantGrowth < 0.25) return 1;
+        if (state.plantGrowth < 0.55) return 2;
+        if (state.plantGrowth < 0.85) return 3;
+        return 4;
+      }
+
+      function getMoodLabel() {
+        if (state.happiness >= 85) return 'Mood: Ecstatic 💕';
+        if (state.happiness >= 55) return 'Mood: Content ✨';
+        if (state.happiness >= 30) return 'Mood: Sleepy ☁️';
+        return 'Mood: Needs Love 🍃';
+      }
+
+      function syncUI() {
+        document.body.classList.toggle('night-mode', state.isNight);
+        dewCountEl.textContent = Math.floor(state.dew);
+        moodBadgeEl.textContent = getMoodLabel();
+        plantBadgeEl.textContent = `Sprout: Stage ${getPlantStage()}/4`;
+
+        dayNightIcon.textContent = state.isNight ? '🌙' : '☀️';
+        dayNightLabel.textContent = state.isNight ? 'Night' : 'Day';
+        dayNightBtn.classList.toggle('active', state.isNight);
+
+        soundIcon.textContent = state.muted ? '🔇' : '🔊';
+        soundLabel.textContent = state.muted ? 'Muted' : 'Sound';
+        soundBtn.classList.toggle('active', state.muted);
+
+        const weatherMeta = {
+          sunny: ['🌤️', 'Weather: Sunny'],
+          rain: ['🌧️', 'Weather: Cozy Rain'],
+          fireflies: ['✨', 'Weather: Fireflies']
+        };
+        const [wIcon, wLabel] = weatherMeta[state.weather] || weatherMeta.sunny;
+        weatherIcon.textContent = wIcon;
+        weatherLabel.textContent = wLabel;
+        weatherBtn.classList.toggle('active', state.weather !== 'sunny');
+
+        renderShop();
+      }
+
+      function renderShop() {
+        shopGrid.innerHTML = '';
+        for (const item of DECORATIONS) {
+          const isUnlocked = state.unlocked.includes(item.id);
+          const isEquipped = Boolean(state.equipped[item.id]);
+          const canAfford = state.dew >= item.cost;
+
+          const card = document.createElement('div');
+          card.className = 'shop-card';
+          card.innerHTML = `
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="text-2xl" aria-hidden="true">${item.icon}</span>
+                <div>
+                  <div class="font-semibold text-sm leading-tight">${item.name}</div>
+                  <div class="text-xs opacity-75">${item.desc}</div>
+                </div>
+              </div>
+            </div>
+          `;
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `action-btn w-full text-xs py-2 ${isEquipped ? 'active' : ''}`;
+
+          if (!isUnlocked) {
+            btn.disabled = !canAfford;
+            btn.textContent = `Unlock • 💧 ${item.cost}`;
+            btn.addEventListener('click', () => {
+              if (state.dew < item.cost) return;
+              state.dew -= item.cost;
+              state.unlocked.push(item.id);
+              state.equipped[item.id] = true;
+              audio.unlock();
+              spawnBurst(jarLayout.cx, jarLayout.cy - 20, 'sparkle', 14);
+              showToast(`Unlocked ${item.name}!`);
+              saveState();
+              syncUI();
+            });
+          } else {
+            btn.textContent = isEquipped ? 'Equipped ✓ (Hide)' : 'Place in Jar';
+            btn.addEventListener('click', () => {
+              state.equipped[item.id] = !state.equipped[item.id];
+              audio.toggle();
+              showToast(state.equipped[item.id] ? `Placed ${item.name}` : `Stored ${item.name}`);
+              saveState();
+              syncUI();
+            });
+          }
+
+          card.appendChild(btn);
+          shopGrid.appendChild(card);
+        }
+      }
+
+      // =====================================================================
+      // 5. SIMULATION ENTITIES & CANVAS LAYOUT
+      // =====================================================================
+      let viewW = 800;
+      let viewH = 460;
+      let dpr = 1;
+
+      const jarLayout = {
+        cx: 400,
+        cy: 245,
+        w: 360,
+        h: 270,
+        soilY: 345
+      };
+
+      const pet = {
+        x: 380,
+        y: 315,
+        vx: 0,
+        vy: 0,
+        scaleX: 1,
+        scaleY: 1,
+        targetScaleX: 1,
+        targetScaleY: 1,
+        blinkTimer: 2.5,
+        isBlinking: false,
+        petCooldown: 0,
+        wanderTimer: 1.5,
+        dragging: false,
+        pointerOffsetX: 0,
+        pointerOffsetY: 0,
+        happyTimer: 0
+      };
+
+      const snacks = [];
+      const particles = [];
+      const raindrops = [];
+      const fireflies = [];
+
+      function initWeatherParticles() {
+        raindrops.length = 0;
+        for (let i = 0; i < 65; i++) {
+          raindrops.push({
+            x: Math.random(),
+            y: Math.random(),
+            len: 10 + Math.random() * 12,
+            speed: 0.55 + Math.random() * 0.45
+          });
+        }
+
+        fireflies.length = 0;
+        for (let i = 0; i < 18; i++) {
+          fireflies.push({
+            x: Math.random(),
+            y: 0.25 + Math.random() * 0.55,
+            phase: Math.random() * Math.PI * 2,
+            speed: 0.6 + Math.random() * 0.9,
+            r: 2 + Math.random() * 2.5
+          });
+        }
+      }
+      initWeatherParticles();
+
+      function resizeCanvas() {
+        const rect = canvas.getBoundingClientRect();
+        viewW = Math.max(300, rect.width);
+        viewH = Math.max(260, rect.height);
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        canvas.width = Math.round(viewW * dpr);
+        canvas.height = Math.round(viewH * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const prevCx = jarLayout.cx;
+        const prevSoilY = jarLayout.soilY;
+
+        jarLayout.cx = viewW * 0.5;
+        jarLayout.w = Math.min(viewW * 0.78, 430);
+        jarLayout.h = Math.min(viewH * 0.66, 315);
+        jarLayout.cy = viewH * 0.52;
+        jarLayout.soilY = jarLayout.cy + jarLayout.h * 0.34;
+
+        // Keep pet proportionally inside the jar on resize
+        const dx = jarLayout.cx - prevCx;
+        const dy = jarLayout.soilY - prevSoilY;
+        pet.x = clamp(pet.x + dx, jarLayout.cx - jarLayout.w * 0.28, jarLayout.cx + jarLayout.w * 0.28);
+        pet.y = jarLayout.soilY - 8;
+      }
+
+      function clamp(v, min, max) {
+        return Math.max(min, Math.min(max, v));
+      }
+
+      function spawnParticle(x, y, kind = 'heart') {
+        const angle = (Math.random() - 0.5) * Math.PI * 0.9 - Math.PI / 2;
+        const speed = 28 + Math.random() * 55;
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 18,
+          life: 1,
+          maxLife: 0.9 + Math.random() * 0.5,
+          size: kind === 'heart' ? 10 + Math.random() * 6 : 4 + Math.random() * 4,
+          kind,
+          rotation: (Math.random() - 0.5) * 0.6
+        });
+      }
+
+      function spawnBurst(x, y, kind = 'heart', count = 6) {
+        for (let i = 0; i < count; i++) {
+          spawnParticle(x + (Math.random() - 0.5) * 28, y + (Math.random() - 0.5) * 18, kind);
+        }
+      }
+
+      function awardDew(amount, msg = null) {
+        state.dew += amount;
+        state.happiness = clamp(state.happiness + amount * 0.8, 0, 100);
+        if (msg) statusTextEl.textContent = msg;
+        saveState();
+        syncUI();
+      }
+
+      // =====================================================================
+      // 6. USER ACTIONS
+      // =====================================================================
+      function tossSnack() {
+        const kind = Math.random() < 0.5 ? 'berry' : 'mochi';
+        const sx = jarLayout.cx + (Math.random() - 0.5) * (jarLayout.w * 0.52);
+        const sy = jarLayout.cy - jarLayout.h * 0.45;
+        snacks.push({
+          x: sx,
+          y: sy,
+          vy: 20,
+          kind,
+          eaten: false,
+          bob: Math.random() * Math.PI * 2
+        });
+        audio.snack();
+        awardDew(2, `Tossed a sweet ${kind} into the jar!`);
+      }
+
+      function waterSprout() {
+        const plantX = jarLayout.cx - jarLayout.w * 0.31;
+        const plantTop = jarLayout.soilY - 85;
+        for (let i = 0; i < 18; i++) {
+          particles.push({
+            x: plantX + (Math.random() - 0.5) * 44,
+            y: plantTop + (Math.random() - 0.5) * 24,
+            vx: (Math.random() - 0.5) * 20,
+            vy: 90 + Math.random() * 80,
+            life: 1,
+            maxLife: 0.75 + Math.random() * 0.35,
+            size: 4 + Math.random() * 3,
+            kind: 'droplet',
+            rotation: 0
+          });
+        }
+        state.plantGrowth = clamp(state.plantGrowth + 0.14, 0, 1);
+        audio.water();
+        awardDew(3, `Watered the sprout — Stage ${getPlantStage()}/4!`);
+      }
+
+      function cycleWeather() {
+        const idx = WEATHER_MODES.indexOf(state.weather);
+        state.weather = WEATHER_MODES[(idx + 1) % WEATHER_MODES.length];
+        audio.toggle();
+        const labels = {
+          sunny: 'Warm sunbeams streaming across the sill.',
+          rain: 'Gentle rain tapping on the glass jar.',
+          fireflies: 'Soft fireflies drifting around the moss.'
+        };
+        statusTextEl.textContent = labels[state.weather];
+        saveState();
+        syncUI();
+      }
+
+      function petCritter(px, py) {
+        pet.targetScaleX = 1.24;
+        pet.targetScaleY = 0.78;
+        pet.happyTimer = 1.1;
+        spawnBurst(px, py - 12, Math.random() < 0.7 ? 'heart' : 'sparkle', 3);
+
+        if (pet.petCooldown <= 0) {
+          pet.petCooldown = 0.75;
+          audio.pet();
+          awardDew(1, 'Mochi purrs happily as you pet them!');
+        }
+      }
+
+      // =====================================================================
+      // 7. POINTER INTERACTION (CLICK & DRAG)
+      // =====================================================================
+      function getCanvasPoint(e) {
+        const rect = canvas.getBoundingClientRect();
+        return {
+          x: e.clientX - rect.left,
+          y: e.clientY - rect.top
+        };
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        const pt = getCanvasPoint(e);
+        const dist = Math.hypot(pt.x - pet.x, pt.y - (pet.y - 24));
+        if (dist < 72) {
+          pet.dragging = true;
+          pet.pointerOffsetX = pet.x - pt.x;
+          pet.pointerOffsetY = pet.y - pt.y;
+          canvas.setPointerCapture(e.pointerId);
+          petCritter(pt.x, pt.y);
+        } else {
+          // Clicking anywhere inside the jar spawns a soft sparkle
+          spawnBurst(pt.x, pt.y, 'sparkle', 4);
+          audio.pet();
+        }
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (!pet.dragging) return;
+        const pt = getCanvasPoint(e);
+        const minX = jarLayout.cx - jarLayout.w * 0.31;
+        const maxX = jarLayout.cx + jarLayout.w * 0.31;
+        const minY = jarLayout.cy - jarLayout.h * 0.12;
+        const maxY = jarLayout.soilY - 4;
+
+        pet.x = clamp(pt.x + pet.pointerOffsetX, minX, maxX);
+        pet.y = clamp(pt.y + pet.pointerOffsetY, minY, maxY);
+        petCritter(pet.x, pet.y - 16);
+      });
+
+      function endDrag() {
+        if (!pet.dragging) return;
+        pet.dragging = false;
+        pet.vy = -120;
+        pet.targetScaleX = 0.86;
+        pet.targetScaleY = 1.18;
+      }
+
+      canvas.addEventListener('pointerup', endDrag);
+      canvas.addEventListener('pointercancel', endDrag);
+
+      // Button listeners
+      snackBtn.addEventListener('click', tossSnack);
+      waterBtn.addEventListener('click', waterSprout);
+      weatherBtn.addEventListener('click', cycleWeather);
+
+      dayNightBtn.addEventListener('click', () => {
+        state.isNight = !state.isNight;
+        if (state.isNight && state.weather === 'sunny') {
+          state.weather = 'fireflies';
+        } else if (!state.isNight && state.weather === 'fireflies') {
+          state.weather = 'sunny';
+        }
+        audio.toggle();
+        saveState();
+        syncUI();
+      });
+
+      soundBtn.addEventListener('click', () => {
+        state.muted = !state.muted;
+        audio.muted = state.muted;
+        if (!state.muted) audio.toggle();
+        saveState();
+        syncUI();
+      });
+
+      resetBtn.addEventListener('click', () => {
+        resetModal.classList.remove('hidden');
+        resetModal.classList.add('flex');
+      });
+
+      cancelResetBtn.addEventListener('click', () => {
+        resetModal.classList.add('hidden');
+        resetModal.classList.remove('flex');
+      });
+
+      confirmResetBtn.addEventListener('click', () => {
+        const fresh = defaultState();
+        Object.assign(state, fresh);
+        state.equipped = { ...fresh.equipped };
+        audio.muted = false;
+        localStorage.removeItem(STORAGE_KEY);
+        resetModal.classList.add('hidden');
+        resetModal.classList.remove('flex');
+        showToast('Terrarium reset to fresh start!');
+        syncUI();
+      });
+
+      // =====================================================================
+      // 8. UPDATE LOOP
+      // =====================================================================
+      let lastTime = performance.now();
+      let elapsed = 0;
+
+      function update(dt) {
+        elapsed += dt;
+        pet.petCooldown = Math.max(0, pet.petCooldown - dt);
+        pet.happyTimer = Math.max(0, pet.happyTimer - dt);
+
+        // Blinking
+        pet.blinkTimer -= dt;
+        if (pet.blinkTimer <= 0) {
+          pet.isBlinking = !pet.isBlinking;
+          pet.blinkTimer = pet.isBlinking ? 0.14 : 2.2 + Math.random() * 2.5;
+        }
+
+        // Gentle idle breathing & squash-and-stretch recovery
+        const breath = Math.sin(elapsed * 3.1) * 0.04;
+        const desiredSX = pet.dragging ? 1.12 : 1 + breath;
+        const desiredSY = pet.dragging ? 0.9 : 1 - breath * 0.85;
+        pet.targetScaleX += (desiredSX - pet.targetScaleX) * Math.min(1, dt * 8);
+        pet.targetScaleY += (desiredSY - pet.targetScaleY) * Math.min(1, dt * 8);
+
+        pet.scaleX += (pet.targetScaleX - pet.scaleX) * Math.min(1, dt * 14);
+        pet.scaleY += (pet.targetScaleY - pet.scaleY) * Math.min(1, dt * 14);
+
+        // Gravity & wandering when not dragged
+        if (!pet.dragging) {
+          const groundY = jarLayout.soilY - 6;
+          if (pet.y < groundY || pet.vy < 0) {
+            pet.vy += 520 * dt;
+            pet.y += pet.vy * dt;
+            if (pet.y >= groundY) {
+              pet.y = groundY;
+              if (pet.vy > 60) {
+                pet.scaleX = 1.2;
+                pet.scaleY = 0.82;
+              }
+              pet.vy = 0;
+            }
+          } else {
+            pet.wanderTimer -= dt;
+            if (pet.wanderTimer <= 0) {
+              pet.wanderTimer = 1.8 + Math.random() * 2.4;
+              const dir = Math.random() < 0.5 ? -1 : 1;
+              pet.vx = dir * (18 + Math.random() * 22);
+            }
+            pet.x += pet.vx * dt;
+            const minX = jarLayout.cx - jarLayout.w * 0.24;
+            const maxX = jarLayout.cx + jarLayout.w * 0.26;
+            if (pet.x < minX) {
+              pet.x = minX;
+              pet.vx = Math.abs(pet.vx);
+            } else if (pet.x > maxX) {
+              pet.x = maxX;
+              pet.vx = -Math.abs(pet.vx);
+            }
+            pet.vx *= Math.pow(0.25, dt);
+          }
+        }
+
+        // Snacks falling & being eaten
+        for (let i = snacks.length - 1; i >= 0; i--) {
+          const s = snacks[i];
+          s.bob += dt * 4;
+          const targetY = jarLayout.soilY - 6;
+          if (s.y < targetY) {
+            s.vy += 260 * dt;
+            s.y = Math.min(targetY, s.y + s.vy * dt);
+          }
+          const distToPet = Math.hypot(s.x - pet.x, s.y - (pet.y - 16));
+          if (distToPet < 56 && !pet.dragging) {
+            pet.targetScaleX = 1.26;
+            pet.targetScaleY = 0.76;
+            pet.happyTimer = 1.3;
+            spawnBurst(s.x, s.y - 10, 'heart', 5);
+            audio.pet();
+            snacks.splice(i, 1);
+          }
+        }
+
+        // Particles
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.life -= dt / p.maxLife;
+          if (p.life <= 0) {
+            particles.splice(i, 1);
+            continue;
+          }
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          if (p.kind === 'droplet') {
+            p.vy += 220 * dt;
+          } else {
+            p.vy -= 12 * dt;
+          }
+        }
+
+        // Weather particles
+        for (const r of raindrops) {
+          r.y += r.speed * dt;
+          r.x -= r.speed * 0.14 * dt;
+          if (r.y > 1.05) {
+            r.y = -0.05;
+            r.x = Math.random();
+          }
+          if (r.x < -0.05) r.x += 1.1;
+        }
+
+        for (const f of fireflies) {
+          f.phase += f.speed * dt;
+        }
+      }
+
+      // =====================================================================
+      // 9. RENDERING (WINDOWSILL, JAR, SPROUT, DECORATIONS, MOCHI)
+      // =====================================================================
+      function drawBackground() {
+        const grad = ctx.createLinearGradient(0, 0, 0, viewH);
+        if (state.isNight) {
+          grad.addColorStop(0, '#1a233b');
+          grad.addColorStop(0.68, '#2b385c');
+          grad.addColorStop(0.68, '#3b2f3d');
+          grad.addColorStop(1, '#261e2a');
+        } else {
+          grad.addColorStop(0, '#fff7eb');
+          grad.addColorStop(0.68, '#f8e6ce');
+          grad.addColorStop(0.68, '#e3be96');
+          grad.addColorStop(1, '#cfa174');
+        }
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, viewW, viewH);
+
+        // Sunbeams or Moon glow
+        if (state.isNight) {
+          const moonX = viewW * 0.82;
+          const moonY = viewH * 0.2;
+          const glow = ctx.createRadialGradient(moonX, moonY, 6, moonX, moonY, 95);
+          glow.addColorStop(0, 'rgba(255, 244, 198, 0.95)');
+          glow.addColorStop(0.35, 'rgba(255, 232, 165, 0.24)');
+          glow.addColorStop(1, 'rgba(255, 232, 165, 0)');
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(moonX, moonY, 95, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (state.weather === 'sunny') {
+          ctx.save();
+          ctx.fillStyle = 'rgba(255, 246, 214, 0.34)';
+          ctx.beginPath();
+          ctx.moveTo(viewW * 0.12, 0);
+          ctx.lineTo(viewW * 0.34, 0);
+          ctx.lineTo(viewW * 0.65, viewH * 0.72);
+          ctx.lineTo(viewW * 0.32, viewH * 0.72);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Windowsill highlight edge
+        const sillY = viewH * 0.68;
+        ctx.fillStyle = state.isNight ? 'rgba(255, 224, 185, 0.12)' : 'rgba(255, 255, 255, 0.45)';
+        ctx.fillRect(0, sillY, viewW, 6);
+      }
+
+      function drawJarBack() {
+        const { cx, cy, w, h, soilY } = jarLayout;
+        const left = cx - w / 2;
+        const top = cy - h / 2;
+
+        // Soft shadow under jar
+        ctx.fillStyle = state.isNight ? 'rgba(6, 9, 20, 0.45)' : 'rgba(84, 54, 32, 0.16)';
+        ctx.beginPath();
+        ctx.ellipse(cx, soilY + h * 0.18, w * 0.46, 16, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Jar interior tint
+        ctx.save();
+        roundRectPath(ctx, left, top, w, h, 38);
+        ctx.fillStyle = state.isNight ? 'rgba(25, 36, 62, 0.62)' : 'rgba(255, 255, 255, 0.38)';
+        ctx.fill();
+        ctx.clip();
+
+        // Soil & moss bed
+        const soilGrad = ctx.createLinearGradient(0, soilY - 14, 0, top + h);
+        soilGrad.addColorStop(0, state.isNight ? '#4f7d5c' : '#85be88');
+        soilGrad.addColorStop(0.26, state.isNight ? '#4b382e' : '#7b5a44');
+        soilGrad.addColorStop(1, state.isNight ? '#2e221d' : '#573e2f');
+        ctx.fillStyle = soilGrad;
+        ctx.fillRect(left - 10, soilY - 10, w + 20, h);
+
+        // Pebbles
+        const pebbleColors = ['#d7c9bc', '#b6a89c', '#e6d8ca'];
+        for (let i = 0; i < 9; i++) {
+          const px = left + 36 + i * ((w - 72) / 8);
+          const py = soilY + 26 + (i % 2) * 14;
+          ctx.fillStyle = pebbleColors[i % pebbleColors.length];
+          ctx.beginPath();
+          ctx.ellipse(px, py, 9, 5, (i % 3 - 1) * 0.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Decoration: Starlight Jar motes
+        if (state.equipped.starlight) {
+          for (let i = 0; i < 12; i++) {
+            const sx = left + 34 + ((i * 53 + elapsed * 14) % (w - 68));
+            const sy = top + 34 + Math.sin(elapsed * 1.6 + i) * 26 + (i % 3) * 44;
+            const alpha = 0.35 + 0.45 * Math.sin(elapsed * 2.5 + i * 1.7);
+            ctx.fillStyle = `rgba(255, 240, 175, ${alpha})`;
+            ctx.beginPath();
+            ctx.arc(sx, sy, 2.8, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        // Decoration: Dew Mushroom
+        if (state.equipped.mushroom) {
+          const mx = cx + w * 0.31;
+          const my = soilY - 4;
+          ctx.fillStyle = '#f5ede0';
+          ctx.fillRect(mx - 6, my - 22, 12, 22);
+          ctx.fillStyle = '#f28b82';
+          ctx.beginPath();
+          ctx.arc(mx, my - 22, 18, Math.PI, 0);
+          ctx.fill();
+          ctx.fillStyle = '#fff9f2';
+          ctx.beginPath();
+          ctx.arc(mx - 6, my - 30, 3.5, 0, Math.PI * 2);
+          ctx.arc(mx + 6, my - 28, 3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Decoration: Tiny Lantern
+        if (state.equipped.lantern) {
+          const lx = cx - w * 0.26;
+          const ly = top + 52;
+          ctx.strokeStyle = '#6c5242';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(lx, top);
+          ctx.lineTo(lx, ly - 14);
+          ctx.stroke();
+
+          const glow = ctx.createRadialGradient(lx, ly + 8, 2, lx, ly + 8, 56);
+          glow.addColorStop(0, 'rgba(255, 214, 122, 0.72)');
+          glow.addColorStop(1, 'rgba(255, 214, 122, 0)');
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(lx, ly + 8, 56, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#ffcf70';
+          roundRectPath(ctx, lx - 10, ly - 8, 20, 26, 7);
+          ctx.fill();
+          ctx.fillStyle = '#6b4833';
+          ctx.fillRect(lx - 13, ly - 12, 26, 5);
+        }
+
+        // Sprout plant (left side)
+        drawSprout(cx - w * 0.31, soilY - 6);
+
+        ctx.restore();
+      }
+
+      function drawSprout(x, y) {
+        const stage = getPlantStage();
+        const sway = Math.sin(elapsed * 2.2) * 3.5;
+        const height = 22 + stage * 15;
+
+        ctx.save();
+        ctx.strokeStyle = '#5c9e64';
+        ctx.lineWidth = 5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.quadraticCurveTo(x + sway * 0.5, y - height * 0.55, x + sway, y - height);
+        ctx.stroke();
+
+        const topX = x + sway;
+        const topY = y - height;
+
+        // Leaves
+        ctx.fillStyle = '#7ec482';
+        ctx.beginPath();
+        ctx.ellipse(topX - 11, topY + 2, 11, 6, -0.45, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (stage >= 2) {
+          ctx.beginPath();
+          ctx.ellipse(topX + 11, topY + 2, 11, 6, 0.45, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        if (stage >= 3) {
+          ctx.fillStyle = '#97d693';
+          ctx.beginPath();
+          ctx.ellipse(topX, topY - 8, 7, 12, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        if (stage >= 4) {
+          // Cozy pastel blossom
+          ctx.fillStyle = '#ffd6e0';
+          for (let i = 0; i < 5; i++) {
+            const a = (i * Math.PI * 2) / 5;
+            ctx.beginPath();
+            ctx.arc(topX + Math.cos(a) * 7, topY - 12 + Math.sin(a) * 7, 5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.fillStyle = '#ffcf56';
+          ctx.beginPath();
+          ctx.arc(topX, topY - 12, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.restore();
+      }
+
+      function drawSnacks() {
+        for (const s of snacks) {
+          const bobY = s.y + Math.sin(s.bob) * 2;
+          ctx.save();
+          if (s.kind === 'berry') {
+            ctx.fillStyle = '#ef6f7a';
+            ctx.beginPath();
+            ctx.arc(s.x, bobY, 8, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#6db36f';
+            ctx.beginPath();
+            ctx.ellipse(s.x, bobY - 8, 5, 2.5, 0, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            ctx.fillStyle = '#fff3e6';
+            ctx.beginPath();
+            ctx.ellipse(s.x, bobY, 10, 7, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#f6b8c4';
+            ctx.beginPath();
+            ctx.arc(s.x, bobY - 1, 3, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+      }
+
+      function drawMochiPet() {
+        ctx.save();
+        ctx.translate(pet.x, pet.y);
+        ctx.scale(pet.scaleX, pet.scaleY);
+
+        const bodyW = 58;
+        const bodyH = 48;
+
+        // Soft mochi body
+        const grad = ctx.createRadialGradient(-10, -34, 6, 0, -24, 56);
+        grad.addColorStop(0, '#fff7f8');
+        grad.addColorStop(0.65, '#ffd8df');
+        grad.addColorStop(1, '#f4b6c4');
+
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(-bodyW, 0);
+        ctx.bezierCurveTo(-bodyW * 1.05, -bodyH * 1.35, bodyW * 1.05, -bodyH * 1.35, bodyW, 0);
+        ctx.quadraticCurveTo(0, 8, -bodyW, 0);
+        ctx.closePath();
+        ctx.fill();
+
+        // Rosy cheeks
+        ctx.fillStyle = 'rgba(247, 132, 152, 0.45)';
+        ctx.beginPath();
+        ctx.ellipse(-28, -18, 8, 5, 0, 0, Math.PI * 2);
+        ctx.ellipse(28, -18, 8, 5, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Eyes
+        ctx.strokeStyle = '#4a373a';
+        ctx.fillStyle = '#4a373a';
+        ctx.lineWidth = 3;
+        ctx.lineCap = 'round';
+
+        if (pet.happyTimer > 0.25) {
+          // Happy ^ ^ eyes
+          ctx.beginPath();
+          ctx.arc(-18, -24, 6, Math.PI * 1.15, Math.PI * 1.85);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(18, -24, 6, Math.PI * 1.15, Math.PI * 1.85);
+          ctx.stroke();
+        } else if (pet.isBlinking) {
+          ctx.beginPath();
+          ctx.moveTo(-24, -23);
+          ctx.lineTo(-12, -23);
+          ctx.moveTo(12, -23);
+          ctx.lineTo(24, -23);
+          ctx.stroke();
+        } else {
+          ctx.beginPath();
+          ctx.arc(-18, -24, 4.5, 0, Math.PI * 2);
+          ctx.arc(18, -24, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Cute smile
+        ctx.beginPath();
+        ctx.arc(0, -18, 5.5, 0.15 * Math.PI, 0.85 * Math.PI);
+        ctx.stroke();
+
+        // Decoration: Flower Crown
+        if (state.equipped.crown) {
+          const colors = ['#ffe066', '#ffb5c2', '#c8e7ff', '#fff3b0'];
+          for (let i = -2; i <= 2; i++) {
+            const fx = i * 13;
+            const fy = -bodyH * 1.12 + Math.abs(i) * 3;
+            ctx.fillStyle = colors[(i + 2) % colors.length];
+            ctx.beginPath();
+            ctx.arc(fx, fy, 6.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#ff9f1c';
+            ctx.beginPath();
+            ctx.arc(fx, fy, 2.3, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        ctx.restore();
+      }
+
+      function drawJarFrontGlass() {
+        const { cx, cy, w, h } = jarLayout;
+        const left = cx - w / 2;
+        const top = cy - h / 2;
+
+        // Glass rim / cork lid
+        ctx.fillStyle = state.isNight ? '#8a6248' : '#c6936c';
+        roundRectPath(ctx, cx - w * 0.34, top - 18, w * 0.68, 24, 10);
+        ctx.fill();
+
+        // Outer glass border
+        ctx.strokeStyle = state.isNight ? 'rgba(210, 226, 255, 0.42)' : 'rgba(255, 255, 255, 0.85)';
+        ctx.lineWidth = 3;
+        roundRectPath(ctx, left, top, w, h, 38);
+        ctx.stroke();
+
+        // Specular highlight stripe
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+        roundRectPath(ctx, left + 18, top + 28, 14, h - 62, 7);
+        ctx.fill();
+      }
+
+      function drawWeather() {
+        if (state.weather === 'rain') {
+          ctx.save();
+          ctx.strokeStyle = state.isNight ? 'rgba(178, 214, 255, 0.5)' : 'rgba(120, 165, 214, 0.42)';
+          ctx.lineWidth = 1.6;
+          for (const r of raindrops) {
+            const x = r.x * viewW;
+            const y = r.y * viewH;
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+            ctx.lineTo(x - r.len * 0.14, y + r.len);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        if (state.weather === 'fireflies' || state.isNight) {
+          ctx.save();
+          for (const f of fireflies) {
+            const alpha = 0.25 + 0.65 * Math.max(0, Math.sin(f.phase));
+            const x = f.x * viewW;
+            const y = f.y * viewH;
+            ctx.fillStyle = `rgba(255, 235, 130, ${alpha})`;
+            ctx.beginPath();
+            ctx.arc(x, y, f.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+      }
+
+      function drawParticles() {
+        for (const p of particles) {
+          ctx.save();
+          ctx.globalAlpha = clamp(p.life, 0, 1);
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rotation);
+
+          if (p.kind === 'heart') {
+            ctx.fillStyle = '#ff6b8b';
+            ctx.beginPath();
+            const s = p.size * 0.55;
+            ctx.moveTo(0, s * 0.6);
+            ctx.bezierCurveTo(-s * 1.4, -s * 0.5, -s * 0.6, -s * 1.6, 0, -s * 0.5);
+            ctx.bezierCurveTo(s * 0.6, -s * 1.6, s * 1.4, -s * 0.5, 0, s * 0.6);
+            ctx.fill();
+          } else if (p.kind === 'droplet') {
+            ctx.fillStyle = '#74c0fc';
+            ctx.beginPath();
+            ctx.arc(0, 0, p.size * 0.6, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            ctx.fillStyle = '#ffe066';
+            ctx.beginPath();
+            ctx.arc(0, 0, p.size * 0.55, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          ctx.restore();
+        }
+      }
+
+      function roundRectPath(c, x, y, w, h, r) {
+        const radius = Math.min(r, w / 2, h / 2);
+        c.beginPath();
+        c.moveTo(x + radius, y);
+        c.arcTo(x + w, y, x + w, y + h, radius);
+        c.arcTo(x + w, y + h, x, y + h, radius);
+        c.arcTo(x, y + h, x, y, radius);
+        c.arcTo(x, y, x + w, y, radius);
+        c.closePath();
+      }
+
+      function render() {
+        drawBackground();
+        drawJarBack();
+        drawSnacks();
+        drawMochiPet();
+        drawJarFrontGlass();
+        drawWeather();
+        drawParticles();
+      }
+
+      function loop(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+        update(dt);
+        render();
+        requestAnimationFrame(loop);
+      }
+
+      // =====================================================================
+      // 10. INITIALIZATION
+      // =====================================================================
+      window.addEventListener('resize', resizeCanvas);
+      resizeCanvas();
+      syncUI();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
