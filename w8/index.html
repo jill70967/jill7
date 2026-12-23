@@ -1,413 +1,870 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cozy Café ☕</title>
-
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-
-<style>
-@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;900&display=swap');
-
-*{box-sizing:border-box}
-body{
- margin:0;padding:18px;
- background:linear-gradient(135deg,#ffe5ed,#f8e8ff,#fff1d9);
- font-family:Nunito,sans-serif;color:#80546a;
- text-align:center;
-}
-.container{
- max-width:650px;margin:auto;background:#fffaf7;
- border:5px solid white;border-radius:28px;
- padding:20px;box-shadow:0 12px 35px #ba829b44;
-}
-h1{font-size:34px;margin:5px}
-p{color:#a87991}
-input{
- padding:12px;border:2px solid #f5c8d9;
- border-radius:14px;font:inherit;width:100%;
- margin:5px 0;outline:none;
-}
-button{
- border:0;border-radius:15px;padding:12px 18px;
- background:#ed9fbe;color:white;font:900 15px Nunito;
- cursor:pointer;margin:5px;
- box-shadow:0 4px 0 #cf7e9d;
-}
-button:active{transform:translateY(3px);box-shadow:none}
-button:disabled{opacity:.5;cursor:not-allowed}
-.card{
- background:#fff0f5;padding:15px;
- border-radius:20px;margin:12px 0;
-}
-#cafe{
- background:linear-gradient(#ffe9ef 0 65%,#c4e8c9 65%);
- border-radius:20px;padding:20px;
- min-height:180px;font-size:42px;
- display:flex;flex-direction:column;
- justify-content:center;gap:12px;
-}
-#customers{font-size:35px}
-.stats{
- display:flex;justify-content:space-around;
- background:#fff0f5;border-radius:15px;padding:13px;
- font-weight:900;
-}
-.drinks{
- display:grid;grid-template-columns:repeat(2,1fr);gap:9px;
-}
-.drink{
- background:#fff0f5;color:#80546a;
- box-shadow:none;border:2px solid transparent;
- padding:15px 5px;
-}
-.drink.selected{border-color:#e58ab0;background:#ffe0ec}
-.hidden{display:none!important}
-#status{font-weight:900;min-height:25px;color:#c16c91}
-.roomcode{font-size:25px;font-weight:900;letter-spacing:5px}
-.small{font-size:12px}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pulse Arena</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at 20% 10%, #172554 0%, #090d16 45%, #05070d 100%);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    .glass-panel {
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+    .neon-btn {
+      transition: transform 140ms ease, box-shadow 180ms ease, background-color 180ms ease;
+    }
+    .neon-btn:hover {
+      transform: translateY(-1px);
+    }
+    .neon-btn:active {
+      transform: translateY(1px) scale(0.98);
+    }
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+  </style>
 </head>
-
-<body>
-<div class="container">
-
-<h1>☕ Cozy Café 🧁</h1>
-<p>Welcome to your little dream café! ♡</p>
-
-<!-- JOIN SCREEN -->
-<div id="joinScreen" class="card">
- <h2>🌷 Open your café</h2>
- <input id="nickname" placeholder="Your barista name..." maxlength="16">
- <button onclick="createRoom()">✨ Create a café</button>
- <hr style="border:1px solid #f5d4df;margin:18px">
- <h3>💌 Join a friend's café</h3>
- <input id="roomInput" placeholder="Enter room code" maxlength="6">
- <button onclick="joinRoom()">Join café ♡</button>
- <p class="small">Share your room code with your friends!</p>
-</div>
-
-<!-- GAME SCREEN -->
-<div id="gameScreen" class="hidden">
-
-<div class="stats">
- <span>🪙 <span id="coins">0</span></span>
- <span>👩‍🍳 <span id="players">1</span></span>
- <span>☕ Cozy Café</span>
-</div>
-
-<div class="card">
- <p>Your room code</p>
- <div class="roomcode" id="roomCode">------</div>
- <button onclick="copyCode()">Copy invite code 💌</button>
- <div id="playerList" class="small"></div>
-</div>
-
-<div id="cafe">
- <div>🌷 🪴 🪟 🌷</div>
- <div id="customers">🧑🏻‍🍳</div>
- <div>☕ 🧁 🍰</div>
-</div>
-
-<div class="card">
- <h2>💌 Customer's order</h2>
- <div id="order" style="font-size:23px;font-weight:900">
- Waiting for a customer...
- </div>
- <button onclick="newCustomer()">New customer 🌸</button>
-</div>
-
-<div class="card">
- <h2>🧋 Make a drink</h2>
- <p>Choose what you want to prepare!</p>
-
- <div class="drinks" id="drinks">
-  <button class="drink" onclick="chooseDrink('Latte','☕')">☕<br>Latte</button>
-  <button class="drink" onclick="chooseDrink('Matcha','🍵')">🍵<br>Matcha</button>
-  <button class="drink" onclick="chooseDrink('Hot Chocolate','🍫')">🍫<br>Hot Chocolate</button>
-  <button class="drink" onclick="chooseDrink('Strawberry Milk','🍓')">🍓<br>Strawberry Milk</button>
- </div>
-
- <p id="selected">No drink selected ♡</p>
- <button onclick="serve()">Serve customer! 💗</button>
-</div>
-
-<div class="card">
- <h2>🍰 Café counter</h2>
- <p>Every correct order earns 10 coins!</p>
- <div id="status">Welcome to Cozy Café! ♡</div>
-</div>
-
-<button onclick="leaveRoom()" style="background:#c7a2b6">Leave café</button>
-</div>
-</div>
-
-<script>
-// ------------------------------------
-// 1. FIREBASE SETUP
-// Replace this with your Firebase config
-// ------------------------------------
-
-const firebaseConfig = {
- apiKey: "YOUR_API_KEY",
- authDomain: "YOUR_PROJECT.firebaseapp.com",
- databaseURL: "YOUR_DATABASE_URL",
- projectId: "YOUR_PROJECT",
- storageBucket: "YOUR_PROJECT.appspot.com",
- messagingSenderId: "YOUR_SENDER_ID",
- appId: "YOUR_APP_ID"
-};
-
-let db;
-let connected = false;
-
-try {
- if(firebaseConfig.apiKey !== "YOUR_API_KEY"){
-  firebase.initializeApp(firebaseConfig);
-  db=firebase.database();
-  connected=true;
- }
-} catch(e){console.error(e);}
-
-let room="";
-let myName="";
-let myId=localStorage.getItem("cozyBaristaId");
-if(!myId){
- myId="barista_"+Math.random().toString(36).slice(2);
- localStorage.setItem("cozyBaristaId",myId);
-}
-
-let selectedDrink="";
-let selectedEmoji="";
-let roomRef=null;
-let roomListener=null;
-
-// ------------------------------------
-// 2. CREATE AND JOIN ROOMS
-// ------------------------------------
-
-function makeCode(){
- return Math.random().toString(36).substring(2,8).toUpperCase();
-}
-
-function validate(){
- if(!connected){
-  alert("Add your Firebase configuration first! See the instructions below the code.");
-  return false;
- }
- myName=document.getElementById("nickname").value.trim()||"Cute Barista";
- return true;
-}
-
-async function createRoom(){
- if(!validate())return;
-
- room=makeCode();
- const ref=db.ref("cafes/"+room);
-
- await ref.set({
-  coins:0,
-  order:null,
-  players:{},
-  createdAt:Date.now()
- });
-
- await enterRoom();
-}
-
-async function joinRoom(){
- if(!validate())return;
-
- room=document.getElementById("roomInput").value.trim().toUpperCase();
-
- if(!/^[A-Z0-9]{6}$/.test(room)){
-  alert("Please enter a valid 6-character room code!");
-  return;
- }
-
- const snapshot=await db.ref("cafes/"+room).once("value");
-
- if(!snapshot.exists()){
-  alert("Café not found! Check the room code.");
-  return;
- }
-
- await enterRoom();
-}
-
-async function enterRoom(){
- roomRef=db.ref("cafes/"+room);
-
- await roomRef.child("players/"+myId).set({
-  name:myName,
-  joinedAt:Date.now()
- });
-
- roomRef.child("players/"+myId).onDisconnect().remove();
-
- document.getElementById("joinScreen").classList.add("hidden");
- document.getElementById("gameScreen").classList.remove("hidden");
- document.getElementById("roomCode").textContent=room;
-
- roomListener=snapshot=>{
-  const data=snapshot.val();
-  if(!data)return;
-
-  document.getElementById("coins").textContent=data.coins||0;
-
-  const players=Object.values(data.players||{});
-  document.getElementById("players").textContent=players.length;
-  document.getElementById("playerList").textContent=
-   "Online: "+players.map(p=>p.name).join(" · ");
-
-  const order=data.order;
-  document.getElementById("order").textContent=
-   order ? order.customer+" wants "+order.emoji+" "+order.drink+"!" :
-   "Waiting for a customer...";
-
-  document.getElementById("customers").textContent=
-   order ? order.customerEmoji : "🌷";
- };
-
- roomRef.on("value",roomListener);
-
- document.getElementById("status").textContent=
-  "Your café is open! Welcome, "+myName+" 💗";
-}
-
-async function copyCode(){
- try{
-  await navigator.clipboard.writeText(room);
-  document.getElementById("status").textContent="Room code copied! 💌";
- }catch(e){
-  document.getElementById("status").textContent="Your room code is "+room;
- }
-}
-
-// ------------------------------------
-// 3. CUSTOMERS AND ORDERS
-// ------------------------------------
-
-const menu=[
- {name:"Latte",emoji:"☕"},
- {name:"Matcha",emoji:"🍵"},
- {name:"Hot Chocolate",emoji:"🍫"},
- {name:"Strawberry Milk",emoji:"🍓"}
-];
-
-const customers=[
- {name:"Mochi",emoji:"🐻"},
- {name:"Luna",emoji:"🐱"},
- {name:"Bunny",emoji:"🐰"},
- {name:"Cookie",emoji:"🐶"},
- {name:"Mimi",emoji:"🐹"}
-];
-
-async function newCustomer(){
- if(!roomRef)return;
-
- const ref=roomRef.child("order");
-
- const result=await ref.transaction(current=>{
-  if(current)return;
-  const drink=menu[Math.floor(Math.random()*menu.length)];
-  const customer=customers[Math.floor(Math.random()*customers.length)];
-
-  return {
-   id:Date.now().toString(),
-   drink:drink.name,
-   emoji:drink.emoji,
-   customer:customer.name,
-   customerEmoji:customer.emoji
-  };
- });
-
- if(!result.committed){
-  document.getElementById("status").textContent=
-   "Someone is already waiting! Serve them first ♡";
- }else{
-  document.getElementById("status").textContent=
-   "A new customer arrived! 💕";
- }
-}
-
-// ------------------------------------
-// 4. MAKE AND SERVE DRINKS
-// ------------------------------------
-
-function chooseDrink(name,emoji){
- selectedDrink=name;
- selectedEmoji=emoji;
-
- document.querySelectorAll(".drink").forEach(b=>{
-  b.classList.remove("selected");
- });
-
- const buttons=[...document.querySelectorAll(".drink")];
- const index=menu.findIndex(d=>d.name===name);
- buttons[index].classList.add("selected");
-
- document.getElementById("selected").textContent=
-  "Preparing "+emoji+" "+name+" ♡";
-}
-
-async function serve(){
- if(!roomRef)return;
-
- if(!selectedDrink){
-  document.getElementById("status").textContent=
-   "Choose a drink first! ☕";
-  return;
- }
-
- const ref=roomRef;
-
- const result=await ref.transaction(data=>{
-  if(!data || !data.order)return;
-
-  if(data.order.drink!==selectedDrink)return;
-
-  data.coins=(data.coins||0)+10;
-  data.order=null;
-  return data;
- });
-
- if(result.committed){
-  document.getElementById("status").textContent=
-   "Perfect drink! +10 coins! 🎉";
- }else{
-  document.getElementById("status").textContent=
-   "Oops! Wrong drink or customer already served! 💗";
- }
-
- selectedDrink="";
- selectedEmoji="";
- document.getElementById("selected").textContent="No drink selected ♡";
-
- document.querySelectorAll(".drink").forEach(b=>{
-  b.classList.remove("selected");
- });
-}
-
-// ------------------------------------
-// 5. LEAVE
-// ------------------------------------
-
-async function leaveRoom(){
- if(roomRef){
-  roomRef.child("players/"+myId).remove();
-  if(roomListener)roomRef.off("value",roomListener);
-  roomRef=null;
- }
-
- room="";
- selectedDrink="";
- document.getElementById("gameScreen").classList.add("hidden");
- document.getElementById("joinScreen").classList.remove("hidden");
- document.getElementById("status").textContent="See you again! ♡";
-}
-</script>
+<body class="text-slate-100 antialiased selection:bg-cyan-500/30 selection:text-cyan-200">
+  <div class="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6 flex flex-col gap-4">
+    <!-- Top Header -->
+    <header class="glass-panel rounded-2xl px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-400 via-blue-500 to-fuchsia-500 flex items-center justify-center shadow-lg shadow-cyan-500/25">
+          <svg class="w-5 h-5 text-slate-950" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white">Pulse Arena</h1>
+          <p class="text-xs text-slate-400">Dodge hazards, chain energy orbs, claim the room crown</p>
+        </div>
+      </div>
+
+      <!-- Controls Bar -->
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="flex items-center bg-slate-900/90 border border-slate-700/70 rounded-xl p-1">
+          <button id="modeSoloBtn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-cyan-500 text-slate-950 shadow">
+            Solo
+          </button>
+          <button id="modePassBtn" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white">
+            Pass &amp; Play
+          </button>
+        </div>
+
+        <button id="pauseBtn" class="neon-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600/60 text-slate-100">
+          Pause
+        </button>
+        <button id="restartBtn" class="neon-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600/60 text-slate-100">
+          Restart
+        </button>
+        <button id="soundBtn" aria-label="Toggle sound" class="neon-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-emerald-300">
+          Sound: ON
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Grid -->
+    <main class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+      <!-- Arena Column -->
+      <section class="lg:col-span-8 flex flex-col gap-3">
+        <!-- Score HUD -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div class="glass-panel rounded-xl px-3.5 py-2.5">
+            <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Active Player</div>
+            <div id="hudPlayer" class="text-sm sm:text-base font-bold text-cyan-300 truncate">Player 1</div>
+          </div>
+          <div class="glass-panel rounded-xl px-3.5 py-2.5">
+            <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Score</div>
+            <div id="hudScore" class="text-sm sm:text-base font-extrabold text-white tabular-nums">0</div>
+          </div>
+          <div class="glass-panel rounded-xl px-3.5 py-2.5">
+            <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Combo</div>
+            <div id="hudCombo" class="text-sm sm:text-base font-extrabold text-fuchsia-300 tabular-nums">1.0x</div>
+          </div>
+          <div class="glass-panel rounded-xl px-3.5 py-2.5">
+            <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">High Score</div>
+            <div id="hudHigh" class="text-sm sm:text-base font-extrabold text-amber-300 tabular-nums">0</div>
+          </div>
+        </div>
+
+        <!-- Canvas Wrapper -->
+        <div class="glass-panel relative rounded-2xl overflow-hidden aspect-[16/10] min-h-[320px] sm:min-h-[420px]">
+          <canvas id="gameCanvas"></canvas>
+
+          <!-- Start / Round Over Overlay -->
+          <div id="overlay" class="absolute inset-0 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+            <div class="max-w-md w-full glass-panel rounded-2xl p-6 text-center space-y-4">
+              <div id="overlayBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-cyan-500/15 text-cyan-300 border border-cyan-400/30">
+                Ready to Pulse
+              </div>
+              <h2 id="overlayTitle" class="text-2xl font-extrabold text-white">Enter the Arena</h2>
+              <p id="overlayDesc" class="text-sm text-slate-300 leading-relaxed">
+                Move with <span class="text-cyan-300 font-semibold">WASD / Arrow Keys</span> or <span class="text-cyan-300 font-semibold">drag/touch</span>. Collect glowing orbs to build your combo and dodge crimson pulse hazards.
+              </p>
+
+              <div id="roundSummary" class="hidden grid-cols-2 gap-2 text-left bg-slate-900/80 border border-slate-700/70 rounded-xl p-3">
+                <div>
+                  <div class="text-[11px] text-slate-400">Final Score</div>
+                  <div id="summaryScore" class="text-lg font-extrabold text-white">0</div>
+                </div>
+                <div>
+                  <div class="text-[11px] text-slate-400">Best Combo</div>
+                  <div id="summaryCombo" class="text-lg font-extrabold text-fuchsia-300">1.0x</div>
+                </div>
+              </div>
+
+              <div class="flex flex-col sm:flex-row gap-2.5 pt-1">
+                <button id="startBtn" class="neon-btn flex-1 py-3 px-4 rounded-xl font-bold text-sm bg-gradient-to-r from-cyan-400 to-blue-500 text-slate-950 shadow-lg shadow-cyan-500/25">
+                  Start Run
+                </button>
+                <button id="nextTurnBtn" class="neon-btn hidden flex-1 py-3 px-4 rounded-xl font-bold text-sm bg-gradient-to-r from-fuchsia-500 to-purple-500 text-white shadow-lg shadow-fuchsia-500/25">
+                  Next Player Turn
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mobile Touch Pad Hint / Quick Controls -->
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400 px-1">
+          <span>Tip: Space to Pause • R to Restart • Drag anywhere on the arena for mobile play</span>
+          <span id="syncStatus" class="text-emerald-400 font-medium">Leaderboard: Local Fallback</span>
+        </div>
+      </section>
+
+      <!-- Sidebar: Room, Nicknames & Leaderboard -->
+      <aside class="lg:col-span-4 flex flex-col gap-4">
+        <!-- Room & Players -->
+        <div class="glass-panel rounded-2xl p-4 sm:p-5 space-y-3.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold uppercase tracking-wider text-slate-200">Room &amp; Players</h2>
+            <span id="roomPill" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-500/15 text-blue-300 border border-blue-400/30">
+              ROOM-A1
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2.5">
+            <div>
+              <label for="roomInput" class="block text-xs text-slate-400 mb-1">Room Code</label>
+              <div class="flex gap-2">
+                <input id="roomInput" type="text" maxlength="16" value="ROOM-A1" class="flex-1 bg-slate-900/90 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white uppercase focus:outline-none focus:border-cyan-400" />
+                <button id="copyRoomBtn" class="neon-btn px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600/70">
+                  Copy
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label for="p1Input" class="block text-xs text-slate-400 mb-1">Player 1 Nickname</label>
+              <input id="p1Input" type="text" maxlength="18" value="Player 1" class="w-full bg-slate-900/90 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-400" />
+            </div>
+
+            <div id="p2Field" class="hidden">
+              <label for="p2Input" class="block text-xs text-slate-400 mb-1">Player 2 Nickname (Pass &amp; Play)</label>
+              <input id="p2Input" type="text" maxlength="18" value="Player 2" class="w-full bg-slate-900/90 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-fuchsia-400" />
+            </div>
+          </div>
+
+          <div id="toastMsg" class="hidden text-xs rounded-xl px-3 py-2 bg-cyan-500/15 border border-cyan-400/30 text-cyan-200"></div>
+        </div>
+
+        <!-- Leaderboard -->
+        <div class="glass-panel rounded-2xl p-4 sm:p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold uppercase tracking-wider text-slate-200">Shared Leaderboard</h2>
+            <button id="clearBoardBtn" class="text-[11px] text-slate-400 hover:text-rose-300 transition">
+              Reset Local
+            </button>
+          </div>
+          <div id="leaderboardList" class="space-y-2">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Optional Firebase Config Hook (leave null to use localStorage fallback automatically) -->
+  <script>
+    window.PULSE_ARENA_FIREBASE_CONFIG = null;
+  </script>
+
+  <script type="module">
+    /**
+     * Pulse Arena - Self-contained responsive arcade game.
+     * Supports Solo & Pass-and-Play modes, Web Audio synth SFX,
+     * room/nickname management, localStorage fallback, and optional Firebase sync.
+     */
+
+    // --- DOM References ---
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const overlay = document.getElementById('overlay');
+    const overlayBadge = document.getElementById('overlayBadge');
+    const overlayTitle = document.getElementById('overlayTitle');
+    const overlayDesc = document.getElementById('overlayDesc');
+    const roundSummary = document.getElementById('roundSummary');
+    const summaryScore = document.getElementById('summaryScore');
+    const summaryCombo = document.getElementById('summaryCombo');
+    const startBtn = document.getElementById('startBtn');
+    const nextTurnBtn = document.getElementById('nextTurnBtn');
+    const pauseBtn = document.getElementById('pauseBtn');
+    const restartBtn = document.getElementById('restartBtn');
+    const soundBtn = document.getElementById('soundBtn');
+    const modeSoloBtn = document.getElementById('modeSoloBtn');
+    const modePassBtn = document.getElementById('modePassBtn');
+    const roomInput = document.getElementById('roomInput');
+    const roomPill = document.getElementById('roomPill');
+    const copyRoomBtn = document.getElementById('copyRoomBtn');
+    const p1Input = document.getElementById('p1Input');
+    const p2Input = document.getElementById('p2Input');
+    const p2Field = document.getElementById('p2Field');
+    const toastMsg = document.getElementById('toastMsg');
+    const leaderboardList = document.getElementById('leaderboardList');
+    const clearBoardBtn = document.getElementById('clearBoardBtn');
+    const syncStatus = document.getElementById('syncStatus');
+
+    const hudPlayer = document.getElementById('hudPlayer');
+    const hudScore = document.getElementById('hudScore');
+    const hudCombo = document.getElementById('hudCombo');
+    const hudHigh = document.getElementById('hudHigh');
+
+    // --- Audio Engine (Web Audio API) ---
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.enabled = true;
+      }
+      ensureContext() {
+        if (!this.enabled) return null;
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+        return this.ctx;
+      }
+      tone(freq, duration = 0.12, type = 'sine', gainVal = 0.08, slideTo = null) {
+        const audio = this.ensureContext();
+        if (!audio) return;
+        const now = audio.currentTime;
+        const osc = audio.createOscillator();
+        const gain = audio.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
+        gain.gain.setValueAtTime(gainVal, now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+        osc.connect(gain);
+        gain.connect(audio.destination);
+        osc.start(now);
+        osc.stop(now + duration);
+      }
+      collect(combo) {
+        const base = 420 + Math.min(combo * 55, 500);
+        this.tone(base, 0.11, 'triangle', 0.09, base * 1.35);
+      }
+      hit() {
+        this.tone(190, 0.34, 'sawtooth', 0.12, 52);
+      }
+      start() {
+        this.tone(330, 0.09, 'sine', 0.07, 660);
+      }
+    }
+    const sound = new SoundEngine();
+
+    // --- Game State ---
+    const state = {
+      mode: 'solo', // 'solo' | 'pass'
+      activePlayerIndex: 0,
+      players: ['Player 1', 'Player 2'],
+      room: 'ROOM-A1',
+      running: false,
+      paused: false,
+      gameOver: false,
+      score: 0,
+      combo: 1.0,
+      bestCombo: 1.0,
+      comboTimer: 0,
+      width: 800,
+      height: 500,
+      player: { x: 400, y: 250, r: 14, vx: 0, vy: 0, speed: 340 },
+      orbs: [],
+      hazards: [],
+      particles: [],
+      spawnTimer: 0,
+      keys: new Set(),
+      pointerActive: false,
+      pointerTarget: null,
+      leaderboard: [],
+      cloudEnabled: false,
+      firestoreDb: null,
+      firestoreAddDoc: null,
+      firestoreCollection: null,
+      firestoreOnSnapshot: null
+    };
+
+    function showToast(msg) {
+      toastMsg.textContent = msg;
+      toastMsg.classList.remove('hidden');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => toastMsg.classList.add('hidden'), 2400);
+    }
+
+    function getStorageKey() {
+      return `pulse_arena_lb_${state.room}`;
+    }
+
+    function loadLocalLeaderboard() {
+      try {
+        const raw = localStorage.getItem(getStorageKey());
+        const parsed = raw ? JSON.parse(raw) : [];
+        state.leaderboard = Array.isArray(parsed) ? parsed : [];
+      } catch {
+        state.leaderboard = [];
+      }
+      renderLeaderboard();
+    }
+
+    function saveLocalLeaderboard(entry) {
+      state.leaderboard.push(entry);
+      state.leaderboard.sort((a, b) => b.score - a.score);
+      state.leaderboard = state.leaderboard.slice(0, 10);
+      try {
+        localStorage.setItem(getStorageKey(), JSON.stringify(state.leaderboard));
+      } catch {
+        // Ignore storage quota errors
+      }
+      renderLeaderboard();
+    }
+
+    async function initOptionalFirebase() {
+      const cfg = window.PULSE_ARENA_FIREBASE_CONFIG;
+      if (!cfg || !cfg.apiKey || !cfg.projectId) {
+        syncStatus.textContent = 'Leaderboard: Local Fallback';
+        return;
+      }
+      try {
+        const [{ initializeApp }, firestoreMod] = await Promise.all([
+          import('https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js'),
+          import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js')
+        ]);
+        const app = initializeApp(cfg);
+        const db = firestoreMod.getFirestore(app);
+        state.cloudEnabled = true;
+        state.firestoreDb = db;
+        state.firestoreAddDoc = firestoreMod.addDoc;
+        state.firestoreCollection = firestoreMod.collection;
+        state.firestoreOnSnapshot = firestoreMod.onSnapshot;
+        syncStatus.textContent = 'Leaderboard: Firebase Live';
+        subscribeCloudLeaderboard();
+      } catch (err) {
+        console.warn('Firebase init skipped, using localStorage:', err);
+        syncStatus.textContent = 'Leaderboard: Local Fallback';
+      }
+    }
+
+    function subscribeCloudLeaderboard() {
+      if (!state.cloudEnabled || !state.firestoreDb) return;
+      const colRef = state.firestoreCollection(state.firestoreDb, 'pulse_arena_scores');
+      state.firestoreOnSnapshot(colRef, (snapshot) => {
+        const rows = [];
+        snapshot.forEach((doc) => {
+          const d = doc.data();
+          if (d && d.room === state.room) rows.push(d);
+        });
+        rows.sort((a, b) => b.score - a.score);
+        state.leaderboard = rows.slice(0, 10);
+        renderLeaderboard();
+      }, () => {
+        syncStatus.textContent = 'Leaderboard: Local Fallback';
+      });
+    }
+
+    async function submitScore(playerName, score, bestCombo) {
+      const entry = {
+        name: playerName || 'Player',
+        score: Math.floor(score),
+        combo: Number(bestCombo.toFixed(1)),
+        mode: state.mode,
+        room: state.room,
+        ts: Date.now()
+      };
+      saveLocalLeaderboard(entry);
+
+      if (state.cloudEnabled && state.firestoreDb && state.firestoreAddDoc) {
+        try {
+          const colRef = state.firestoreCollection(state.firestoreDb, 'pulse_arena_scores');
+          await state.firestoreAddDoc(colRef, entry);
+        } catch (err) {
+          console.warn('Cloud score sync failed:', err);
+        }
+      }
+    }
+
+    function renderLeaderboard() {
+      const topScore = state.leaderboard.length ? state.leaderboard[0].score : 0;
+      hudHigh.textContent = topScore.toLocaleString();
+
+      if (!state.leaderboard.length) {
+        leaderboardList.innerHTML = `
+          <div class="text-xs text-slate-400 bg-slate-900/60 border border-slate-800 rounded-xl p-3 text-center">
+            No scores yet in <span class="text-slate-200 font-semibold">${state.room}</span>. Play a round to claim #1!
+          </div>
+        `;
+        return;
+      }
+
+      leaderboardList.innerHTML = state.leaderboard.slice(0, 8).map((row, idx) => {
+        const medal = idx === 0 ? 'text-amber-300' : idx === 1 ? 'text-slate-200' : idx === 2 ? 'text-amber-600' : 'text-slate-500';
+        return `
+          <div class="flex items-center justify-between gap-2 bg-slate-900/75 border border-slate-800/90 rounded-xl px-3 py-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="text-xs font-extrabold w-5 ${medal}">#${idx + 1}</span>
+              <div class="truncate">
+                <div class="text-xs font-bold text-white truncate">${escapeHtml(row.name)}</div>
+                <div class="text-[10px] text-slate-400">${row.mode === 'pass' ? 'Pass & Play' : 'Solo'} • ${row.combo}x</div>
+              </div>
+                        </div>
+            <div class="text-sm font-extrabold text-cyan-300 tabular-nums">${Number(row.score).toLocaleString()}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, (m) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    // --- Canvas Sizing ---
+    function resizeCanvas() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      state.width = Math.max(320, rect.width);
+      state.height = Math.max(240, rect.height);
+      canvas.width = Math.floor(state.width * dpr);
+      canvas.height = Math.floor(state.height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      state.player.x = Math.min(Math.max(state.player.x, state.player.r), state.width - state.player.r);
+      state.player.y = Math.min(Math.max(state.player.y, state.player.r), state.height - state.player.r);
+    }
+
+    // --- Entities ---
+    function spawnOrb() {
+      const pad = 32;
+      state.orbs.push({
+        x: pad + Math.random() * (state.width - pad * 2),
+        y: pad + Math.random() * (state.height - pad * 2),
+        r: 9,
+        pulse: Math.random() * Math.PI * 2
+      });
+    }
+
+    function spawnHazard() {
+      const edge = Math.floor(Math.random() * 4);
+      let x = 0, y = 0;
+      if (edge === 0) { x = Math.random() * state.width; y = -16; }
+      if (edge === 1) { x = state.width + 16; y = Math.random() * state.height; }
+      if (edge === 2) { x = Math.random() * state.width; y = state.height + 16; }
+      if (edge === 3) { x = -16; y = Math.random() * state.height; }
+
+      const angle = Math.atan2(state.player.y - y, state.player.x - x) + (Math.random() - 0.5) * 0.55;
+      const speed = 135 + Math.min(state.score * 0.12, 220) + Math.random() * 65;
+      state.hazards.push({
+        x, y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        r: 11 + Math.random() * 6,
+        rot: Math.random() * Math.PI * 2
+      });
+    }
+
+    function burstParticles(x, y, color, count = 14) {
+      for (let i = 0; i < count; i++) {
+        const a = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+        const sp = 60 + Math.random() * 190;
+        state.particles.push({
+          x, y,
+          vx: Math.cos(a) * sp,
+          vy: Math.sin(a) * sp,
+          life: 0.45 + Math.random() * 0.25,
+          maxLife: 0.7,
+          color
+        });
+      }
+    }
+
+    // --- Game Flow ---
+    function syncHud() {
+      const activeName = state.players[state.activePlayerIndex] || 'Player 1';
+      hudPlayer.textContent = activeName;
+      hudScore.textContent = Math.floor(state.score).toLocaleString();
+      hudCombo.textContent = `${state.combo.toFixed(1)}x`;
+      pauseBtn.textContent = state.paused ? 'Resume' : 'Pause';
+    }
+
+    function resetRound() {
+      state.score = 0;
+      state.combo = 1.0;
+      state.bestCombo = 1.0;
+      state.comboTimer = 0;
+      state.spawnTimer = 0;
+      state.gameOver = false;
+      state.paused = false;
+      state.orbs = [];
+      state.hazards = [];
+      state.particles = [];
+      state.player.x = state.width / 2;
+      state.player.y = state.height / 2;
+      for (let i = 0; i < 4; i++) spawnOrb();
+      syncHud();
+    }
+
+    function startRun() {
+      state.players = [
+        p1Input.value.trim() || 'Player 1',
+        p2Input.value.trim() || 'Player 2'
+      ];
+      resetRound();
+      state.running = true;
+      overlay.classList.add('hidden');
+      nextTurnBtn.classList.add('hidden');
+      roundSummary.classList.add('hidden');
+      roundSummary.classList.remove('grid');
+      sound.start();
+    }
+
+    function endRun() {
+      state.running = false;
+      state.gameOver = true;
+      sound.hit();
+      burstParticles(state.player.x, state.player.y, '#fb7185', 26);
+
+      const activeName = state.players[state.activePlayerIndex] || 'Player 1';
+      submitScore(activeName, state.score, state.bestCombo);
+
+      overlayBadge.textContent = 'Run Complete';
+      overlayTitle.textContent = `${activeName} Finished!`;
+      overlayDesc.textContent = state.mode === 'pass'
+        ? 'Pass the device to the next player to beat this score.'
+        : 'Great pulse! Ready for another run?';
+
+      summaryScore.textContent = Math.floor(state.score).toLocaleString();
+      summaryCombo.textContent = `${state.bestCombo.toFixed(1)}x`;
+      roundSummary.classList.remove('hidden');
+      roundSummary.classList.add('grid');
+
+      startBtn.textContent = 'Play Again';
+      if (state.mode === 'pass') {
+        nextTurnBtn.classList.remove('hidden');
+      } else {
+        nextTurnBtn.classList.add('hidden');
+      }
+      overlay.classList.remove('hidden');
+    }
+
+    // --- Update & Render ---
+    function update(dt) {
+      if (!state.running || state.paused) return;
+
+      // Movement
+      let dx = 0, dy = 0;
+      if (state.keys.has('ArrowLeft') || state.keys.has('KeyA')) dx -= 1;
+      if (state.keys.has('ArrowRight') || state.keys.has('KeyD')) dx += 1;
+      if (state.keys.has('ArrowUp') || state.keys.has('KeyW')) dy -= 1;
+      if (state.keys.has('ArrowDown') || state.keys.has('KeyS')) dy += 1;
+
+      if (dx !== 0 || dy !== 0) {
+        const len = Math.hypot(dx, dy);
+        state.player.x += (dx / len) * state.player.speed * dt;
+        state.player.y += (dy / len) * state.player.speed * dt;
+      } else if (state.pointerActive && state.pointerTarget) {
+        const toX = state.pointerTarget.x - state.player.x;
+        const toY = state.pointerTarget.y - state.player.y;
+        const dist = Math.hypot(toX, toY);
+        if (dist > 4) {
+          const step = Math.min(dist, state.player.speed * 1.15 * dt);
+          state.player.x += (toX / dist) * step;
+          state.player.y += (toY / dist) * step;
+        }
+      }
+
+      state.player.x = Math.min(Math.max(state.player.x, state.player.r + 4), state.width - state.player.r - 4);
+      state.player.y = Math.min(Math.max(state.player.y, state.player.r + 4), state.height - state.player.r - 4);
+
+      // Combo decay
+      if (state.comboTimer > 0) {
+        state.comboTimer -= dt;
+        if (state.comboTimer <= 0) state.combo = 1.0;
+      }
+
+      // Passive survival score
+      state.score += dt * 18 * state.combo;
+
+      // Spawning
+      state.spawnTimer += dt;
+      const hazardInterval = Math.max(0.32, 1.05 - state.score * 0.0005);
+      if (state.spawnTimer >= hazardInterval) {
+        state.spawnTimer = 0;
+        spawnHazard();
+        if (state.orbs.length < 3) spawnOrb();
+      }
+
+      // Orbs
+      for (let i = state.orbs.length - 1; i >= 0; i--) {
+        const orb = state.orbs[i];
+        orb.pulse += dt * 5;
+        if (Math.hypot(orb.x - state.player.x, orb.y - state.player.y) < orb.r + state.player.r + 4) {
+          state.combo = Math.min(8.0, state.combo + 0.4);
+          state.bestCombo = Math.max(state.bestCombo, state.combo);
+          state.comboTimer = 3.6;
+          state.score += 120 * state.combo;
+          sound.collect(state.combo);
+          burstParticles(orb.x, orb.y, '#22d3ee', 12);
+          state.orbs.splice(i, 1);
+          spawnOrb();
+        }
+      }
+
+      // Hazards
+      for (let i = state.hazards.length - 1; i >= 0; i--) {
+        const h = state.hazards[i];
+        h.x += h.vx * dt;
+        h.y += h.vy * dt;
+        h.rot += dt * 4.2;
+
+        if (Math.hypot(h.x - state.player.x, h.y - state.player.y) < h.r + state.player.r - 3) {
+          endRun();
+          return;
+        }
+        if (h.x < -80 || h.x > state.width + 80 || h.y < -80 || h.y > state.height + 80) {
+          state.hazards.splice(i, 1);
+        }
+      }
+
+      // Particles
+      for (let i = state.particles.length - 1; i >= 0; i--) {
+        const p = state.particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.life -= dt;
+        if (p.life <= 0) state.particles.splice(i, 1);
+      }
+
+      syncHud();
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, state.width, state.height);
+
+      // Subtle arena grid
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
+      ctx.lineWidth = 1;
+      const step = 40;
+      for (let x = 0; x < state.width; x += step) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, state.height); ctx.stroke();
+      }
+      for (let y = 0; y < state.height; y += step) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(state.width, y); ctx.stroke();
+      }
+
+      // Energy Orbs
+      for (const orb of state.orbs) {
+        const glow = orb.r + Math.sin(orb.pulse) * 3;
+        ctx.fillStyle = 'rgba(34, 211, 238, 0.18)';
+        ctx.beginPath(); ctx.arc(orb.x, orb.y, glow + 6, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#22d3ee';
+        ctx.beginPath(); ctx.arc(orb.x, orb.y, orb.r, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // Hazards
+      for (const h of state.hazards) {
+        ctx.save();
+        ctx.translate(h.x, h.y);
+        ctx.rotate(h.rot);
+        ctx.fillStyle = '#fb7185';
+        ctx.shadowColor = 'rgba(251, 113, 133, 0.6)';
+        ctx.shadowBlur = 12;
+        ctx.beginPath();
+        for (let i = 0; i < 4; i++) {
+          const a = (Math.PI / 2) * i;
+          const px = Math.cos(a) * h.r * 1.25;
+          const py = Math.sin(a) * h.r * 1.25;
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Player
+      const pColor = state.mode === 'pass' && state.activePlayerIndex === 1 ? '#e879f9' : '#38bdf8';
+      ctx.save();
+      ctx.fillStyle = pColor;
+      ctx.shadowColor = pColor;
+      ctx.shadowBlur = 18;
+      ctx.beginPath();
+      ctx.arc(state.player.x, state.player.y, state.player.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(state.player.x, state.player.y, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Particles
+      for (const p of state.particles) {
+        ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      if (state.paused && state.running) {
+        ctx.fillStyle = 'rgba(2, 6, 23, 0.55)';
+        ctx.fillRect(0, 0, state.width, state.height);
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = '800 28px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('PAUSED', state.width / 2, state.height / 2);
+      }
+    }
+
+    // --- Main Loop ---
+    let lastTime = performance.now();
+    function loop(now) {
+      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      lastTime = now;
+      update(dt);
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    // --- Event Listeners ---
+    window.addEventListener('resize', resizeCanvas);
+    window.addEventListener('keydown', (e) => {
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
+        e.preventDefault();
+      }
+      state.keys.add(e.code);
+      if (e.code === 'Space' && state.running) {
+        state.paused = !state.paused;
+        syncHud();
+      }
+      if (e.code === 'KeyR') {
+        startRun();
+      }
+    });
+    window.addEventListener('keyup', (e) => state.keys.delete(e.code));
+
+    function updatePointer(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      state.pointerTarget = { x: clientX - rect.left, y: clientY - rect.top };
+    }
+    canvas.addEventListener('pointerdown', (e) => {
+      state.pointerActive = true;
+      updatePointer(e.clientX, e.clientY);
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (state.pointerActive) updatePointer(e.clientX, e.clientY);
+    });
+    window.addEventListener('pointerup', () => {
+      state.pointerActive = false;
+    });
+
+    startBtn.addEventListener('click', startRun);
+    nextTurnBtn.addEventListener('click', () => {
+      state.activePlayerIndex = (state.activePlayerIndex + 1) % 2;
+      startRun();
+    });
+    pauseBtn.addEventListener('click', () => {
+      if (!state.running) return;
+      state.paused = !state.paused;
+      syncHud();
+    });
+    restartBtn.addEventListener('click', startRun);
+
+    soundBtn.addEventListener('click', () => {
+      sound.enabled = !sound.enabled;
+      soundBtn.textContent = sound.enabled ? 'Sound: ON' : 'Sound: OFF';
+    });
+
+    modeSoloBtn.addEventListener('click', () => {
+      state.mode = 'solo';
+      state.activePlayerIndex = 0;
+      p2Field.classList.add('hidden');
+      modeSoloBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-cyan-500 text-slate-950 shadow';
+      modePassBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white';
+      syncHud();
+    });
+
+    modePassBtn.addEventListener('click', () => {
+      state.mode = 'pass';
+      p2Field.classList.remove('hidden');
+      modePassBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-fuchsia-500 text-white shadow';
+      modeSoloBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white';
+      syncHud();
+    });
+
+    roomInput.addEventListener('change', () => {
+      const cleaned = (roomInput.value.trim().toUpperCase() || 'ROOM-A1').replace(/[^A-Z0-9_-]/g, '');
+      state.room = cleaned || 'ROOM-A1';
+      roomInput.value = state.room;
+      roomPill.textContent = state.room;
+      loadLocalLeaderboard();
+      if (state.cloudEnabled) subscribeCloudLeaderboard();
+      showToast(`Switched to ${state.room}`);
+    });
+
+    copyRoomBtn.addEventListener('click', () => {
+      const helper = document.createElement('textarea');
+      helper.value = state.room;
+      document.body.appendChild(helper);
+      helper.select();
+      document.execCommand('copy');
+      document.body.removeChild(helper);
+      showToast(`Copied room code: ${state.room}`);
+    });
+
+    clearBoardBtn.addEventListener('click', () => {
+      localStorage.removeItem(getStorageKey());
+      state.leaderboard = [];
+      renderLeaderboard();
+      showToast('Local room leaderboard cleared');
+    });
+
+    // --- Boot ---
+    resizeCanvas();
+    loadLocalLeaderboard();
+    initOptionalFirebase();
+    syncHud();
+    requestAnimationFrame(loop);
+  </script>
 </body>
 </html>
+    
