@@ -1,870 +1,2437 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Pulse Arena</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <style>
-    :root {
-      color-scheme: dark;
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Mochi's Morning Bakery — Cozy ASMR Painting</title>
+<style>
+  :root {
+    --ink: #4a372c;
+    --ink-soft: rgba(74, 55, 44, 0.72);
+    --paper: rgba(251, 245, 234, 0.9);
+    --paper-solid: #fbf5ea;
+    --border: rgba(98, 72, 54, 0.24);
+    --accent: #c97b53;
+    --accent-soft: #e9bfa2;
+    --sage: #7a9479;
+    --sage-soft: #d7e2d3;
+    --butter: #e7be6e;
+    --shadow: 0 8px 24px rgba(74, 52, 36, 0.12);
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #efe4d2;
+    font-family: "Georgia", "Hiragino Mincho ProN", "Yu Mincho", serif;
+    color: var(--ink);
+  }
+
+  #app {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  canvas#scene {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+    touch-action: none;
+  }
+
+  /* Soft top floating controls */
+  .top-hud {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    right: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  .hud-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    pointer-events: auto;
+    flex-wrap: wrap;
+  }
+
+  .pill-bar {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    background: var(--paper);
+    border: 1.5px solid var(--border);
+    border-radius: 999px;
+    padding: 4px;
+    box-shadow: var(--shadow);
+    backdrop-filter: blur(8px);
+  }
+
+  .brand-chip {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    background: var(--paper);
+    border: 1.5px solid var(--border);
+    border-radius: 999px;
+    padding: 6px 14px;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    box-shadow: var(--shadow);
+    backdrop-filter: blur(8px);
+    color: var(--ink);
+  }
+
+  .btn {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: var(--ink-soft);
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 6px 11px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background 0.18s ease, color 0.18s ease, transform 0.12s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+  }
+
+  .btn:hover {
+    background: rgba(122, 100, 82, 0.1);
+    color: var(--ink);
+  }
+
+  .btn:active {
+    transform: scale(0.96);
+  }
+
+  .btn.active {
+    background: var(--ink);
+    color: #fbf5ea;
+  }
+
+  .btn.sage.active {
+    background: var(--sage);
+    color: #fcfaf4;
+  }
+
+  .btn.accent {
+    background: var(--accent);
+    color: #fffaf3;
+  }
+
+  .btn.accent:hover {
+    background: #b96d46;
+    color: #fffaf3;
+  }
+
+  .btn.icon-btn {
+    padding: 6px 10px;
+  }
+
+  /* Gentle instruction toast */
+  .prompt-pill {
+    position: absolute;
+    top: 66px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--paper);
+    border: 1.5px solid var(--border);
+    border-radius: 999px;
+    padding: 7px 16px;
+    box-shadow: var(--shadow);
+    backdrop-filter: blur(8px);
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    pointer-events: none;
+    z-index: 9;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+    max-width: calc(100vw - 24px);
+    text-align: center;
+  }
+
+  .progress-track {
+    width: 68px;
+    height: 7px;
+    border-radius: 999px;
+    background: rgba(74, 55, 44, 0.14);
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #d89b65, #c97b53);
+    transition: width 0.12s linear;
+  }
+
+  /* Subtle sound unlock chip */
+  .sound-hint {
+    position: absolute;
+    bottom: 84px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(74, 55, 44, 0.88);
+    color: #fbf5ea;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 7px 14px;
+    border-radius: 999px;
+    box-shadow: 0 6px 18px rgba(48, 32, 22, 0.24);
+    pointer-events: auto;
+    cursor: pointer;
+    z-index: 11;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: opacity 0.35s ease, transform 0.35s ease;
+  }
+
+  .sound-hint.hidden {
+    opacity: 0;
+    transform: translateX(-50%) translateY(8px);
+    pointer-events: none;
+  }
+
+  /* Bottom step dock */
+  .bottom-hud {
+    position: absolute;
+    bottom: 14px;
+    left: 12px;
+    right: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    pointer-events: none;
+    z-index: 10;
+    flex-wrap: wrap;
+  }
+
+  .step-dock {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    background: var(--paper);
+    border: 1.5px solid var(--border);
+    border-radius: 999px;
+    padding: 5px;
+    box-shadow: var(--shadow);
+    backdrop-filter: blur(8px);
+    pointer-events: auto;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .step-dock::-webkit-scrollbar {
+    display: none;
+  }
+
+  .step-btn {
+    appearance: none;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--ink-soft);
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 7px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.18s ease;
+    white-space: nowrap;
+  }
+
+  .step-btn:hover {
+    background: rgba(122, 100, 82, 0.1);
+    color: var(--ink);
+  }
+
+  .step-btn.done {
+    color: #4f6b4e;
+    background: rgba(122, 148, 121, 0.16);
+  }
+
+  .step-btn.active {
+    background: var(--accent);
+    color: #fffaf3;
+    box-shadow: 0 3px 10px rgba(176, 98, 56, 0.28);
+  }
+
+  .step-num {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10.5px;
+    font-weight: 700;
+    background: rgba(74, 55, 44, 0.12);
+    color: inherit;
+  }
+
+  .step-btn.active .step-num {
+    background: rgba(255, 250, 243, 0.28);
+  }
+
+  .step-btn.done:not(.active) .step-num {
+    background: rgba(79, 107, 78, 0.22);
+  }
+
+  .action-pill {
+    pointer-events: auto;
+    background: var(--paper);
+    border: 1.5px solid var(--border);
+    border-radius: 999px;
+    padding: 5px;
+    box-shadow: var(--shadow);
+    backdrop-filter: blur(8px);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  @media (max-width: 720px) {
+    .brand-chip span.sub {
+      display: none;
     }
-    body {
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
-      background: radial-gradient(circle at 20% 10%, #172554 0%, #090d16 45%, #05070d 100%);
-      min-height: 100vh;
-      overflow-x: hidden;
+    .prompt-pill {
+      top: 108px;
+      font-size: 12px;
+      padding: 6px 12px;
     }
-    .glass-panel {
-      background: rgba(15, 23, 42, 0.78);
-      backdrop-filter: blur(14px);
-      border: 1px solid rgba(148, 163, 184, 0.16);
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    .btn {
+      font-size: 11.5px;
+      padding: 5px 9px;
     }
-    .neon-btn {
-      transition: transform 140ms ease, box-shadow 180ms ease, background-color 180ms ease;
+    .step-btn {
+      font-size: 11.5px;
+      padding: 6px 9px;
     }
-    .neon-btn:hover {
-      transform: translateY(-1px);
+    .sound-hint {
+      bottom: 74px;
+      font-size: 11.5px;
     }
-    .neon-btn:active {
-      transform: translateY(1px) scale(0.98);
-    }
-    #gameCanvas {
-      display: block;
-      width: 100%;
-      height: 100%;
-      touch-action: none;
-    }
-  </style>
+  }
+</style>
 </head>
-<body class="text-slate-100 antialiased selection:bg-cyan-500/30 selection:text-cyan-200">
-  <div class="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6 flex flex-col gap-4">
-    <!-- Top Header -->
-    <header class="glass-panel rounded-2xl px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-400 via-blue-500 to-fuchsia-500 flex items-center justify-center shadow-lg shadow-cyan-500/25">
-          <svg class="w-5 h-5 text-slate-950" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-            <circle cx="12" cy="12" r="3" />
-            <path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1" />
-          </svg>
-        </div>
-        <div>
-          <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white">Pulse Arena</h1>
-          <p class="text-xs text-slate-400">Dodge hazards, chain energy orbs, claim the room crown</p>
-        </div>
+<body>
+<div id="app">
+  <canvas id="scene" aria-label="Cozy hand-painted 2D ASMR baking scene with Mochi the bunny baker and Pip the sleepy tabby cat"></canvas>
+
+  <div class="top-hud">
+    <div class="hud-group">
+      <div class="brand-chip">
+        <span>🥐</span>
+        <span>Mochi’s Bakery</span>
+        <span class="sub" style="font-weight:400;opacity:0.65;font-size:12px;">ASMR</span>
       </div>
-
-      <!-- Controls Bar -->
-      <div class="flex flex-wrap items-center gap-2">
-        <div class="flex items-center bg-slate-900/90 border border-slate-700/70 rounded-xl p-1">
-          <button id="modeSoloBtn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-cyan-500 text-slate-950 shadow">
-            Solo
-          </button>
-          <button id="modePassBtn" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white">
-            Pass &amp; Play
-          </button>
-        </div>
-
-        <button id="pauseBtn" class="neon-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600/60 text-slate-100">
-          Pause
-        </button>
-        <button id="restartBtn" class="neon-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600/60 text-slate-100">
-          Restart
-        </button>
-        <button id="soundBtn" aria-label="Toggle sound" class="neon-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-emerald-300">
-          Sound: ON
-        </button>
+      <div class="pill-bar" role="tablist" aria-label="Choose a pastry recipe">
+        <button class="btn active" id="recipe-bread" data-recipe="bread">Milk Bread</button>
+        <button class="btn" id="recipe-croissant" data-recipe="croissant">Croissant</button>
+        <button class="btn" id="recipe-cinnamon" data-recipe="cinnamon">Cinnamon Roll</button>
       </div>
-    </header>
+    </div>
 
-    <!-- Main Grid -->
-    <main class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-      <!-- Arena Column -->
-      <section class="lg:col-span-8 flex flex-col gap-3">
-        <!-- Score HUD -->
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-          <div class="glass-panel rounded-xl px-3.5 py-2.5">
-            <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Active Player</div>
-            <div id="hudPlayer" class="text-sm sm:text-base font-bold text-cyan-300 truncate">Player 1</div>
-          </div>
-          <div class="glass-panel rounded-xl px-3.5 py-2.5">
-            <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Score</div>
-            <div id="hudScore" class="text-sm sm:text-base font-extrabold text-white tabular-nums">0</div>
-          </div>
-          <div class="glass-panel rounded-xl px-3.5 py-2.5">
-            <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Combo</div>
-            <div id="hudCombo" class="text-sm sm:text-base font-extrabold text-fuchsia-300 tabular-nums">1.0x</div>
-          </div>
-          <div class="glass-panel rounded-xl px-3.5 py-2.5">
-            <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">High Score</div>
-            <div id="hudHigh" class="text-sm sm:text-base font-extrabold text-amber-300 tabular-nums">0</div>
-          </div>
-        </div>
-
-        <!-- Canvas Wrapper -->
-        <div class="glass-panel relative rounded-2xl overflow-hidden aspect-[16/10] min-h-[320px] sm:min-h-[420px]">
-          <canvas id="gameCanvas"></canvas>
-
-          <!-- Start / Round Over Overlay -->
-          <div id="overlay" class="absolute inset-0 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
-            <div class="max-w-md w-full glass-panel rounded-2xl p-6 text-center space-y-4">
-              <div id="overlayBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-cyan-500/15 text-cyan-300 border border-cyan-400/30">
-                Ready to Pulse
-              </div>
-              <h2 id="overlayTitle" class="text-2xl font-extrabold text-white">Enter the Arena</h2>
-              <p id="overlayDesc" class="text-sm text-slate-300 leading-relaxed">
-                Move with <span class="text-cyan-300 font-semibold">WASD / Arrow Keys</span> or <span class="text-cyan-300 font-semibold">drag/touch</span>. Collect glowing orbs to build your combo and dodge crimson pulse hazards.
-              </p>
-
-              <div id="roundSummary" class="hidden grid-cols-2 gap-2 text-left bg-slate-900/80 border border-slate-700/70 rounded-xl p-3">
-                <div>
-                  <div class="text-[11px] text-slate-400">Final Score</div>
-                  <div id="summaryScore" class="text-lg font-extrabold text-white">0</div>
-                </div>
-                <div>
-                  <div class="text-[11px] text-slate-400">Best Combo</div>
-                  <div id="summaryCombo" class="text-lg font-extrabold text-fuchsia-300">1.0x</div>
-                </div>
-              </div>
-
-              <div class="flex flex-col sm:flex-row gap-2.5 pt-1">
-                <button id="startBtn" class="neon-btn flex-1 py-3 px-4 rounded-xl font-bold text-sm bg-gradient-to-r from-cyan-400 to-blue-500 text-slate-950 shadow-lg shadow-cyan-500/25">
-                  Start Run
-                </button>
-                <button id="nextTurnBtn" class="neon-btn hidden flex-1 py-3 px-4 rounded-xl font-bold text-sm bg-gradient-to-r from-fuchsia-500 to-purple-500 text-white shadow-lg shadow-fuchsia-500/25">
-                  Next Player Turn
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Mobile Touch Pad Hint / Quick Controls -->
-        <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400 px-1">
-          <span>Tip: Space to Pause • R to Restart • Drag anywhere on the arena for mobile play</span>
-          <span id="syncStatus" class="text-emerald-400 font-medium">Leaderboard: Local Fallback</span>
-        </div>
-      </section>
-
-      <!-- Sidebar: Room, Nicknames & Leaderboard -->
-      <aside class="lg:col-span-4 flex flex-col gap-4">
-        <!-- Room & Players -->
-        <div class="glass-panel rounded-2xl p-4 sm:p-5 space-y-3.5">
-          <div class="flex items-center justify-between">
-            <h2 class="text-sm font-bold uppercase tracking-wider text-slate-200">Room &amp; Players</h2>
-            <span id="roomPill" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-500/15 text-blue-300 border border-blue-400/30">
-              ROOM-A1
-            </span>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2.5">
-            <div>
-              <label for="roomInput" class="block text-xs text-slate-400 mb-1">Room Code</label>
-              <div class="flex gap-2">
-                <input id="roomInput" type="text" maxlength="16" value="ROOM-A1" class="flex-1 bg-slate-900/90 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white uppercase focus:outline-none focus:border-cyan-400" />
-                <button id="copyRoomBtn" class="neon-btn px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600/70">
-                  Copy
-                </button>
-              </div>
-            </div>
-
-            <div>
-              <label for="p1Input" class="block text-xs text-slate-400 mb-1">Player 1 Nickname</label>
-              <input id="p1Input" type="text" maxlength="18" value="Player 1" class="w-full bg-slate-900/90 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-400" />
-            </div>
-
-            <div id="p2Field" class="hidden">
-              <label for="p2Input" class="block text-xs text-slate-400 mb-1">Player 2 Nickname (Pass &amp; Play)</label>
-              <input id="p2Input" type="text" maxlength="18" value="Player 2" class="w-full bg-slate-900/90 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-fuchsia-400" />
-            </div>
-          </div>
-
-          <div id="toastMsg" class="hidden text-xs rounded-xl px-3 py-2 bg-cyan-500/15 border border-cyan-400/30 text-cyan-200"></div>
-        </div>
-
-        <!-- Leaderboard -->
-        <div class="glass-panel rounded-2xl p-4 sm:p-5 space-y-3">
-          <div class="flex items-center justify-between">
-            <h2 class="text-sm font-bold uppercase tracking-wider text-slate-200">Shared Leaderboard</h2>
-            <button id="clearBoardBtn" class="text-[11px] text-slate-400 hover:text-rose-300 transition">
-              Reset Local
-            </button>
-          </div>
-          <div id="leaderboardList" class="space-y-2">
-            <!-- Populated dynamically -->
-          </div>
-        </div>
-      </aside>
-    </main>
+    <div class="hud-group">
+      <div class="pill-bar" aria-label="Ambient ASMR controls">
+        <button class="btn sage active" id="toggle-rain" title="Toggle soft morning rain">🌧 Rain</button>
+        <button class="btn sage active" id="toggle-purr" title="Toggle Pip the cat's gentle purr">🐱 Purr</button>
+        <button class="btn icon-btn" id="toggle-mute" title="Mute or unmute ASMR sound">🔊 Sound</button>
+      </div>
+    </div>
   </div>
 
-  <!-- Optional Firebase Config Hook (leave null to use localStorage fallback automatically) -->
-  <script>
-    window.PULSE_ARENA_FIREBASE_CONFIG = null;
-  </script>
+  <div class="prompt-pill" id="prompt-pill">
+    <span id="prompt-text">Move or hold over the bowl to sift flour</span>
+    <div class="progress-track" aria-hidden="true">
+      <div class="progress-fill" id="progress-fill"></div>
+    </div>
+  </div>
 
-  <script type="module">
-    /**
-     * Pulse Arena - Self-contained responsive arcade game.
-     * Supports Solo & Pass-and-Play modes, Web Audio synth SFX,
-     * room/nickname management, localStorage fallback, and optional Firebase sync.
-     */
+  <button class="sound-hint" id="sound-hint" type="button">
+    🎧 Tap anywhere to wake cozy ASMR audio
+  </button>
 
-    // --- DOM References ---
-    const canvas = document.getElementById('gameCanvas');
-    const ctx = canvas.getContext('2d');
-    const overlay = document.getElementById('overlay');
-    const overlayBadge = document.getElementById('overlayBadge');
-    const overlayTitle = document.getElementById('overlayTitle');
-    const overlayDesc = document.getElementById('overlayDesc');
-    const roundSummary = document.getElementById('roundSummary');
-    const summaryScore = document.getElementById('summaryScore');
-    const summaryCombo = document.getElementById('summaryCombo');
-    const startBtn = document.getElementById('startBtn');
-    const nextTurnBtn = document.getElementById('nextTurnBtn');
-    const pauseBtn = document.getElementById('pauseBtn');
-    const restartBtn = document.getElementById('restartBtn');
-    const soundBtn = document.getElementById('soundBtn');
-    const modeSoloBtn = document.getElementById('modeSoloBtn');
-    const modePassBtn = document.getElementById('modePassBtn');
-    const roomInput = document.getElementById('roomInput');
-    const roomPill = document.getElementById('roomPill');
-    const copyRoomBtn = document.getElementById('copyRoomBtn');
-    const p1Input = document.getElementById('p1Input');
-    const p2Input = document.getElementById('p2Input');
-    const p2Field = document.getElementById('p2Field');
-    const toastMsg = document.getElementById('toastMsg');
-    const leaderboardList = document.getElementById('leaderboardList');
-    const clearBoardBtn = document.getElementById('clearBoardBtn');
-    const syncStatus = document.getElementById('syncStatus');
+  <div class="bottom-hud">
+    <div class="step-dock" role="tablist" aria-label="Baking steps">
+      <button class="step-btn active" data-step="0" id="step-btn-0"><span class="step-num">1</span>Sift</button>
+      <button class="step-btn" data-step="1" id="step-btn-1"><span class="step-num">2</span>Whisk</button>
+      <button class="step-btn" data-step="2" id="step-btn-2"><span class="step-num">3</span>Knead</button>
+      <button class="step-btn" data-step="3" id="step-btn-3"><span class="step-num">4</span>Brush</button>
+      <button class="step-btn" data-step="4" id="step-btn-4"><span class="step-num">5</span>Bake</button>
+    </div>
+    <div class="action-pill">
+      <button class="btn accent" id="next-btn" type="button">Next Step →</button>
+    </div>
+  </div>
+</div>
 
-    const hudPlayer = document.getElementById('hudPlayer');
-    const hudScore = document.getElementById('hudScore');
-    const hudCombo = document.getElementById('hudCombo');
-    const hudHigh = document.getElementById('hudHigh');
+<script>
+(() => {
+  'use strict';
 
-    // --- Audio Engine (Web Audio API) ---
-    class SoundEngine {
-      constructor() {
-        this.ctx = null;
-        this.enabled = true;
-      }
-      ensureContext() {
-        if (!this.enabled) return null;
-        if (!this.ctx) {
-          const AudioCtx = window.AudioContext || window.webkitAudioContext;
-          if (AudioCtx) this.ctx = new AudioCtx();
-        }
+  // ---------- Canvas & Responsive Setup ----------
+  const canvas = document.getElementById('scene');
+  const ctx = canvas.getContext('2d');
+
+  // Logical design space: 1200 x 720, scaled cleanly to cover/contain viewport
+  const WORLD_W = 1200;
+  const WORLD_H = 720;
+  let viewScale = 1;
+  let viewOffsetX = 0;
+  let viewOffsetY = 0;
+  let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+  // Offscreen textures built procedurally in code
+  const paperCanvas = document.createElement('canvas');
+  const paperCtx = paperCanvas.getContext('2d');
+
+  function buildPaperTexture() {
+    paperCanvas.width = 256;
+    paperCanvas.height = 256;
+    paperCtx.fillStyle = '#f8f1e4';
+    paperCtx.fillRect(0, 0, 256, 256);
+
+    // Subtle watercolor grain speckles
+    for (let i = 0; i < 4200; i++) {
+      const x = Math.random() * 256;
+      const y = Math.random() * 256;
+      const r = Math.random() * 1.4 + 0.3;
+      const dark = Math.random() > 0.45;
+      paperCtx.fillStyle = dark
+        ? `rgba(125, 96, 70, ${Math.random() * 0.055})`
+        : `rgba(255, 252, 245, ${Math.random() * 0.08})`;
+      paperCtx.beginPath();
+      paperCtx.arc(x, y, r, 0, Math.PI * 2);
+      paperCtx.fill();
+    }
+
+    // Fine cotton paper fibers
+    paperCtx.lineWidth = 0.6;
+    for (let i = 0; i < 90; i++) {
+      const x = Math.random() * 256;
+      const y = Math.random() * 256;
+      const len = 6 + Math.random() * 14;
+      const ang = Math.random() * Math.PI * 2;
+      paperCtx.strokeStyle = `rgba(110, 82, 58, ${0.02 + Math.random() * 0.035})`;
+      paperCtx.beginPath();
+      paperCtx.moveTo(x, y);
+      paperCtx.lineTo(x + Math.cos(ang) * len, y + Math.sin(ang) * len);
+      paperCtx.stroke();
+    }
+  }
+  buildPaperTexture();
+  let paperPattern = null;
+
+  function resize() {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.max(1, Math.floor(w * dpr));
+    canvas.height = Math.max(1, Math.floor(h * dpr));
+    canvas.style.width = w + 'px';
+    canvas.style.height = h + 'px';
+
+    // Contain world cleanly with room for painting edges to bleed naturally
+    const scaleX = w / WORLD_W;
+    const scaleY = h / WORLD_H;
+    viewScale = Math.min(scaleX, scaleY);
+    // Slight fill boost on narrow screens so Mochi stays cozy & prominent
+    if (w < 680) {
+      viewScale = Math.max(scaleY * 0.88, scaleX * 1.15);
+    }
+    viewOffsetX = (w - WORLD_W * viewScale) * 0.5;
+    viewOffsetY = (h - WORLD_H * viewScale) * 0.5;
+    paperPattern = ctx.createPattern(paperCanvas, 'repeat');
+  }
+
+  window.addEventListener('resize', resize);
+  resize();
+
+  function screenToWorld(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    const sx = clientX - rect.left;
+    const sy = clientY - rect.top;
+    return {
+      x: (sx - viewOffsetX) / viewScale,
+      y: (sy - viewOffsetY) / viewScale
+    };
+  }
+
+  // ---------- Painterly 2D Drawing Primitives ----------
+  const INK = '#4a372c';
+
+  function drawWashEllipse(x, y, rx, ry, innerColor, outerColor, rot = 0) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rot);
+    ctx.scale(rx, ry);
+    const g = ctx.createRadialGradient(-0.2, -0.25, 0.1, 0, 0, 1.08);
+    g.addColorStop(0, innerColor);
+    g.addColorStop(1, outerColor);
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(0, 0, 1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawHandEllipse(x, y, rx, ry, fill, stroke = INK, lw = 2.4, rot = 0, wobble = 0.03) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rot);
+    ctx.beginPath();
+    const steps = 20;
+    for (let i = 0; i <= steps; i++) {
+      const a = (i / steps) * Math.PI * 2;
+      const w = 1 + Math.sin(a * 3 + x * 0.05) * wobble + Math.cos(a * 5 - y * 0.04) * (wobble * 0.6);
+      const px = Math.cos(a) * rx * w;
+      const py = Math.sin(a) * ry * w;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    if (fill) {
+      ctx.fillStyle = fill;
+      ctx.fill();
+    }
+    if (stroke && lw > 0) {
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = lw;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawHandRoundRect(x, y, w, h, r, fill, stroke = INK, lw = 2.4) {
+    ctx.save();
+    ctx.beginPath();
+    if (typeof ctx.roundRect === 'function') {
+      ctx.roundRect(x, y, w, h, r);
+    } else {
+      const rr = Array.isArray(r) ? Math.min(r[0] || 0, w / 2, h / 2) : Math.min(r, w / 2, h / 2);
+      ctx.moveTo(x + rr, y);
+      ctx.lineTo(x + w - rr, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + rr);
+      ctx.lineTo(x + w, y + h - rr);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+      ctx.lineTo(x + rr, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - rr);
+      ctx.lineTo(x, y + rr);
+      ctx.quadraticCurveTo(x, y, x + rr, y);
+      ctx.closePath();
+    }
+    if (fill) {
+      ctx.fillStyle = fill;
+      ctx.fill();
+    }
+    if (stroke && lw > 0) {
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = lw;
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawBrushStroke(x1, y1, x2, y2, color, lw, alpha = 1) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = lw;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    const mx = (x1 + x2) * 0.5 + (y2 - y1) * 0.06;
+    const my = (y1 + y2) * 0.5 - (x2 - x1) * 0.06;
+    ctx.quadraticCurveTo(mx, my, x2, y2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // ---------- Procedural Web Audio ASMR Engine ----------
+  class AsmrAudio {
+    constructor() {
+      this.ctx = null;
+      this.master = null;
+      this.noiseBuf = null;
+      this.pinkBuf = null;
+      this.unlocked = false;
+      this.muted = false;
+      this.rainOn = true;
+      this.purrOn = true;
+      this.rainGain = null;
+      this.purrGain = null;
+      this.ovenGain = null;
+      this.lastSift = 0;
+      this.lastWhisk = 0;
+      this.lastBrush = 0;
+      this.lastCrackle = 0;
+    }
+
+    init() {
+      if (this.unlocked) {
         if (this.ctx && this.ctx.state === 'suspended') {
           this.ctx.resume().catch(() => {});
         }
-        return this.ctx;
+        return;
       }
-      tone(freq, duration = 0.12, type = 'sine', gainVal = 0.08, slideTo = null) {
-        const audio = this.ensureContext();
-        if (!audio) return;
-        const now = audio.currentTime;
-        const osc = audio.createOscillator();
-        const gain = audio.createGain();
-        osc.type = type;
-        osc.frequency.setValueAtTime(freq, now);
-        if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
-        gain.gain.setValueAtTime(gainVal, now);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-        osc.connect(gain);
-        gain.connect(audio.destination);
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      this.ctx = new AC();
+      this.master = this.ctx.createGain();
+      this.master.gain.value = this.muted ? 0 : 0.72;
+      this.master.connect(this.ctx.destination);
+
+      // Build white & pink noise buffers
+      const sr = this.ctx.sampleRate;
+      const len = sr * 2.5;
+      this.noiseBuf = this.ctx.createBuffer(1, len, sr);
+      this.pinkBuf = this.ctx.createBuffer(1, len, sr);
+      const wn = this.noiseBuf.getChannelData(0);
+      const pn = this.pinkBuf.getChannelData(0);
+      let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+      for (let i = 0; i < len; i++) {
+        const white = Math.random() * 2 - 1;
+        wn[i] = white;
+        b0 = 0.99886 * b0 + white * 0.0555179;
+        b1 = 0.99332 * b1 + white * 0.0750759;
+        b2 = 0.96900 * b2 + white * 0.1538520;
+        b3 = 0.86650 * b3 + white * 0.3104856;
+        b4 = 0.55000 * b4 + white * 0.5329522;
+        b5 = -0.7616 * b5 - white * 0.0168980;
+        pn[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.05;
+        b6 = white * 0.115926;
+      }
+
+      this.startAmbience();
+      this.unlocked = true;
+      const hint = document.getElementById('sound-hint');
+      if (hint) hint.classList.add('hidden');
+    }
+
+    startAmbience() {
+      // Soft window rain
+      const rainSrc = this.ctx.createBufferSource();
+      rainSrc.buffer = this.pinkBuf;
+      rainSrc.loop = true;
+      const rainFilter = this.ctx.createBiquadFilter();
+      rainFilter.type = 'bandpass';
+      rainFilter.frequency.value = 1150;
+      rainFilter.Q.value = 0.45;
+      this.rainGain = this.ctx.createGain();
+      this.rainGain.gain.value = this.rainOn ? 0.11 : 0;
+      rainSrc.connect(rainFilter);
+      rainFilter.connect(this.rainGain);
+      this.rainGain.connect(this.master);
+      rainSrc.start();
+
+      // Gentle cat purr (26Hz modulated lowpass pink noise + soft hum)
+      const purrSrc = this.ctx.createBufferSource();
+      purrSrc.buffer = this.pinkBuf;
+      purrSrc.loop = true;
+      const purrFilter = this.ctx.createBiquadFilter();
+      purrFilter.type = 'lowpass';
+      purrFilter.frequency.value = 155;
+      const lfo = this.ctx.createOscillator();
+      lfo.type = 'sine';
+      lfo.frequency.value = 24;
+      const lfoGain = this.ctx.createGain();
+      lfoGain.gain.value = 0.06;
+      this.purrGain = this.ctx.createGain();
+      this.purrGain.gain.value = this.purrOn ? 0.16 : 0;
+      lfo.connect(lfoGain);
+      lfoGain.connect(this.purrGain.gain);
+      purrSrc.connect(purrFilter);
+      purrFilter.connect(this.purrGain);
+      this.purrGain.connect(this.master);
+      purrSrc.start();
+      lfo.start();
+
+      // Warm oven hum (active during baking)
+      const ovenSrc = this.ctx.createBufferSource();
+      ovenSrc.buffer = this.pinkBuf;
+      ovenSrc.loop = true;
+      const ovenFilter = this.ctx.createBiquadFilter();
+      ovenFilter.type = 'lowpass';
+      ovenFilter.frequency.value = 240;
+      this.ovenGain = this.ctx.createGain();
+      this.ovenGain.gain.value = 0;
+      ovenSrc.connect(ovenFilter);
+      ovenFilter.connect(this.ovenGain);
+      this.ovenGain.connect(this.master);
+      ovenSrc.start();
+    }
+
+    setMuted(muted) {
+      this.muted = muted;
+      if (this.master && this.ctx) {
+        this.master.gain.setTargetAtTime(muted ? 0 : 0.72, this.ctx.currentTime, 0.06);
+      }
+    }
+
+    setRain(on) {
+      this.rainOn = on;
+      if (this.rainGain && this.ctx) {
+        this.rainGain.gain.setTargetAtTime(on ? 0.11 : 0, this.ctx.currentTime, 0.25);
+      }
+    }
+
+    setPurr(on) {
+      this.purrOn = on;
+      if (this.purrGain && this.ctx) {
+        this.purrGain.gain.setTargetAtTime(on ? 0.16 : 0, this.ctx.currentTime, 0.25);
+      }
+    }
+
+    setOvenHum(level) {
+      if (this.ovenGain && this.ctx) {
+        this.ovenGain.gain.setTargetAtTime(level * 0.2, this.ctx.currentTime, 0.2);
+      }
+    }
+
+    playSift() {
+      if (!this.unlocked || this.muted) return;
+      const now = this.ctx.currentTime;
+      if (now - this.lastSift < 0.085) return;
+      this.lastSift = now;
+
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.noiseBuf;
+      const f = this.ctx.createBiquadFilter();
+      f.type = 'bandpass';
+      f.frequency.setValueAtTime(3100 + Math.random() * 1400, now);
+      f.Q.value = 1.6;
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(0.042, now + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+      src.connect(f);
+      f.connect(g);
+      g.connect(this.master);
+      src.start(now, Math.random() * 1.4, 0.14);
+    }
+
+    playWhisk(intensity = 0.7) {
+      if (!this.unlocked || this.muted) return;
+      const now = this.ctx.currentTime;
+      if (now - this.lastWhisk < 0.11) return;
+      this.lastWhisk = now;
+
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.pinkBuf;
+      const f = this.ctx.createBiquadFilter();
+      f.type = 'bandpass';
+      f.frequency.setValueAtTime(420 + Math.random() * 240, now);
+      f.frequency.exponentialRampToValueAtTime(860 + Math.random() * 260, now + 0.14);
+      f.Q.value = 2.0;
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(0.11 * intensity, now + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+      src.connect(f);
+      f.connect(g);
+      g.connect(this.master);
+      src.start(now, Math.random(), 0.2);
+
+      // Occasional soft ceramic bowl clink
+      if (Math.random() < 0.28) {
+        const osc = this.ctx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(1480 + Math.random() * 340, now);
+        const cg = this.ctx.createGain();
+        cg.gain.setValueAtTime(0.022, now);
+        cg.gain.exponentialRampToValueAtTime(0.0005, now + 0.11);
+        osc.connect(cg);
+        cg.connect(this.master);
         osc.start(now);
-        osc.stop(now + duration);
-      }
-      collect(combo) {
-        const base = 420 + Math.min(combo * 55, 500);
-        this.tone(base, 0.11, 'triangle', 0.09, base * 1.35);
-      }
-      hit() {
-        this.tone(190, 0.34, 'sawtooth', 0.12, 52);
-      }
-      start() {
-        this.tone(330, 0.09, 'sine', 0.07, 660);
-      }
-    }
-    const sound = new SoundEngine();
-
-    // --- Game State ---
-    const state = {
-      mode: 'solo', // 'solo' | 'pass'
-      activePlayerIndex: 0,
-      players: ['Player 1', 'Player 2'],
-      room: 'ROOM-A1',
-      running: false,
-      paused: false,
-      gameOver: false,
-      score: 0,
-      combo: 1.0,
-      bestCombo: 1.0,
-      comboTimer: 0,
-      width: 800,
-      height: 500,
-      player: { x: 400, y: 250, r: 14, vx: 0, vy: 0, speed: 340 },
-      orbs: [],
-      hazards: [],
-      particles: [],
-      spawnTimer: 0,
-      keys: new Set(),
-      pointerActive: false,
-      pointerTarget: null,
-      leaderboard: [],
-      cloudEnabled: false,
-      firestoreDb: null,
-      firestoreAddDoc: null,
-      firestoreCollection: null,
-      firestoreOnSnapshot: null
-    };
-
-    function showToast(msg) {
-      toastMsg.textContent = msg;
-      toastMsg.classList.remove('hidden');
-      clearTimeout(showToast._t);
-      showToast._t = setTimeout(() => toastMsg.classList.add('hidden'), 2400);
-    }
-
-    function getStorageKey() {
-      return `pulse_arena_lb_${state.room}`;
-    }
-
-    function loadLocalLeaderboard() {
-      try {
-        const raw = localStorage.getItem(getStorageKey());
-        const parsed = raw ? JSON.parse(raw) : [];
-        state.leaderboard = Array.isArray(parsed) ? parsed : [];
-      } catch {
-        state.leaderboard = [];
-      }
-      renderLeaderboard();
-    }
-
-    function saveLocalLeaderboard(entry) {
-      state.leaderboard.push(entry);
-      state.leaderboard.sort((a, b) => b.score - a.score);
-      state.leaderboard = state.leaderboard.slice(0, 10);
-      try {
-        localStorage.setItem(getStorageKey(), JSON.stringify(state.leaderboard));
-      } catch {
-        // Ignore storage quota errors
-      }
-      renderLeaderboard();
-    }
-
-    async function initOptionalFirebase() {
-      const cfg = window.PULSE_ARENA_FIREBASE_CONFIG;
-      if (!cfg || !cfg.apiKey || !cfg.projectId) {
-        syncStatus.textContent = 'Leaderboard: Local Fallback';
-        return;
-      }
-      try {
-        const [{ initializeApp }, firestoreMod] = await Promise.all([
-          import('https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js'),
-          import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js')
-        ]);
-        const app = initializeApp(cfg);
-        const db = firestoreMod.getFirestore(app);
-        state.cloudEnabled = true;
-        state.firestoreDb = db;
-        state.firestoreAddDoc = firestoreMod.addDoc;
-        state.firestoreCollection = firestoreMod.collection;
-        state.firestoreOnSnapshot = firestoreMod.onSnapshot;
-        syncStatus.textContent = 'Leaderboard: Firebase Live';
-        subscribeCloudLeaderboard();
-      } catch (err) {
-        console.warn('Firebase init skipped, using localStorage:', err);
-        syncStatus.textContent = 'Leaderboard: Local Fallback';
+        osc.stop(now + 0.12);
       }
     }
 
-    function subscribeCloudLeaderboard() {
-      if (!state.cloudEnabled || !state.firestoreDb) return;
-      const colRef = state.firestoreCollection(state.firestoreDb, 'pulse_arena_scores');
-      state.firestoreOnSnapshot(colRef, (snapshot) => {
-        const rows = [];
-        snapshot.forEach((doc) => {
-          const d = doc.data();
-          if (d && d.room === state.room) rows.push(d);
-        });
-        rows.sort((a, b) => b.score - a.score);
-        state.leaderboard = rows.slice(0, 10);
-        renderLeaderboard();
-      }, () => {
-        syncStatus.textContent = 'Leaderboard: Local Fallback';
-      });
+    playEggTap() {
+      if (!this.unlocked || this.muted) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(520, now);
+      osc.frequency.exponentialRampToValueAtTime(190, now + 0.05);
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.12, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+      osc.connect(g);
+      g.connect(this.master);
+      osc.start(now);
+      osc.stop(now + 0.07);
     }
 
-    async function submitScore(playerName, score, bestCombo) {
-      const entry = {
-        name: playerName || 'Player',
-        score: Math.floor(score),
-        combo: Number(bestCombo.toFixed(1)),
-        mode: state.mode,
-        room: state.room,
-        ts: Date.now()
-      };
-      saveLocalLeaderboard(entry);
+    playKnead() {
+      if (!this.unlocked || this.muted) return;
+      const now = this.ctx.currentTime;
+      // Soft dough thump
+      const osc = this.ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(165 + Math.random() * 25, now);
+      osc.frequency.exponentialRampToValueAtTime(68, now + 0.12);
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.16, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+      osc.connect(g);
+      g.connect(this.master);
+      osc.start(now);
+      osc.stop(now + 0.16);
 
-      if (state.cloudEnabled && state.firestoreDb && state.firestoreAddDoc) {
-        try {
-          const colRef = state.firestoreCollection(state.firestoreDb, 'pulse_arena_scores');
-          await state.firestoreAddDoc(colRef, entry);
-        } catch (err) {
-          console.warn('Cloud score sync failed:', err);
-        }
+      // Gentle flour squish texture
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.noiseBuf;
+      const f = this.ctx.createBiquadFilter();
+      f.type = 'lowpass';
+      f.frequency.setValueAtTime(1000, now);
+      f.frequency.exponentialRampToValueAtTime(340, now + 0.12);
+      const ng = this.ctx.createGain();
+      ng.gain.setValueAtTime(0.045, now);
+      ng.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+      src.connect(f);
+      f.connect(ng);
+      ng.connect(this.master);
+      src.start(now, Math.random(), 0.15);
+    }
+
+    playBrush() {
+      if (!this.unlocked || this.muted) return;
+      const now = this.ctx.currentTime;
+      if (now - this.lastBrush < 0.075) return;
+      this.lastBrush = now;
+
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.noiseBuf;
+      const f = this.ctx.createBiquadFilter();
+      f.type = 'bandpass';
+      f.frequency.setValueAtTime(1950 + Math.random() * 900, now);
+      f.Q.value = 1.25;
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(0.055, now + 0.025);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+      src.connect(f);
+      f.connect(g);
+      g.connect(this.master);
+      src.start(now, Math.random() * 1.2, 0.14);
+
+      // Sparkling sugar crystal micro-ping
+      if (Math.random() < 0.35) {
+        const osc = this.ctx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(2600 + Math.random() * 1800, now);
+        const sg = this.ctx.createGain();
+        sg.gain.setValueAtTime(0.012, now);
+        sg.gain.exponentialRampToValueAtTime(0.0004, now + 0.04);
+        osc.connect(sg);
+        sg.connect(this.master);
+        osc.start(now);
+        osc.stop(now + 0.05);
       }
     }
 
-    function renderLeaderboard() {
-      const topScore = state.leaderboard.length ? state.leaderboard[0].score : 0;
-      hudHigh.textContent = topScore.toLocaleString();
-
-      if (!state.leaderboard.length) {
-        leaderboardList.innerHTML = `
-          <div class="text-xs text-slate-400 bg-slate-900/60 border border-slate-800 rounded-xl p-3 text-center">
-            No scores yet in <span class="text-slate-200 font-semibold">${state.room}</span>. Play a round to claim #1!
-          </div>
-        `;
-        return;
-      }
-
-      leaderboardList.innerHTML = state.leaderboard.slice(0, 8).map((row, idx) => {
-        const medal = idx === 0 ? 'text-amber-300' : idx === 1 ? 'text-slate-200' : idx === 2 ? 'text-amber-600' : 'text-slate-500';
-        return `
-          <div class="flex items-center justify-between gap-2 bg-slate-900/75 border border-slate-800/90 rounded-xl px-3 py-2">
-            <div class="flex items-center gap-2.5 min-w-0">
-              <span class="text-xs font-extrabold w-5 ${medal}">#${idx + 1}</span>
-              <div class="truncate">
-                <div class="text-xs font-bold text-white truncate">${escapeHtml(row.name)}</div>
-                <div class="text-[10px] text-slate-400">${row.mode === 'pass' ? 'Pass & Play' : 'Solo'} • ${row.combo}x</div>
-              </div>
-                        </div>
-            <div class="text-sm font-extrabold text-cyan-300 tabular-nums">${Number(row.score).toLocaleString()}</div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    function escapeHtml(str) {
-      return String(str).replace(/[&<>"']/g, (m) => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-      }[m]));
-    }
-
-    // --- Canvas Sizing ---
-    function resizeCanvas() {
-      const rect = canvas.parentElement.getBoundingClientRect();
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      state.width = Math.max(320, rect.width);
-      state.height = Math.max(240, rect.height);
-      canvas.width = Math.floor(state.width * dpr);
-      canvas.height = Math.floor(state.height * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-      state.player.x = Math.min(Math.max(state.player.x, state.player.r), state.width - state.player.r);
-      state.player.y = Math.min(Math.max(state.player.y, state.player.r), state.height - state.player.r);
-    }
-
-    // --- Entities ---
-    function spawnOrb() {
-      const pad = 32;
-      state.orbs.push({
-        x: pad + Math.random() * (state.width - pad * 2),
-        y: pad + Math.random() * (state.height - pad * 2),
-        r: 9,
-        pulse: Math.random() * Math.PI * 2
-      });
-    }
-
-    function spawnHazard() {
-      const edge = Math.floor(Math.random() * 4);
-      let x = 0, y = 0;
-      if (edge === 0) { x = Math.random() * state.width; y = -16; }
-      if (edge === 1) { x = state.width + 16; y = Math.random() * state.height; }
-      if (edge === 2) { x = Math.random() * state.width; y = state.height + 16; }
-      if (edge === 3) { x = -16; y = Math.random() * state.height; }
-
-      const angle = Math.atan2(state.player.y - y, state.player.x - x) + (Math.random() - 0.5) * 0.55;
-      const speed = 135 + Math.min(state.score * 0.12, 220) + Math.random() * 65;
-      state.hazards.push({
-        x, y,
-        vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed,
-        r: 11 + Math.random() * 6,
-        rot: Math.random() * Math.PI * 2
-      });
-    }
-
-    function burstParticles(x, y, color, count = 14) {
+    playCrackle() {
+      if (!this.unlocked || this.muted) return;
+      const now = this.ctx.currentTime;
+      if (now - this.lastCrackle < 0.12) return;
+      this.lastCrackle = now;
+      const count = 2 + Math.floor(Math.random() * 3);
       for (let i = 0; i < count; i++) {
-        const a = (Math.PI * 2 * i) / count + Math.random() * 0.4;
-        const sp = 60 + Math.random() * 190;
-        state.particles.push({
-          x, y,
-          vx: Math.cos(a) * sp,
-          vy: Math.sin(a) * sp,
-          life: 0.45 + Math.random() * 0.25,
-          maxLife: 0.7,
-          color
+        const t = now + i * (0.02 + Math.random() * 0.035);
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.noiseBuf;
+        const f = this.ctx.createBiquadFilter();
+        f.type = 'highpass';
+        f.frequency.value = 2200 + Math.random() * 1600;
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(0.08, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.028);
+        src.connect(f);
+        f.connect(g);
+        g.connect(this.master);
+        src.start(t, Math.random(), 0.04);
+      }
+    }
+
+    playChime() {
+      if (!this.unlocked || this.muted) return;
+      const now = this.ctx.currentTime;
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((freq, i) => {
+        const t = now + i * 0.09;
+        const osc = this.ctx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, t);
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(0.001, t);
+        g.gain.linearRampToValueAtTime(0.095, t + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.0005, t + 1.35);
+        osc.connect(g);
+        g.connect(this.master);
+        osc.start(t);
+        osc.stop(t + 1.4);
+      });
+    }
+
+    playMeow() {
+      if (!this.unlocked || this.muted) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(620, now);
+      osc.frequency.exponentialRampToValueAtTime(840, now + 0.1);
+      osc.frequency.exponentialRampToValueAtTime(510, now + 0.34);
+      const f = this.ctx.createBiquadFilter();
+      f.type = 'bandpass';
+      f.frequency.value = 1100;
+      f.Q.value = 2.0;
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(0.08, now + 0.04);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+      osc.connect(f);
+      f.connect(g);
+      g.connect(this.master);
+      osc.start(now);
+      osc.stop(now + 0.38);
+    }
+
+    playCrustSlice() {
+      if (!this.unlocked || this.muted) return;
+      const now = this.ctx.currentTime;
+      for (let i = 0; i < 6; i++) {
+        const t = now + i * 0.045;
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.noiseBuf;
+        const f = this.ctx.createBiquadFilter();
+        f.type = 'bandpass';
+        f.frequency.value = 2400 + Math.random() * 1900;
+        f.Q.value = 1.4;
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(0.11, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.055);
+        src.connect(f);
+        f.connect(g);
+        g.connect(this.master);
+        src.start(t, Math.random(), 0.07);
+      }
+    }
+  }
+
+  const audio = new AsmrAudio();
+
+  // ---------- Game / Baking State ----------
+  const RECIPES = {
+    bread: {
+      name: 'Milk Bread',
+      doughColor: '#f5e8cf',
+      bakedColor: '#d99a54',
+      crustColor: '#a86531',
+      glazeColor: 'rgba(248, 212, 128, 0.72)'
+    },
+    croissant: {
+      name: 'Croissant',
+      doughColor: '#f7e5be',
+      bakedColor: '#d78a3d',
+      crustColor: '#9c5220',
+      glazeColor: 'rgba(244, 198, 102, 0.78)'
+    },
+    cinnamon: {
+      name: 'Cinnamon Roll',
+      doughColor: '#f4e4ca',
+      bakedColor: '#cc894c',
+      crustColor: '#7f4421',
+      glazeColor: 'rgba(255, 250, 240, 0.85)'
+    }
+  };
+
+  const STEP_PROMPTS = [
+    'Move or hold over the bowl to sift flour',
+    'Swirl around the bowl to whisk egg & honey',
+    'Press or tap the dough softly to knead it',
+    'Paint across the dough to brush melted butter',
+    'Hold on the oven to warm & bake golden-brown'
+  ];
+
+  const state = {
+    recipe: 'bread',
+    step: 0, // 0: Sift, 1: Whisk, 2: Knead, 3: Brush, 4: Bake
+    progress: [0, 0, 0, 0, 0], // 0..1 per step
+    done: [false, false, false, false, false],
+    bakeComplete: false,
+    sliced: false,
+    time: 0,
+    // Pointer
+    px: 520,
+    py: 480,
+    lastPx: 520,
+    lastPy: 480,
+    pointerDown: false,
+    pointerInside: false,
+    // Animation springs
+    doughSquish: 0,
+    doughSquishVel: 0,
+    sifterShake: 0,
+    whiskAngle: 0,
+    whiskSpeed: 0,
+    bowlPop: 0,
+    catHappy: 0,
+    bunnyHappy: 0,
+    blinkTimer: 2.5,
+    isBlinking: false,
+    ovenGlow: 0.35,
+    chimePlayed: false,
+    brushStrokes: []
+  };
+
+  // Interactive world anchors
+  const BOWL = { x: 520, y: 500, rx: 122, ry: 56 };
+  const DOUGH = { x: 520, y: 506, r: 84 };
+  const OVEN = { x: 970, y: 390, w: 220, h: 250 };
+  const CAT = { x: 778, y: 454 };
+  const BUNNY = { x: 520, y: 308 };
+
+  // Particles
+  const particles = [];
+  const steam = [];
+  const dust = [];
+  const rainDrops = [];
+
+  for (let i = 0; i < 28; i++) {
+    dust.push({
+      x: 60 + Math.random() * 680,
+      y: 60 + Math.random() * 440,
+      r: 1.4 + Math.random() * 2.4,
+      vx: 6 + Math.random() * 10,
+      vy: 2 + Math.random() * 6,
+      alpha: 0.25 + Math.random() * 0.45,
+      phase: Math.random() * Math.PI * 2
+    });
+  }
+
+  for (let i = 0; i < 36; i++) {
+    rainDrops.push({
+      x: Math.random() * 220,
+      y: Math.random() * 260,
+      len: 10 + Math.random() * 16,
+      speed: 220 + Math.random() * 140
+    });
+  }
+
+  function spawnParticle(x, y, type, count = 1) {
+    for (let i = 0; i < count; i++) {
+      if (type === 'flour') {
+        particles.push({
+          type,
+          x: x + (Math.random() - 0.5) * 44,
+          y: y + (Math.random() - 0.5) * 14,
+          vx: (Math.random() - 0.5) * 32,
+          vy: 28 + Math.random() * 55,
+          r: 2 + Math.random() * 4.5,
+          alpha: 0.78,
+          life: 1.0,
+          decay: 0.55 + Math.random() * 0.45
+        });
+      } else if (type === 'sparkle') {
+        particles.push({
+          type,
+          x: x + (Math.random() - 0.5) * 38,
+          y: y + (Math.random() - 0.5) * 24,
+          vx: (Math.random() - 0.5) * 24,
+          vy: -18 - Math.random() * 34,
+          r: 2 + Math.random() * 3.5,
+          alpha: 0.95,
+          life: 1.0,
+          decay: 1.1 + Math.random() * 0.6
+        });
+      } else if (type === 'puff') {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 25 + Math.random() * 65;
+        particles.push({
+          type,
+          x,
+          y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd * 0.4 - 22,
+          r: 6 + Math.random() * 10,
+          alpha: 0.55,
+          life: 1.0,
+          decay: 1.3 + Math.random() * 0.4
+        });
+      } else if (type === 'heart') {
+        particles.push({
+          type,
+          x: x + (Math.random() - 0.5) * 24,
+          y,
+          vx: (Math.random() - 0.5) * 14,
+          vy: -32 - Math.random() * 20,
+          r: 8 + Math.random() * 4,
+          alpha: 0.95,
+          life: 1.0,
+          decay: 0.75
+        });
+      } else if (type === 'crumb') {
+        particles.push({
+          type,
+          x: x + (Math.random() - 0.5) * 40,
+          y: y + (Math.random() - 0.5) * 12,
+          vx: (Math.random() - 0.5) * 80,
+          vy: -45 - Math.random() * 55,
+          r: 2.5 + Math.random() * 3.8,
+          alpha: 0.95,
+          life: 1.0,
+          decay: 1.05
         });
       }
     }
+  }
 
-    // --- Game Flow ---
-    function syncHud() {
-      const activeName = state.players[state.activePlayerIndex] || 'Player 1';
-      hudPlayer.textContent = activeName;
-      hudScore.textContent = Math.floor(state.score).toLocaleString();
-      hudCombo.textContent = `${state.combo.toFixed(1)}x`;
-      pauseBtn.textContent = state.paused ? 'Resume' : 'Pause';
+  function spawnSteam(x, y) {
+    steam.push({
+      x: x + (Math.random() - 0.5) * 60,
+      y,
+      vx: (Math.random() - 0.5) * 14,
+      vy: -28 - Math.random() * 26,
+      r: 12 + Math.random() * 16,
+      life: 1.0,
+      decay: 0.36 + Math.random() * 0.16,
+      phase: Math.random() * Math.PI * 2
+    });
+  }
+
+  // ---------- UI Sync ----------
+  const promptText = document.getElementById('prompt-text');
+  const progressFill = document.getElementById('progress-fill');
+  const nextBtn = document.getElementById('next-btn');
+
+  function updateUI() {
+    const step = state.step;
+    const p = Math.min(1, state.progress[step]);
+    progressFill.style.width = `${Math.round(p * 100)}%`;
+
+    if (step === 4 && state.bakeComplete) {
+      promptText.textContent = state.sliced
+        ? `Warm ${RECIPES[state.recipe].name} is ready — enjoy the cozy aroma!`
+        : `Ding! Tap the warm ${RECIPES[state.recipe].name} to hear the crisp crust`;
+      nextBtn.textContent = 'Bake Another ↺';
+    } else {
+      promptText.textContent = STEP_PROMPTS[step];
+      nextBtn.textContent = step < 4 ? 'Next Step →' : (p >= 1 ? 'Bake Another ↺' : 'Warm Faster 🔥');
     }
 
-    function resetRound() {
-      state.score = 0;
-      state.combo = 1.0;
-      state.bestCombo = 1.0;
-      state.comboTimer = 0;
-      state.spawnTimer = 0;
-      state.gameOver = false;
-      state.paused = false;
-      state.orbs = [];
-      state.hazards = [];
-      state.particles = [];
-      state.player.x = state.width / 2;
-      state.player.y = state.height / 2;
-      for (let i = 0; i < 4; i++) spawnOrb();
-      syncHud();
+    for (let i = 0; i < 5; i++) {
+      const btn = document.getElementById(`step-btn-${i}`);
+      if (!btn) continue;
+      btn.classList.toggle('active', i === step);
+      btn.classList.toggle('done', state.done[i]);
     }
 
-    function startRun() {
-      state.players = [
-        p1Input.value.trim() || 'Player 1',
-        p2Input.value.trim() || 'Player 2'
-      ];
-      resetRound();
-      state.running = true;
-      overlay.classList.add('hidden');
-      nextTurnBtn.classList.add('hidden');
-      roundSummary.classList.add('hidden');
-      roundSummary.classList.remove('grid');
-      sound.start();
+    document.querySelectorAll('[data-recipe]').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.recipe === state.recipe);
+    });
+  }
+
+  function setStep(idx) {
+    state.step = Math.max(0, Math.min(4, idx));
+    state.bunnyHappy = 0.7;
+    if (state.step === 3 && state.progress[3] === 0) {
+      state.brushStrokes = [];
     }
+    if (state.step === 4 && !state.bakeComplete) {
+      state.chimePlayed = false;
+    }
+    updateUI();
+  }
 
-    function endRun() {
-      state.running = false;
-      state.gameOver = true;
-      sound.hit();
-      burstParticles(state.player.x, state.player.y, '#fb7185', 26);
+  function resetBake() {
+    state.step = 0;
+    state.progress = [0, 0, 0, 0, 0];
+    state.done = [false, false, false, false, false];
+    state.bakeComplete = false;
+    state.sliced = false;
+    state.chimePlayed = false;
+    state.brushStrokes = [];
+    state.doughSquish = -0.22;
+    state.bunnyHappy = 1;
+    audio.playEggTap();
+    updateUI();
+  }
 
-      const activeName = state.players[state.activePlayerIndex] || 'Player 1';
-      submitScore(activeName, state.score, state.bestCombo);
-
-      overlayBadge.textContent = 'Run Complete';
-      overlayTitle.textContent = `${activeName} Finished!`;
-      overlayDesc.textContent = state.mode === 'pass'
-        ? 'Pass the device to the next player to beat this score.'
-        : 'Great pulse! Ready for another run?';
-
-      summaryScore.textContent = Math.floor(state.score).toLocaleString();
-      summaryCombo.textContent = `${state.bestCombo.toFixed(1)}x`;
-      roundSummary.classList.remove('hidden');
-      roundSummary.classList.add('grid');
-
-      startBtn.textContent = 'Play Again';
-      if (state.mode === 'pass') {
-        nextTurnBtn.classList.remove('hidden');
+  function addProgress(step, amount) {
+    if (state.progress[step] >= 1) return;
+    state.progress[step] = Math.min(1, state.progress[step] + amount);
+    if (state.progress[step] >= 1 && !state.done[step]) {
+      state.done[step] = true;
+      state.bunnyHappy = 1.0;
+      spawnParticle(BOWL.x, BOWL.y - 36, 'sparkle', 10);
+      if (step === 4) {
+        state.bakeComplete = true;
+        if (!state.chimePlayed) {
+          state.chimePlayed = true;
+          audio.playChime();
+        }
+        spawnParticle(BUNNY.x + 56, BUNNY.y - 78, 'heart', 3);
       } else {
-        nextTurnBtn.classList.add('hidden');
+        audio.playEggTap();
       }
-      overlay.classList.remove('hidden');
+    }
+    updateUI();
+  }
+
+  // ---------- Event Listeners ----------
+  document.querySelectorAll('[data-step]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      audio.init();
+      setStep(Number(btn.dataset.step));
+    });
+  });
+
+  document.querySelectorAll('[data-recipe]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      audio.init();
+      state.recipe = btn.dataset.recipe;
+      state.brushStrokes = [];
+      state.sliced = false;
+      state.bunnyHappy = 0.85;
+      audio.playEggTap();
+      updateUI();
+    });
+  });
+
+  nextBtn.addEventListener('click', () => {
+    audio.init();
+    if (state.step < 4) {
+      state.done[state.step] = true;
+      if (state.progress[state.step] < 1) state.progress[state.step] = 1;
+      setStep(state.step + 1);
+    } else if (state.bakeComplete) {
+      resetBake();
+    } else {
+      addProgress(4, 0.34);
+      audio.playCrackle();
+    }
+  });
+
+  const rainBtn = document.getElementById('toggle-rain');
+  const purrBtn = document.getElementById('toggle-purr');
+  const muteBtn = document.getElementById('toggle-mute');
+  const soundHint = document.getElementById('sound-hint');
+
+  rainBtn.addEventListener('click', () => {
+    audio.init();
+    const next = !audio.rainOn;
+    audio.setRain(next);
+    rainBtn.classList.toggle('active', next);
+  });
+
+  purrBtn.addEventListener('click', () => {
+    audio.init();
+    const next = !audio.purrOn;
+    audio.setPurr(next);
+    purrBtn.classList.toggle('active', next);
+  });
+
+  muteBtn.addEventListener('click', () => {
+    audio.init();
+    const next = !audio.muted;
+    audio.setMuted(next);
+    muteBtn.textContent = next ? '🔇 Muted' : '🔊 Sound';
+    muteBtn.classList.toggle('active', !next);
+  });
+
+  soundHint.addEventListener('click', () => {
+    audio.init();
+  });
+
+  function handlePointerDown(e) {
+    audio.init();
+    const pt = screenToWorld(e.clientX, e.clientY);
+    state.px = state.lastPx = pt.x;
+    state.py = state.lastPy = pt.y;
+    state.pointerDown = true;
+    state.pointerInside = true;
+
+    // Pet Pip the cat!
+    if (Math.hypot(pt.x - CAT.x, pt.y - CAT.y) < 76) {
+      state.catHappy = 1.0;
+      audio.playMeow();
+      spawnParticle(CAT.x, CAT.y - 54, 'heart', 2);
+      return;
     }
 
-    // --- Update & Render ---
-    function update(dt) {
-      if (!state.running || state.paused) return;
-
-      // Movement
-      let dx = 0, dy = 0;
-      if (state.keys.has('ArrowLeft') || state.keys.has('KeyA')) dx -= 1;
-      if (state.keys.has('ArrowRight') || state.keys.has('KeyD')) dx += 1;
-      if (state.keys.has('ArrowUp') || state.keys.has('KeyW')) dy -= 1;
-      if (state.keys.has('ArrowDown') || state.keys.has('KeyS')) dy += 1;
-
-      if (dx !== 0 || dy !== 0) {
-        const len = Math.hypot(dx, dy);
-        state.player.x += (dx / len) * state.player.speed * dt;
-        state.player.y += (dy / len) * state.player.speed * dt;
-      } else if (state.pointerActive && state.pointerTarget) {
-        const toX = state.pointerTarget.x - state.player.x;
-        const toY = state.pointerTarget.y - state.player.y;
-        const dist = Math.hypot(toX, toY);
-        if (dist > 4) {
-          const step = Math.min(dist, state.player.speed * 1.15 * dt);
-          state.player.x += (toX / dist) * step;
-          state.player.y += (toY / dist) * step;
-        }
+    // Step-specific tap interactions
+    if (state.step === 0) {
+      state.sifterShake = 1.0;
+      addProgress(0, 0.14);
+      audio.playSift();
+      spawnParticle(BOWL.x, BOWL.y - 95, 'flour', 9);
+    } else if (state.step === 1) {
+      audio.playEggTap();
+      state.whiskSpeed = Math.max(state.whiskSpeed, 6);
+      addProgress(1, 0.11);
+      spawnParticle(BOWL.x, BOWL.y - 10, 'sparkle', 3);
+    } else if (state.step === 2) {
+      state.doughSquish = 0.42;
+      state.bunnyHappy = 0.7;
+      addProgress(2, 0.16);
+      audio.playKnead();
+      spawnParticle(DOUGH.x, DOUGH.y + 8, 'puff', 5);
+    } else if (state.step === 3) {
+      audio.playBrush();
+      if (Math.hypot(pt.x - DOUGH.x, pt.y - DOUGH.y) < 120) {
+        state.brushStrokes.push({ x: pt.x, y: pt.y, r: 16 + Math.random() * 10 });
+        if (state.brushStrokes.length > 60) state.brushStrokes.shift();
+        addProgress(3, 0.08);
+        spawnParticle(pt.x, pt.y, 'sparkle', 2);
       }
-
-      state.player.x = Math.min(Math.max(state.player.x, state.player.r + 4), state.width - state.player.r - 4);
-      state.player.y = Math.min(Math.max(state.player.y, state.player.r + 4), state.height - state.player.r - 4);
-
-      // Combo decay
-      if (state.comboTimer > 0) {
-        state.comboTimer -= dt;
-        if (state.comboTimer <= 0) state.combo = 1.0;
+    } else if (state.step === 4) {
+      if (state.bakeComplete) {
+        state.sliced = true;
+        state.doughSquish = 0.25;
+        state.bunnyHappy = 1.0;
+        audio.playCrustSlice();
+        spawnParticle(DOUGH.x, DOUGH.y - 14, 'crumb', 12);
+        spawnSteam(DOUGH.x, DOUGH.y - 36);
+        updateUI();
+      } else {
+        addProgress(4, 0.12);
+        audio.playCrackle();
+        spawnParticle(OVEN.x, OVEN.y + 20, 'sparkle', 3);
       }
+    }
+  }
 
-      // Passive survival score
-      state.score += dt * 18 * state.combo;
+  function handlePointerMove(e) {
+    const pt = screenToWorld(e.clientX, e.clientY);
+    const dx = pt.x - state.px;
+    const dy = pt.y - state.py;
+    const dist = Math.hypot(dx, dy);
+    state.lastPx = state.px;
+    state.lastPy = state.py;
+    state.px = pt.x;
+    state.py = pt.y;
+    state.pointerInside = true;
 
-      // Spawning
-      state.spawnTimer += dt;
-      const hazardInterval = Math.max(0.32, 1.05 - state.score * 0.0005);
-      if (state.spawnTimer >= hazardInterval) {
-        state.spawnTimer = 0;
-        spawnHazard();
-        if (state.orbs.length < 3) spawnOrb();
-      }
+    const overBowl = Math.hypot(pt.x - BOWL.x, pt.y - BOWL.y) < 155;
+    const overDough = Math.hypot(pt.x - DOUGH.x, pt.y - DOUGH.y) < 130;
 
-      // Orbs
-      for (let i = state.orbs.length - 1; i >= 0; i--) {
-        const orb = state.orbs[i];
-        orb.pulse += dt * 5;
-        if (Math.hypot(orb.x - state.player.x, orb.y - state.player.y) < orb.r + state.player.r + 4) {
-          state.combo = Math.min(8.0, state.combo + 0.4);
-          state.bestCombo = Math.max(state.bestCombo, state.combo);
-          state.comboTimer = 3.6;
-          state.score += 120 * state.combo;
-          sound.collect(state.combo);
-          burstParticles(orb.x, orb.y, '#22d3ee', 12);
-          state.orbs.splice(i, 1);
-          spawnOrb();
-        }
-      }
+    if (state.step === 0 && overBowl && (dist > 3 || state.pointerDown)) {
+      state.sifterShake = 0.9;
+      audio.playSift();
+      spawnParticle(BOWL.x + (Math.random() - 0.5) * 40, BOWL.y - 98, 'flour', 3);
+      addProgress(0, Math.min(0.028, dist * 0.0018));
+    } else if (state.step === 1 && overBowl && dist > 3) {
+      state.whiskSpeed = Math.min(12, state.whiskSpeed + dist * 0.09);
+      audio.playWhisk(Math.min(1, 0.45 + dist * 0.02));
+      addProgress(1, Math.min(0.024, dist * 0.0014));
+      if (Math.random() < 0.2) spawnParticle(pt.x, pt.y, 'sparkle', 1);
+    } else if (state.step === 2 && overDough && state.pointerDown && dist > 4) {
+      state.doughSquish = Math.min(0.45, state.doughSquish + 0.05);
+      audio.playKnead();
+      spawnParticle(DOUGH.x, DOUGH.y, 'puff', 1);
+      addProgress(2, 0.018);
+    } else if (state.step === 3 && overDough && (state.pointerDown || dist > 5)) {
+      audio.playBrush();
+      state.brushStrokes.push({ x: pt.x, y: pt.y, r: 15 + Math.random() * 9 });
+      if (state.brushStrokes.length > 70) state.brushStrokes.shift();
+      spawnParticle(pt.x, pt.y, 'sparkle', 1);
+      addProgress(3, Math.min(0.024, dist * 0.0015));
+    }
+  }
 
-      // Hazards
-      for (let i = state.hazards.length - 1; i >= 0; i--) {
-        const h = state.hazards[i];
-        h.x += h.vx * dt;
-        h.y += h.vy * dt;
-        h.rot += dt * 4.2;
+  function handlePointerUp() {
+    state.pointerDown = false;
+  }
 
-        if (Math.hypot(h.x - state.player.x, h.y - state.player.y) < h.r + state.player.r - 3) {
-          endRun();
-          return;
-        }
-        if (h.x < -80 || h.x > state.width + 80 || h.y < -80 || h.y > state.height + 80) {
-          state.hazards.splice(i, 1);
-        }
-      }
+  canvas.addEventListener('pointerdown', handlePointerDown);
+  window.addEventListener('pointermove', handlePointerMove);
+  window.addEventListener('pointerup', handlePointerUp);
+  window.addEventListener('pointercancel', handlePointerUp);
 
-      // Particles
-      for (let i = state.particles.length - 1; i >= 0; i--) {
-        const p = state.particles[i];
-        p.x += p.vx * dt;
-        p.y += p.vy * dt;
-        p.life -= dt;
-        if (p.life <= 0) state.particles.splice(i, 1);
-      }
+  // ---------- Painted Scene Layers ----------
+  function drawBackground(t) {
+    // Cozy cream-sage watercolor wall
+    const wallGrad = ctx.createLinearGradient(0, 0, 0, 500);
+    wallGrad.addColorStop(0, '#f3e5cf');
+    wallGrad.addColorStop(0.58, '#ead7bc');
+    wallGrad.addColorStop(1, '#dfc5a2');
+    ctx.fillStyle = wallGrad;
+    ctx.fillRect(-300, -200, WORLD_W + 600, WORLD_H + 400);
 
-      syncHud();
+    // Subtle soft watercolor blooms on the wall
+    drawWashEllipse(260, 180, 290, 210, 'rgba(255, 248, 228, 0.45)', 'rgba(255, 248, 228, 0)');
+    drawWashEllipse(780, 150, 260, 190, 'rgba(210, 222, 198, 0.32)', 'rgba(210, 222, 198, 0)');
+    drawWashEllipse(980, 340, 260, 220, 'rgba(242, 194, 144, 0.32)', 'rgba(242, 194, 144, 0)');
+
+    // Soft wainscoting lower wall panel
+    ctx.fillStyle = '#d9c6ab';
+    ctx.fillRect(-300, 370, WORLD_W + 600, 120);
+    ctx.strokeStyle = 'rgba(74,55,44,0.18)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-300, 370);
+    ctx.lineTo(WORLD_W + 300, 370);
+    ctx.stroke();
+
+    // Vertical soft plank lines
+    for (let x = 40; x < WORLD_W; x += 68) {
+      ctx.strokeStyle = 'rgba(90, 68, 52, 0.08)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(x, 372);
+      ctx.lineTo(x, 470);
+      ctx.stroke();
     }
 
-    function draw() {
-      ctx.clearRect(0, 0, state.width, state.height);
+    // ---- Left Morning Window ----
+    const wx = 78, wy = 98, ww = 210, wh = 250;
+    // Outer soft glow
+    drawWashEllipse(wx + ww / 2, wy + wh / 2, 180, 190, 'rgba(255, 242, 204, 0.38)', 'rgba(255, 242, 204, 0)');
 
-      // Subtle arena grid
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
-      ctx.lineWidth = 1;
-      const step = 40;
-      for (let x = 0; x < state.width; x += step) {
-        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, state.height); ctx.stroke();
-      }
-      for (let y = 0; y < state.height; y += step) {
-        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(state.width, y); ctx.stroke();
-      }
+    // Window sky wash
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(wx, wy, ww, wh, [105, 105, 12, 12]);
+    ctx.clip();
 
-      // Energy Orbs
-      for (const orb of state.orbs) {
-        const glow = orb.r + Math.sin(orb.pulse) * 3;
-        ctx.fillStyle = 'rgba(34, 211, 238, 0.18)';
-        ctx.beginPath(); ctx.arc(orb.x, orb.y, glow + 6, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#22d3ee';
-        ctx.beginPath(); ctx.arc(orb.x, orb.y, orb.r, 0, Math.PI * 2); ctx.fill();
-      }
+    const skyGrad = ctx.createLinearGradient(wx, wy, wx, wy + wh);
+    if (audio.rainOn) {
+      skyGrad.addColorStop(0, '#c6d6da');
+      skyGrad.addColorStop(0.55, '#dfe5d9');
+      skyGrad.addColorStop(1, '#f4e3c4');
+    } else {
+      skyGrad.addColorStop(0, '#d6e5dc');
+      skyGrad.addColorStop(0.55, '#f4e8cb');
+      skyGrad.addColorStop(1, '#fae3ba');
+    }
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(wx, wy, ww, wh);
 
-      // Hazards
-      for (const h of state.hazards) {
-        ctx.save();
-        ctx.translate(h.x, h.y);
-        ctx.rotate(h.rot);
-        ctx.fillStyle = '#fb7185';
-        ctx.shadowColor = 'rgba(251, 113, 133, 0.6)';
-        ctx.shadowBlur = 12;
+    // Distant painted hills & garden foliage
+    drawWashEllipse(wx + 55, wy + 215, 120, 65, '#9ab292', '#829c7b');
+    drawWashEllipse(wx + 175, wy + 225, 115, 70, '#8ba586', '#728d6e');
+
+    // Soft window cloud
+    drawWashEllipse(wx + 75 + Math.sin(t * 0.15) * 14, wy + 80, 48, 20, 'rgba(255,252,244,0.8)', 'rgba(255,252,244,0)');
+    drawWashEllipse(wx + 145 + Math.sin(t * 0.12 + 1) * 12, wy + 108, 42, 17, 'rgba(255,252,244,0.65)', 'rgba(255,252,244,0)');
+
+    // Rain streaks on glass when rain ambience is active
+    if (audio.rainOn) {
+      ctx.strokeStyle = 'rgba(255, 252, 245, 0.55)';
+      ctx.lineWidth = 1.4;
+      ctx.lineCap = 'round';
+      for (const d of rainDrops) {
         ctx.beginPath();
-        for (let i = 0; i < 4; i++) {
-          const a = (Math.PI / 2) * i;
-          const px = Math.cos(a) * h.r * 1.25;
-          const py = Math.sin(a) * h.r * 1.25;
-          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-        }
-        ctx.closePath();
-        ctx.fill();
+        ctx.moveTo(wx + d.x, wy + d.y);
+        ctx.lineTo(wx + d.x - 3, wy + d.y + d.len);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+
+    // Window wood frame & mullions
+    ctx.save();
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.roundRect(wx, wy, ww, wh, [105, 105, 12, 12]);
+    ctx.stroke();
+    // Inner cream border
+    ctx.strokeStyle = '#faf3e6';
+    ctx.lineWidth = 7;
+    ctx.beginPath();
+    ctx.roundRect(wx + 5, wy + 5, ww - 10, wh - 10, [100, 100, 10, 10]);
+    ctx.stroke();
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(wx + ww / 2, wy + 6);
+    ctx.lineTo(wx + ww / 2, wy + wh - 6);
+    ctx.moveTo(wx + 8, wy + 132);
+    ctx.lineTo(wx + ww - 8, wy + 132);
+    ctx.stroke();
+    // Sill
+    drawHandRoundRect(wx - 14, wy + wh - 6, ww + 28, 16, 6, '#e3ceb0', INK, 2.3);
+    ctx.restore();
+
+    // Soft curtains
+    ctx.save();
+    ctx.fillStyle = 'rgba(250, 241, 224, 0.85)';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2;
+    // Left curtain
+    ctx.beginPath();
+    ctx.moveTo(wx - 16, wy + 80);
+    ctx.quadraticCurveTo(wx + 24, wy + 145, wx + 8, wy + wh + 14);
+    ctx.lineTo(wx - 24, wy + wh + 14);
+    ctx.quadraticCurveTo(wx - 18, wy + 170, wx - 16, wy + 80);
+    ctx.fill();
+    ctx.stroke();
+    // Right curtain
+    ctx.beginPath();
+    ctx.moveTo(wx + ww + 16, wy + 80);
+    ctx.quadraticCurveTo(wx + ww - 24, wy + 145, wx + ww - 8, wy + wh + 14);
+    ctx.lineTo(wx + ww + 24, wy + wh + 14);
+    ctx.quadraticCurveTo(wx + ww + 18, wy + 170, wx + ww + 16, wy + 80);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+
+    // Diagonal golden morning sunbeam
+    ctx.save();
+    const beam = ctx.createLinearGradient(wx + 80, wy + 60, 620, 560);
+    beam.addColorStop(0, 'rgba(255, 244, 204, 0.25)');
+    beam.addColorStop(0.65, 'rgba(255, 236, 186, 0.1)');
+    beam.addColorStop(1, 'rgba(255, 236, 186, 0)');
+    ctx.fillStyle = beam;
+    ctx.beginPath();
+    ctx.moveTo(wx + 20, wy + 40);
+    ctx.lineTo(wx + ww, wy + 40);
+    ctx.lineTo(740, 610);
+    ctx.lineTo(290, 610);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    // ---- Hanging Shelf & Jars ----
+    const sx = 350, sy = 152, sw = 278;
+    drawHandRoundRect(sx, sy, sw, 14, 5, '#b88b62', INK, 2.2);
+    // Brackets
+    drawBrushStroke(sx + 28, sy + 14, sx + 18, sy + 42, '#9a704a', 6);
+    drawBrushStroke(sx + sw - 28, sy + 14, sx + sw - 18, sy + 42, '#9a704a', 6);
+
+    // Flour jar
+    drawHandRoundRect(sx + 26, sy - 54, 44, 54, 10, '#f5efe2', INK, 2);
+    drawHandRoundRect(sx + 22, sy - 64, 52, 12, 5, '#c48f62', INK, 2);
+    drawHandRoundRect(sx + 32, sy - 34, 32, 18, 4, '#e5d4b6', 'rgba(74,55,44,0.35)', 1.2);
+
+    // Honey jar
+    drawHandEllipse(sx + 106, sy - 24, 21, 24, '#e4b04a', INK, 2);
+    drawHandRoundRect(sx + 92, sy - 50, 28, 10, 4, '#c9884c', INK, 1.8);
+    drawBrushStroke(sx + 98, sy - 30, sx + 97, sy - 16, 'rgba(255,248,220,0.65)', 4);
+
+    // Trailing potted pothos plant
+    drawHandRoundRect(sx + 168, sy - 38, 46, 38, [6, 6, 14, 14], '#c97e57', INK, 2);
+    drawHandRoundRect(sx + 164, sy - 46, 54, 10, 4, '#d98f68', INK, 2);
+    const leaves = [
+      { dx: 180, dy: -58, r: -0.5 }, { dx: 196, dy: -66, r: 0.2 }, { dx: 208, dy: -54, r: 0.7 },
+      { dx: 170, dy: -48, r: -1.0 }, { dx: 222, dy: -36, r: 1.1 }, { dx: 230, dy: -14, r: 1.3 },
+      { dx: 232, dy: 10, r: 1.5 }
+    ];
+    leaves.forEach((lf, i) => {
+      const sway = Math.sin(t * 1.1 + i * 0.5) * (i > 4 ? 3.5 : 1);
+      drawHandEllipse(sx + lf.dx + sway, sy + lf.dy, 12, 7.5, i % 2 ? '#7b9972' : '#94b086', INK, 1.5, lf.r);
+    });
+
+    // Hanging copper whisk & cloth on little wall pegs
+    drawHandRoundRect(688, 178, 126, 10, 4, '#b88b62', INK, 2);
+    // Towel
+    drawHandRoundRect(708, 188, 34, 62, 6, '#e6d7c1', INK, 1.8);
+    drawBrushStroke(714, 224, 736, 224, '#7a9479', 5, 0.7);
+    drawBrushStroke(714, 236, 736, 236, '#7a9479', 3, 0.7);
+    // Small chalkboard
+    drawHandRoundRect(660, 256, 146, 98, 10, '#5a5046', '#9e724d', 4);
+    ctx.save();
+    ctx.fillStyle = 'rgba(250, 244, 232, 0.88)';
+    ctx.font = 'italic 16px Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.fillText("Today's Bake", 733, 286);
+    ctx.font = '14px Georgia, serif';
+    ctx.fillStyle = 'rgba(244, 214, 152, 0.92)';
+    ctx.fillText(RECIPES[state.recipe].name, 733, 314);
+    ctx.fillStyle = 'rgba(250, 244, 232, 0.55)';
+    ctx.font = '12px system-ui, sans-serif';
+    ctx.fillText('♡ Fresh & Warm', 733, 338);
+    ctx.restore();
+  }
+
+  function drawOven(t) {
+    const ox = OVEN.x, oy = OVEN.y, ow = OVEN.w, oh = OVEN.h;
+    const x = ox - ow / 2;
+    const y = oy - oh / 2;
+
+    // Warm brick/clay body
+    drawHandRoundRect(x, y, ow, oh, [64, 64, 14, 14], '#dfcbb3', INK, 2.8);
+    // Cream arch trim
+    ctx.save();
+    ctx.strokeStyle = '#c58059';
+    ctx.lineWidth = 10;
+    ctx.beginPath();
+    ctx.roundRect(x + 14, y + 16, ow - 28, oh - 40, [52, 52, 10, 10]);
+    ctx.stroke();
+    ctx.restore();
+
+    // Glowing oven chamber
+    const targetGlow = state.step === 4 ? (state.bakeComplete ? 0.95 : 0.65 + state.progress[4] * 0.35) : 0.32;
+    state.ovenGlow += (targetGlow - state.ovenGlow) * 0.06;
+    const flicker = Math.sin(t * 7.5) * 0.03 + Math.sin(t * 13.1) * 0.02;
+    const gAmt = Math.min(1, state.ovenGlow + flicker);
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(x + 30, y + 48, ow - 60, 134, [66, 66, 12, 12]);
+    ctx.clip();
+
+    const og = ctx.createRadialGradient(ox, y + 140, 12, ox, y + 120, 108);
+    og.addColorStop(0, `rgba(255, 224, 142, ${0.45 + gAmt * 0.55})`);
+    og.addColorStop(0.55, `rgba(232, 132, 58, ${0.38 + gAmt * 0.5})`);
+    og.addColorStop(1, `rgba(96, 52, 34, ${0.88})`);
+    ctx.fillStyle = og;
+    ctx.fillRect(x + 28, y + 46, ow - 56, 140);
+
+    // Baking pastry silhouette inside oven during Step 4 (while baking)
+    if (state.step === 4 && !state.bakeComplete) {
+      const p = state.progress[4];
+      const scale = 0.72 + p * 0.24;
+      const py = y + 150;
+      // Tray
+      drawHandRoundRect(ox - 54, py + 4, 108, 10, 4, '#6e5240', INK, 1.8);
+      // Rising pastry
+      ctx.save();
+      ctx.translate(ox, py);
+      ctx.scale(scale, scale);
+      drawHandEllipse(0, -14, 42, 24, p > 0.5 ? '#d98f46' : '#f2dfc0', INK, 2);
+      ctx.restore();
+    }
+
+    // Glass reflection
+    ctx.strokeStyle = 'rgba(255, 248, 226, 0.28)';
+    ctx.lineWidth = 8;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x + 56, y + 146);
+    ctx.lineTo(x + 84, y + 76);
+    ctx.stroke();
+    ctx.restore();
+
+    // Oven door frame
+    ctx.save();
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.roundRect(x + 30, y + 48, ow - 60, 134, [66, 66, 12, 12]);
+    ctx.stroke();
+    ctx.restore();
+
+    // Soft ambient warm halo around oven when active
+    if (state.step === 4) {
+      drawWashEllipse(ox, y + 115, 160, 120, `rgba(255, 192, 104, ${0.22 * gAmt})`, 'rgba(255, 192, 104, 0)');
+    }
+
+    // Little brass handle & dials
+    drawHandRoundRect(ox - 46, y + 194, 92, 10, 5, '#c99452', INK, 2);
+    drawHandEllipse(ox - 54, y + 226, 10, 10, '#e8d7be', INK, 1.8);
+    drawHandEllipse(ox, y + 226, 12, 12, '#e8d7be', INK, 1.8);
+    drawHandEllipse(ox + 54, y + 226, 10, 10, '#e8d7be', INK, 1.8);
+    // Dial tick rotating with bake progress
+    const dAng = -Math.PI * 0.75 + state.progress[4] * Math.PI * 1.5;
+    drawBrushStroke(ox, y + 226, ox + Math.cos(dAng) * 8, y + 226 + Math.sin(dAng) * 8, INK, 2.2);
+  }
+
+  function drawBunnyChef(t) {
+    const breath = Math.sin(t * 2.1) * 3.5;
+    const happyBounce = state.bunnyHappy > 0 ? Math.sin(t * 14) * state.bunnyHappy * 4.5 : 0;
+    const bx = BUNNY.x;
+    const by = BUNNY.y + breath - Math.abs(happyBounce);
+
+    ctx.save();
+    ctx.translate(bx, by);
+
+    // Lop ears swaying gently behind head
+    const earSway = Math.sin(t * 1.6) * 0.08 + state.bunnyHappy * 0.14;
+    // Left ear
+    ctx.save();
+    ctx.translate(-56, -42);
+    ctx.rotate(0.45 + earSway);
+    drawHandEllipse(-18, 48, 22, 56, '#f6ecdc', INK, 2.6, 0.12);
+    drawHandEllipse(-16, 52, 11, 36, '#ecc3b8', null, 0, 0.12);
+    ctx.restore();
+    // Right ear
+    ctx.save();
+    ctx.translate(56, -42);
+    ctx.rotate(-0.45 - earSway);
+    drawHandEllipse(18, 48, 22, 56, '#f6ecdc', INK, 2.6, -0.12);
+    drawHandEllipse(16, 52, 11, 36, '#ecc3b8', null, 0, -0.12);
+    ctx.restore();
+
+    // Soft torso & cream sweater
+    drawHandEllipse(0, 96, 86, 78, '#f5ebdb', INK, 2.6);
+
+    // Sage green linen apron
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(-50, 48);
+    ctx.lineTo(50, 48);
+    ctx.quadraticCurveTo(72, 112, 68, 168);
+    ctx.lineTo(-68, 168);
+    ctx.quadraticCurveTo(-72, 112, -50, 48);
+    ctx.closePath();
+    ctx.fillStyle = '#89a385';
+    ctx.fill();
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+
+    // Soft hand-painted apron stripes
+    ctx.strokeStyle = 'rgba(250, 244, 232, 0.36)';
+    ctx.lineWidth = 4;
+    for (let sx = -42; sx <= 42; sx += 21) {
+      ctx.beginPath();
+      ctx.moveTo(sx, 58);
+      ctx.lineTo(sx * 1.16, 164);
+      ctx.stroke();
+    }
+    // Apron front pocket
+    drawHandRoundRect(-28, 92, 56, 36, 10, '#789174', INK, 1.8);
+    ctx.restore();
+
+    // Necktie ribbon / scarf
+    drawHandEllipse(0, 38, 36, 14, '#c97b53', INK, 2.2);
+    drawBrushStroke(-14, 42, -26, 62, '#c97b53', 10);
+    drawBrushStroke(14, 42, 26, 62, '#c97b53', 10);
+
+    // Round plump bunny head
+    drawWashEllipse(0, -18, 72, 62, '#fdf7ec', '#ede0cc');
+    drawHandEllipse(0, -18, 72, 62, null, INK, 2.6, 0, 0.025);
+
+    // Rosy watercolor cheeks
+    drawWashEllipse(-36, -4, 18, 12, 'rgba(232, 152, 138, 0.56)', 'rgba(232, 152, 138, 0)');
+    drawWashEllipse(36, -4, 18, 12, 'rgba(232, 152, 138, 0.56)', 'rgba(232, 152, 138, 0)');
+
+    // Gentle eyes (looking toward pointer or happy squint)
+    const lookX = Math.max(-5, Math.min(5, (state.px - bx) * 0.018));
+    const lookY = Math.max(-3, Math.min(4, (state.py - by) * 0.015));
+    const happySquint = state.bunnyHappy > 0.25 || state.bakeComplete;
+
+    if (happySquint) {
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2.8;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(-26, -18, 8, Math.PI * 1.15, Math.PI * 1.85);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(26, -18, 8, Math.PI * 1.15, Math.PI * 1.85);
+      ctx.stroke();
+    } else if (state.isBlinking) {
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2.6;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-33, -18);
+      ctx.lineTo(-19, -18);
+      ctx.moveTo(19, -18);
+      ctx.lineTo(33, -18);
+      ctx.stroke();
+    } else {
+      drawHandEllipse(-26 + lookX, -18 + lookY, 5.2, 6.2, INK, null, 0);
+      drawHandEllipse(26 + lookX, -18 + lookY, 5.2, 6.2, INK, null, 0);
+      // Tiny eye catchlights
+      drawHandEllipse(-27.5 + lookX, -20.5 + lookY, 1.8, 2.0, '#fffaf2', null, 0);
+      drawHandEllipse(24.5 + lookX, -20.5 + lookY, 1.8, 2.0, '#fffaf2', null, 0);
+    }
+
+    // Sweet little bunny nose & smile
+    drawHandEllipse(0, -8, 5, 3.8, '#d49a8e', null, 0);
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.arc(-5, -1, 5.5, 0.2, Math.PI * 0.92);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(5, -1, 5.5, Math.PI * 0.08, Math.PI * 0.8);
+    ctx.stroke();
+
+    // Puffy painted chef toque hat (slightly tilted)
+    ctx.save();
+    ctx.translate(4, -76);
+    ctx.rotate(0.08 + Math.sin(t * 1.8) * 0.02);
+    // Hat puffs
+    drawHandEllipse(-28, -28, 24, 22, '#fcf8f0', INK, 2.2);
+    drawHandEllipse(28, -26, 24, 22, '#fcf8f0', INK, 2.2);
+    drawHandEllipse(0, -38, 32, 27, '#fffcf5', INK, 2.3);
+    // Soft white interior blend
+    drawHandEllipse(0, -24, 42, 20, '#fdf9f1', null, 0);
+    // Hat band
+    drawHandRoundRect(-42, -16, 84, 22, 6, '#f7f1e6', INK, 2.3);
+    drawBrushStroke(-20, -4, -18, 2, 'rgba(74,55,44,0.18)', 2);
+    drawBrushStroke(0, -4, 0, 2, 'rgba(74,55,44,0.18)', 2);
+    drawBrushStroke(20, -4, 20, 2, 'rgba(74,55,44,0.18)', 2);
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  function drawBunnyPaws(t) {
+    // Articulated paws reaching onto the counter / bowl / dough
+    const isWorking = state.step <= 3;
+    const wave = Math.sin(t * 3.2) * 6;
+    let leftX = BUNNY.x - 92;
+    let leftY = 446 + wave * 0.5;
+    let rightX = BUNNY.x + 92;
+    let rightY = 446 - wave * 0.5;
+
+    if (state.step === 0) {
+      const sh = Math.sin(t * 28) * state.sifterShake * 8;
+      leftX = BOWL.x - 58 + sh;
+      leftY = 424 + Math.abs(sh) * 0.25;
+      rightX = BOWL.x + 58 + sh;
+      rightY = 424 + Math.abs(sh) * 0.25;
+    } else if (state.step === 1) {
+      const wx = BOWL.x + Math.cos(state.whiskAngle) * 34;
+      const wy = BOWL.y - 42 + Math.sin(state.whiskAngle) * 12;
+      rightX = wx;
+      rightY = wy;
+      leftX = BOWL.x - 108;
+      leftY = BOWL.y - 8;
+    } else if (state.step === 2) {
+      const push = state.doughSquish * 42;
+      leftX = DOUGH.x - 36;
+      leftY = DOUGH.y - 16 + push;
+      rightX = DOUGH.x + 36;
+      rightY = DOUGH.y - 16 + push;
+    } else if (state.step === 3 && isWorking) {
+      rightX = Math.max(DOUGH.x - 95, Math.min(DOUGH.x + 95, state.px + 10));
+      rightY = Math.max(DOUGH.y - 85, Math.min(DOUGH.y + 40, state.py - 18));
+      leftX = DOUGH.x - 105;
+      leftY = DOUGH.y + 18;
+    }
+
+    // Draw soft arms behind paws
+    drawBrushStroke(BUNNY.x - 68, BUNNY.y + 104, leftX, leftY, '#f3e7d3', 28);
+    drawBrushStroke(BUNNY.x + 68, BUNNY.y + 104, rightX, rightY, '#f3e7d3', 28);
+
+    // Rounded cream paws with delicate outlines
+    drawHandEllipse(leftX, leftY, 21, 18, '#fcf6ea', INK, 2.3);
+    drawHandEllipse(rightX, rightY, 21, 18, '#fcf6ea', INK, 2.3);
+    // Tiny paw lines
+    drawBrushStroke(leftX - 5, leftY + 4, leftX - 4, leftY + 11, INK, 1.5, 0.55);
+    drawBrushStroke(leftX + 5, leftY + 4, leftX + 4, leftY + 11, INK, 1.5, 0.55);
+    drawBrushStroke(rightX - 5, rightY + 4, rightX - 4, rightY + 11, INK, 1.5, 0.55);
+    drawBrushStroke(rightX + 5, rightY + 4, rightX + 4, rightY + 11, INK, 1.5, 0.55);
+  }
+
+  function drawCounter() {
+    // Rich oak countertop
+    const cg = ctx.createLinearGradient(0, 456, 0, WORLD_H + 160);
+    cg.addColorStop(0, '#d8b489');
+    cg.addColorStop(0.28, '#c89e71');
+    cg.addColorStop(1, '#9f754d');
+    ctx.fillStyle = cg;
+    ctx.fillRect(-300, 456, WORLD_W + 600, WORLD_H - 300);
+
+    // Front bevel edge
+    ctx.fillStyle = '#e5c69e';
+    ctx.fillRect(-300, 456, WORLD_W + 600, 12);
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(-300, 456);
+    ctx.lineTo(WORLD_W + 300, 456);
+    ctx.stroke();
+
+    // Painterly wood-grain strokes
+    ctx.save();
+    for (let i = 0; i < 16; i++) {
+      const y = 478 + i * 16;
+      const alpha = 0.08 + (i % 3) * 0.04;
+      drawBrushStroke(20 + (i * 37) % 140, y, WORLD_W - 20 - (i * 23) % 120, y + (i % 2 ? 3 : -2), '#6b472d', 2.4, alpha);
+    }
+    ctx.restore();
+
+    // Soft flour dusting on the baking mat area
+    drawWashEllipse(520, 520, 210, 58, 'rgba(255, 250, 240, 0.34)', 'rgba(255, 250, 240, 0)');
+    drawWashEllipse(430, 540, 65, 18, 'rgba(255, 250, 240, 0.28)', 'rgba(255, 250, 240, 0)');
+
+    // Cozy linen baking cloth under left corner
+    ctx.save();
+    ctx.translate(215, 560);
+    ctx.rotate(-0.12);
+    drawHandRoundRect(-88, -32, 176, 68, 12, '#ede0ca', INK, 2.2);
+    drawBrushStroke(-76, -12, 76, -12, '#c97b53', 4, 0.55);
+    drawBrushStroke(-76, 12, 76, 12, '#c97b53', 4, 0.55);
+    ctx.restore();
+
+    // Wooden rolling pin resting on the left
+    ctx.save();
+    ctx.translate(210, 535);
+    ctx.rotate(-0.16);
+    drawHandRoundRect(-92, -10, 28, 20, 8, '#a6744c', INK, 2);
+    drawHandRoundRect(64, -10, 28, 20, 8, '#a6744c', INK, 2);
+    drawHandRoundRect(-66, -18, 132, 36, 12, '#e2be8f', INK, 2.4);
+    drawBrushStroke(-54, -8, 54, -8, 'rgba(255,248,228,0.5)', 5);
+    ctx.restore();
+
+    // Small ceramic butter dish
+    drawHandEllipse(318, 496, 36, 16, '#f6f0e2', INK, 2);
+    drawHandRoundRect(298, 478, 40, 18, 4, '#f2cc6c', INK, 1.8);
+  }
+
+  function drawCatPip(t) {
+    const cx = CAT.x;
+    const cy = CAT.y;
+    const breath = Math.sin(t * 2.4 + 1) * 2.8;
+    const purrVib = audio.purrOn ? Math.sin(t * 26) * 0.45 : 0;
+
+    ctx.save();
+    ctx.translate(cx + purrVib, cy);
+
+    // Shadow on counter
+    drawWashEllipse(0, 32, 68, 16, 'rgba(68,44,28,0.22)', 'rgba(68,44,28,0)');
+
+    // Curled swaying tail
+    ctx.save();
+    const tailWag = Math.sin(t * 1.9 + state.catHappy * 6) * 6;
+    ctx.strokeStyle = '#d9985a';
+    ctx.lineWidth = 18;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(46, 18);
+    ctx.quadraticCurveTo(82, 8 + tailWag, 64, -18 + tailWag * 0.7);
+    ctx.stroke();
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.4;
+    ctx.stroke();
+    ctx.restore();
+
+    // Loaf body
+    drawWashEllipse(0, 8 + breath * 0.4, 58, 34 + breath * 0.4, '#e6a869', '#cc8345');
+    drawHandEllipse(0, 8 + breath * 0.4, 58, 34 + breath * 0.4, null, INK, 2.5);
+
+    // Warm tabby stripes on back
+    drawBrushStroke(-14, -18 + breath * 0.4, -8, -4 + breath * 0.4, '#a66230', 5.5, 0.6);
+    drawBrushStroke(6, -20 + breath * 0.4, 12, -5 + breath * 0.4, '#a66230', 5.5, 0.6);
+    drawBrushStroke(26, -15 + breath * 0.4, 28, -2 + breath * 0.4, '#a66230', 5, 0.55);
+
+    // Head
+    const hx = -34;
+    const hy = -10 + breath * 0.55;
+    drawHandEllipse(hx, hy, 34, 29, '#ebb074', INK, 2.4);
+
+    // Ears
+    const earFlick = state.catHappy > 0.2 ? Math.sin(t * 20) * 0.14 : 0;
+    ctx.save();
+    ctx.translate(hx - 18, hy - 22);
+    ctx.rotate(-0.2 + earFlick);
+    ctx.fillStyle = '#e6a869';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(-10, 8);
+    ctx.lineTo(0, -18);
+    ctx.lineTo(12, 8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.save();
+    ctx.translate(hx + 16, hy - 22);
+    ctx.rotate(0.24 - earFlick);
+    ctx.fillStyle = '#e6a869';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(-10, 8);
+    ctx.lineTo(0, -18);
+    ctx.lineTo(12, 8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+
+    // Sleepy closed eyes & rosy cheek
+    drawWashEllipse(hx - 16, hy + 4, 9, 6, 'rgba(232,140,122,0.55)', 'rgba(232,140,122,0)');
+    drawWashEllipse(hx + 16, hy + 4, 9, 6, 'rgba(232,140,122,0.55)', 'rgba(232,140,122,0)');
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.2;
+    ctx.lineCap = 'round';
+    if (state.catHappy > 0.2) {
+      // Happy upside-down arcs
+      ctx.beginPath();
+      ctx.arc(hx - 12, hy + 1, 5.5, Math.PI * 1.1, Math.PI * 1.9);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(hx + 12, hy + 1, 5.5, Math.PI * 1.1, Math.PI * 1.9);
+      ctx.stroke();
+    } else {
+      // Cozy sleeping eyes
+      ctx.beginPath();
+      ctx.arc(hx - 12, hy - 2, 5.5, Math.PI * 0.1, Math.PI * 0.9);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(hx + 12, hy - 2, 5.5, Math.PI * 0.1, Math.PI * 0.9);
+      ctx.stroke();
+    }
+    // Tiny pink nose
+    drawHandEllipse(hx, hy + 4, 3.2, 2.4, '#cf8578', null, 0);
+
+    // Floating sleepy "z" when purring
+    if (audio.purrOn) {
+      const zt = (t * 0.45) % 1;
+      ctx.save();
+      ctx.globalAlpha = Math.sin(zt * Math.PI) * 0.55;
+      ctx.fillStyle = INK;
+      ctx.font = 'italic 15px Georgia, serif';
+      ctx.fillText('z', hx - 40 - zt * 10, hy - 28 - zt * 28);
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  function drawMixingBowlAndContents(t) {
+    const bx = BOWL.x, by = BOWL.y;
+
+    // Bowl ground shadow
+    drawWashEllipse(bx, by + 56, 118, 22, 'rgba(66,42,26,0.24)', 'rgba(66,42,26,0)');
+
+    // Ceramic cream-terracotta bowl rim back
+    drawHandEllipse(bx, by - 4, BOWL.rx, BOWL.ry, '#e5d4be', INK, 2.8);
+
+    // Bowl interior liquid/flour wash depending on step
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(bx, by - 2, BOWL.rx - 9, BOWL.ry - 9, 0, 0, Math.PI * 2);
+    ctx.clip();
+
+    if (state.step === 0) {
+      const fillAmt = state.progress[0];
+      ctx.fillStyle = '#d3b899';
+      ctx.fillRect(bx - 130, by - 60, 260, 120);
+      // Growing soft flour mound
+      if (fillAmt > 0.02) {
+        drawWashEllipse(bx, by + 8 - fillAmt * 10, 48 + fillAmt * 66, 22 + fillAmt * 22, '#fffcf5', '#ede1cd');
+      }
+    } else {
+      // Creamy golden batter swirl
+      const p = state.progress[1];
+      drawWashEllipse(bx, by, 112, 46, '#f8e6b4', '#e5c27b');
+      // Swirl ribbons
+      ctx.save();
+      ctx.translate(bx, by);
+      ctx.rotate(state.whiskAngle * 0.65);
+      ctx.strokeStyle = p > 0.5 ? 'rgba(255, 250, 232, 0.72)' : 'rgba(224, 152, 54, 0.65)';
+      ctx.lineWidth = 7;
+      ctx.lineCap = 'round';
+      for (let i = 0; i < 3; i++) {
+        ctx.rotate((Math.PI * 2) / 3);
+        ctx.beginPath();
+        ctx.arc(18, 0, 26 + i * 8, 0, Math.PI * 1.1);
+        ctx.stroke();
+      }
+      ctx.restore();
+      // Glossy egg yolk before fully whisked
+      if (p < 0.7) {
+        const yAlpha = 1 - p / 0.7;
+        ctx.save();
+        ctx.globalAlpha = yAlpha;
+        drawWashEllipse(bx - 16 + Math.cos(state.whiskAngle) * 18, by - 4 + Math.sin(state.whiskAngle) * 6, 18, 13, '#f7c14d', '#d98a2b');
         ctx.restore();
       }
+    }
+    ctx.restore();
 
-      // Player
-      const pColor = state.mode === 'pass' && state.activePlayerIndex === 1 ? '#e879f9' : '#38bdf8';
+    // Sifter hovering during Step 0
+    if (state.step === 0) {
+      const sh = Math.sin(t * 32) * state.sifterShake * 8;
       ctx.save();
-      ctx.fillStyle = pColor;
-      ctx.shadowColor = pColor;
-      ctx.shadowBlur = 18;
-      ctx.beginPath();
-      ctx.arc(state.player.x, state.player.y, state.player.r, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#0f172a';
-      ctx.beginPath();
-      ctx.arc(state.player.x, state.player.y, 4.5, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.translate(bx + sh, by - 76 + Math.abs(sh) * 0.25);
+      drawHandEllipse(0, -14, 52, 16, '#f2e8d7', INK, 2.2);
+      drawHandRoundRect(-50, -14, 100, 32, [4, 4, 18, 18], '#d2c2ad', INK, 2.4);
+      drawHandEllipse(0, -14, 44, 11, '#fffaf0', null, 0);
+      drawBrushStroke(50, 0, 96, -8, '#b58458', 10);
       ctx.restore();
+    }
 
-      // Particles
-      for (const p of state.particles) {
-        ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
-        ctx.fillStyle = p.color;
+    // Wooden whisk moving in Step 1
+    if (state.step === 1) {
+      const wx = bx + Math.cos(state.whiskAngle) * 34;
+      const wy = by - 4 + Math.sin(state.whiskAngle) * 12;
+      ctx.save();
+      ctx.translate(wx, wy);
+      ctx.rotate(-0.22 + Math.cos(state.whiskAngle) * 0.16);
+      // Whisk wires
+      ctx.strokeStyle = '#9c8672';
+      ctx.lineWidth = 2;
+      for (let i = -1; i <= 1; i++) {
         ctx.beginPath();
-        ctx.arc(p.x, p.y, 3.2, 0, Math.PI * 2);
+        ctx.ellipse(i * 4, -18, 9, 26, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      // Wooden handle
+      drawHandRoundRect(-7, -96, 14, 62, 6, '#c79665', INK, 2.2);
+      ctx.restore();
+    }
+
+    // Front exterior of ceramic bowl
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(bx - BOWL.rx, by - 4);
+    ctx.bezierCurveTo(bx - BOWL.rx + 4, by + 76, bx + BOWL.rx - 4, by + 76, bx + BOWL.rx, by - 4);
+    ctx.quadraticCurveTo(bx, by + 46, bx - BOWL.rx, by - 4);
+    ctx.closePath();
+    const bg = ctx.createLinearGradient(bx - BOWL.rx, by, bx + BOWL.rx, by + 40);
+    bg.addColorStop(0, '#f4ebe0');
+    bg.addColorStop(0.55, '#eadbc7');
+    bg.addColorStop(1, '#d3b89a');
+    ctx.fillStyle = bg;
+    ctx.fill();
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.8;
+    ctx.stroke();
+    // Cute painted sage band around bowl
+    ctx.strokeStyle = '#85a080';
+    ctx.lineWidth = 8;
+    ctx.beginPath();
+    ctx.moveTo(bx - BOWL.rx + 12, by + 28);
+    ctx.quadraticCurveTo(bx, by + 62, bx + BOWL.rx - 12, by + 28);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawPastryDough(t) {
+    const rec = RECIPES[state.recipe];
+    const dx = DOUGH.x;
+    const dy = DOUGH.y + 8;
+    const sq = state.doughSquish;
+    const sx = 1 + sq * 0.42;
+    const sy = 1 - sq * 0.34;
+    const isBaked = state.step === 4 && state.bakeComplete;
+
+    // Wooden bread board underneath
+    drawWashEllipse(dx, dy + 32, 162, 34, 'rgba(68,42,26,0.22)', 'rgba(68,42,26,0)');
+    drawHandEllipse(dx, dy + 22, 152, 46, '#c79b6f', INK, 2.6);
+    drawHandEllipse(dx, dy + 16, 138, 38, '#d8b083', 'rgba(74,55,44,0.25)', 1.4);
+
+    ctx.save();
+    ctx.translate(dx, dy + 6);
+    ctx.scale(sx, sy);
+
+    const fill = isBaked ? rec.bakedColor : rec.doughColor;
+    const shade = isBaked ? rec.crustColor : '#dfccb0';
+
+    if (state.recipe === 'bread') {
+      // Three plump milk-bread rolls nestled together
+      [-48, 48, 0].forEach((ox, idx) => {
+        const yOff = idx === 2 ? -8 : 0;
+        drawWashEllipse(ox, -16 + yOff, 46, 36, fill, shade);
+        drawHandEllipse(ox, -16 + yOff, 46, 36, null, INK, 2.6);
+        // Glossy top highlight
+        drawWashEllipse(ox - 10, -28 + yOff, 18, 9, 'rgba(255,250,236,0.52)', 'rgba(255,250,236,0)');
+      });
+    } else if (state.recipe === 'croissant') {
+      // Crescent layered croissant
+      drawWashEllipse(0, -14, 92, 34, fill, shade);
+      drawHandEllipse(0, -14, 92, 34, null, INK, 2.6);
+      // Curved flaky folds
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2.1;
+      for (const fx of [-42, -14, 14, 42]) {
+        ctx.beginPath();
+        ctx.arc(fx, -12, 24, Math.PI * 1.15, Math.PI * 1.85);
+        ctx.stroke();
+      }
+      drawWashEllipse(0, -26, 26, 9, 'rgba(255,248,224,0.55)', 'rgba(255,248,224,0)');
+    } else {
+      // Swirled cinnamon roll
+      drawWashEllipse(0, -16, 78, 42, fill, shade);
+      drawHandEllipse(0, -16, 78, 42, null, INK, 2.6);
+      ctx.strokeStyle = isBaked ? '#6d3518' : '#a86f44';
+      ctx.lineWidth = 6.5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      for (let a = 0; a < Math.PI * 4.5; a += 0.12) {
+        const rr = a * 4.2;
+        const px = Math.cos(a) * rr * 1.1;
+        const py = -16 + Math.sin(a) * rr * 0.56;
+        if (a === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+    }
+
+    // Slice line reveal when baked pastry is tapped
+    if (state.sliced) {
+      ctx.strokeStyle = '#fff3d4';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(-6, -48);
+      ctx.lineTo(8, 12);
+      ctx.stroke();
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(-2, -48);
+      ctx.lineTo(12, 12);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+
+    // Painted butter / glaze brush strokes left by user during Step 3
+    if (state.step >= 3 && state.brushStrokes.length > 0) {
+      ctx.save();
+      ctx.fillStyle = rec.glazeColor;
+      for (const s of state.brushStrokes) {
+        ctx.beginPath();
+        ctx.ellipse(s.x, s.y, s.r, s.r * 0.55, -0.2, 0, Math.PI * 2);
         ctx.fill();
       }
-      ctx.globalAlpha = 1;
+      ctx.restore();
+    }
 
-      if (state.paused && state.running) {
-        ctx.fillStyle = 'rgba(2, 6, 23, 0.55)';
-        ctx.fillRect(0, 0, state.width, state.height);
-        ctx.fillStyle = '#f8fafc';
-        ctx.font = '800 28px Inter, sans-serif';
+    // Painter's pastry brush following cursor in Step 3
+    if (state.step === 3 && state.pointerInside) {
+      ctx.save();
+      ctx.translate(state.px, state.py);
+      ctx.rotate(0.45);
+      drawHandRoundRect(-11, -18, 22, 22, 4, '#f2cc6c', INK, 1.8);
+      drawHandRoundRect(-7, -72, 14, 56, 6, '#b88254', INK, 2);
+      ctx.restore();
+    }
+  }
+
+  function drawParticles() {
+    for (const p of particles) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, p.alpha * p.life);
+      if (p.type === 'flour') {
+        ctx.fillStyle = '#fffaf0';
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (p.type === 'puff') {
+        ctx.fillStyle = 'rgba(255, 250, 240, 0.8)';
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (p.type === 'sparkle') {
+        ctx.fillStyle = '#f8d57e';
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (p.type === 'crumb') {
+        ctx.fillStyle = '#b97437';
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (p.type === 'heart') {
+        ctx.fillStyle = '#df8d7e';
+        ctx.font = `${Math.round(p.r * 2)}px Georgia, serif`;
         ctx.textAlign = 'center';
-        ctx.fillText('PAUSED', state.width / 2, state.height / 2);
+        ctx.fillText('♡', p.x, p.y);
+      }
+      ctx.restore();
+    }
+
+    // Soft rising steam wisps from oven / fresh bread
+    for (const s of steam) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, s.life * 0.34);
+      ctx.fillStyle = '#fffaf0';
+      ctx.beginPath();
+      ctx.arc(s.x + Math.sin(state.time * 2.5 + s.phase) * 8, s.y, s.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Floating sunlit dust motes
+    for (const d of dust) {
+      ctx.save();
+      ctx.globalAlpha = d.alpha * (0.65 + 0.35 * Math.sin(state.time * 1.4 + d.phase));
+      ctx.fillStyle = '#fff6dc';
+      ctx.beginPath();
+      ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  function drawPaperOverlay() {
+    if (!paperPattern) return;
+    ctx.save();
+    ctx.globalAlpha = 0.24;
+    ctx.globalCompositeOperation = 'multiply';
+    ctx.fillStyle = paperPattern;
+    ctx.fillRect(-300, -200, WORLD_W + 600, WORLD_H + 400);
+    ctx.restore();
+
+    // Soft warm vignette framing the painting
+    const vg = ctx.createRadialGradient(WORLD_W / 2, WORLD_H / 2, 340, WORLD_W / 2, WORLD_H / 2, 760);
+    vg.addColorStop(0, 'rgba(66,44,28,0)');
+    vg.addColorStop(1, 'rgba(66,44,28,0.16)');
+    ctx.fillStyle = vg;
+    ctx.fillRect(-300, -200, WORLD_W + 600, WORLD_H + 400);
+  }
+
+  // ---------- Main Simulation Loop ----------
+  let lastTime = performance.now();
+  let rafId = null;
+
+  function tick(now) {
+    const dt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+    state.time += dt;
+
+    // Gentle blinking
+    state.blinkTimer -= dt;
+    if (state.blinkTimer <= 0) {
+      state.isBlinking = !state.isBlinking;
+      state.blinkTimer = state.isBlinking ? 0.14 : 2.6 + Math.random() * 2.8;
+    }
+
+    // Spring physics for dough squish
+    const force = -state.doughSquish * 140;
+    state.doughSquishVel = (state.doughSquishVel + force * dt) * Math.pow(0.04, dt);
+    state.doughSquish += state.doughSquishVel * dt;
+
+    // Decay transient animations
+    state.sifterShake = Math.max(0, state.sifterShake - dt * 2.4);
+    state.bunnyHappy = Math.max(0, state.bunnyHappy - dt * 0.9);
+    state.catHappy = Math.max(0, state.catHappy - dt * 0.7);
+    state.whiskSpeed = Math.max(0, state.whiskSpeed - dt * 4.5);
+    state.whiskAngle += (1.1 + state.whiskSpeed) * dt;
+
+    // Baking auto-advance when holding on oven or simply gently baking
+    if (state.step === 4 && !state.bakeComplete) {
+      const overOven = Math.hypot(state.px - OVEN.x, state.py - OVEN.y) < 150;
+      const rate = (state.pointerDown && overOven) ? 0.24 : 0.055;
+      addProgress(4, rate * dt);
+      audio.setOvenHum(0.65);
+      if (Math.random() < dt * 2.5) audio.playCrackle();
+      if (Math.random() < dt * 3) spawnSteam(OVEN.x, OVEN.y - 115);
+    } else {
+      audio.setOvenHum(0);
+    }
+
+    // Steam from freshly baked bread
+    if (state.step === 4 && state.bakeComplete && Math.random() < dt * 3.8) {
+      spawnSteam(DOUGH.x, DOUGH.y - 28);
+    }
+
+    // Rain update
+    if (audio.rainOn) {
+      for (const d of rainDrops) {
+        d.y += d.speed * dt;
+        d.x -= 22 * dt;
+        if (d.y > 265) {
+          d.y = -20;
+          d.x = Math.random() * 235;
+        }
       }
     }
 
-    // --- Main Loop ---
-    let lastTime = performance.now();
-    function loop(now) {
-      const dt = Math.min((now - lastTime) / 1000, 0.05);
-      lastTime = now;
-      update(dt);
-      draw();
-      requestAnimationFrame(loop);
+    // Dust motes
+    for (const d of dust) {
+      d.x += d.vx * dt;
+      d.y += (d.vy + Math.sin(state.time + d.phase) * 4) * dt;
+      if (d.x > 780) d.x = 65;
+      if (d.y > 520) d.y = 75;
     }
 
-    // --- Event Listeners ---
-    window.addEventListener('resize', resizeCanvas);
-    window.addEventListener('keydown', (e) => {
-      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
-        e.preventDefault();
-      }
-      state.keys.add(e.code);
-      if (e.code === 'Space' && state.running) {
-        state.paused = !state.paused;
-        syncHud();
-      }
-      if (e.code === 'KeyR') {
-        startRun();
-      }
-    });
-    window.addEventListener('keyup', (e) => state.keys.delete(e.code));
-
-    function updatePointer(clientX, clientY) {
-      const rect = canvas.getBoundingClientRect();
-      state.pointerTarget = { x: clientX - rect.left, y: clientY - rect.top };
+    // Update particles
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.life -= p.decay * dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      if (p.type === 'crumb') p.vy += 220 * dt;
+      if (p.life <= 0) particles.splice(i, 1);
     }
-    canvas.addEventListener('pointerdown', (e) => {
-      state.pointerActive = true;
-      updatePointer(e.clientX, e.clientY);
-    });
-    window.addEventListener('pointermove', (e) => {
-      if (state.pointerActive) updatePointer(e.clientX, e.clientY);
-    });
-    window.addEventListener('pointerup', () => {
-      state.pointerActive = false;
-    });
 
-    startBtn.addEventListener('click', startRun);
-    nextTurnBtn.addEventListener('click', () => {
-      state.activePlayerIndex = (state.activePlayerIndex + 1) % 2;
-      startRun();
-    });
-    pauseBtn.addEventListener('click', () => {
-      if (!state.running) return;
-      state.paused = !state.paused;
-      syncHud();
-    });
-    restartBtn.addEventListener('click', startRun);
+    for (let i = steam.length - 1; i >= 0; i--) {
+      const s = steam[i];
+      s.life -= s.decay * dt;
+      s.x += s.vx * dt;
+      s.y += s.vy * dt;
+      s.r += 9 * dt;
+      if (s.life <= 0) steam.splice(i, 1);
+    }
 
-    soundBtn.addEventListener('click', () => {
-      sound.enabled = !sound.enabled;
-      soundBtn.textContent = sound.enabled ? 'Sound: ON' : 'Sound: OFF';
-    });
+    // ---- Render ----
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = '#e7d7be';
+    ctx.fillRect(0, 0, window.innerWidth, window.innerHeight);
 
-    modeSoloBtn.addEventListener('click', () => {
-      state.mode = 'solo';
-      state.activePlayerIndex = 0;
-      p2Field.classList.add('hidden');
-      modeSoloBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-cyan-500 text-slate-950 shadow';
-      modePassBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white';
-      syncHud();
-    });
+    ctx.save();
+    ctx.translate(viewOffsetX, viewOffsetY);
+    ctx.scale(viewScale, viewScale);
 
-    modePassBtn.addEventListener('click', () => {
-      state.mode = 'pass';
-      p2Field.classList.remove('hidden');
-      modePassBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-fuchsia-500 text-white shadow';
-      modeSoloBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white';
-      syncHud();
-    });
+    drawBackground(state.time);
+    drawOven(state.time);
+    drawBunnyChef(state.time);
+    drawCounter();
+    drawCatPip(state.time);
 
-    roomInput.addEventListener('change', () => {
-      const cleaned = (roomInput.value.trim().toUpperCase() || 'ROOM-A1').replace(/[^A-Z0-9_-]/g, '');
-      state.room = cleaned || 'ROOM-A1';
-      roomInput.value = state.room;
-      roomPill.textContent = state.room;
-      loadLocalLeaderboard();
-      if (state.cloudEnabled) subscribeCloudLeaderboard();
-      showToast(`Switched to ${state.room}`);
-    });
+    if (state.step <= 1) {
+      drawMixingBowlAndContents(state.time);
+    } else if (state.step <= 3 || state.bakeComplete) {
+      drawPastryDough(state.time);
+    }
 
-    copyRoomBtn.addEventListener('click', () => {
-      const helper = document.createElement('textarea');
-      helper.value = state.room;
-      document.body.appendChild(helper);
-      helper.select();
-      document.execCommand('copy');
-      document.body.removeChild(helper);
-      showToast(`Copied room code: ${state.room}`);
-    });
+    drawBunnyPaws(state.time);
+    drawParticles();
+    drawPaperOverlay();
 
-    clearBoardBtn.addEventListener('click', () => {
-      localStorage.removeItem(getStorageKey());
-      state.leaderboard = [];
-      renderLeaderboard();
-      showToast('Local room leaderboard cleared');
-    });
+    ctx.restore();
 
-    // --- Boot ---
-    resizeCanvas();
-    loadLocalLeaderboard();
-    initOptionalFirebase();
-    syncHud();
-    requestAnimationFrame(loop);
-  </script>
+    rafId = requestAnimationFrame(tick);
+  }
+
+  window.addEventListener('load', () => {
+    updateUI();
+    if (rafId) cancelAnimationFrame(rafId);
+    lastTime = performance.now();
+    rafId = requestAnimationFrame(tick);
+  });
+})();
+</script>
 </body>
 </html>
-    
