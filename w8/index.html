@@ -330,6 +330,271 @@
     gap: 4px;
   }
 
+  .coin-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: #fbf1da;
+    border: 1.5px solid rgba(196, 148, 72, 0.45);
+    color: #7c521c;
+    border-radius: 999px;
+    padding: 5px 11px;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size: 12.5px;
+    font-weight: 700;
+    box-shadow: var(--shadow);
+  }
+
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(58, 40, 28, 0.34);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 50;
+  }
+
+  .modal-backdrop.hidden {
+    display: none;
+  }
+
+  .modal-card {
+    width: 100%;
+    max-width: 440px;
+    max-height: 86vh;
+    overflow-y: auto;
+    background: #fbf5ea;
+    border: 2px solid rgba(98, 72, 54, 0.28);
+    border-radius: 22px;
+    box-shadow: 0 22px 48px rgba(56, 36, 22, 0.26);
+    padding: 18px 20px;
+    color: var(--ink);
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+
+  .modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+
+  .modal-head h2 {
+    margin: 0;
+    font-family: Georgia, serif;
+    font-size: 19px;
+    color: var(--ink);
+  }
+
+  .close-btn {
+    border: none;
+    background: rgba(74, 55, 44, 0.08);
+    color: var(--ink);
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 16px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .close-btn:hover {
+    background: rgba(74, 55, 44, 0.16);
+  }
+
+  .field-label {
+    display: block;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--ink-soft);
+    margin: 10px 0 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .field-input {
+    width: 100%;
+    padding: 9px 12px;
+    border-radius: 12px;
+    border: 1.5px solid rgba(98, 72, 54, 0.24);
+    background: #fffdf8;
+    color: var(--ink);
+    font-size: 13.5px;
+    font-family: inherit;
+    outline: none;
+  }
+
+  .field-input:focus {
+    border-color: var(--accent);
+  }
+
+  .modal-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-top: 10px;
+  }
+
+  .status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(74, 55, 44, 0.1);
+    color: var(--ink-soft);
+  }
+
+  .status-badge.ok {
+    background: rgba(122, 148, 121, 0.22);
+    color: #3f5d3e;
+  }
+
+  .shop-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .shop-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: #fffcf6;
+    border: 1.5px solid rgba(98, 72, 54, 0.16);
+    border-radius: 14px;
+    padding: 9px 12px;
+  }
+
+  .shop-item-info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .shop-emoji {
+    font-size: 22px;
+  }
+
+  .shop-name {
+    font-size: 13.5px;
+    font-weight: 700;
+  }
+
+  .shop-meta {
+    font-size: 11.5px;
+    color: var(--ink-soft);
+  }
+
+  .order-log {
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px dashed rgba(98, 72, 54, 0.25);
+    font-size: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    max-height: 150px;
+    overflow-y: auto;
+  }
+
+  .order-line {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    color: var(--ink-soft);
+  }
+
+  .toast-banner {
+    position: absolute;
+    top: 108px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(74, 55, 44, 0.92);
+    color: #fbf5ea;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 7px 14px;
+    border-radius: 999px;
+    box-shadow: 0 8px 20px rgba(48, 32, 22, 0.22);
+    z-index: 40;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+  }
+
+  .cake-dock {
+    position: absolute;
+    bottom: 14px;
+    left: 12px;
+    right: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    pointer-events: none;
+    z-index: 12;
+  }
+
+  .cake-dock.hidden {
+    display: none;
+  }
+
+  .cake-bar {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+    justify-content: center;
+    background: var(--paper);
+    border: 1.5px solid var(--border);
+    border-radius: 999px;
+    padding: 5px 8px;
+    box-shadow: var(--shadow);
+    backdrop-filter: blur(8px);
+    pointer-events: auto;
+    max-width: 100%;
+  }
+
+  .swatch {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 2px solid rgba(74, 55, 44, 0.28);
+    cursor: pointer;
+    transition: transform 0.14s ease, box-shadow 0.14s ease;
+    padding: 0;
+  }
+
+  .swatch:hover {
+    transform: scale(1.12);
+  }
+
+  .swatch.active {
+    border-color: var(--ink);
+    box-shadow: 0 0 0 2px #fbf5ea, 0 0 0 4px var(--ink);
+    transform: scale(1.1);
+  }
+
+  .bottom-hud.hidden {
+    display: none;
+  }
+
+  .toast-banner.hidden {
+    opacity: 0;
+  }
+
   @media (max-width: 720px) {
     .brand-chip span.sub {
       display: none;
@@ -365,7 +630,11 @@
         <span>Mochi’s Bakery</span>
         <span class="sub" style="font-weight:400;opacity:0.65;font-size:12px;">ASMR</span>
       </div>
-      <div class="pill-bar" role="tablist" aria-label="Choose a pastry recipe">
+      <div class="pill-bar" role="tablist" aria-label="Game mode">
+        <button class="btn active" id="mode-bake" type="button">🥐 Bake</button>
+        <button class="btn" id="mode-cake" type="button">🎂 Design Cake</button>
+      </div>
+      <div class="pill-bar" id="recipe-bar" role="tablist" aria-label="Choose a pastry recipe">
         <button class="btn active" id="recipe-bread" data-recipe="bread">Milk Bread</button>
         <button class="btn" id="recipe-croissant" data-recipe="croissant">Croissant</button>
         <button class="btn" id="recipe-cinnamon" data-recipe="cinnamon">Cinnamon Roll</button>
@@ -373,10 +642,16 @@
     </div>
 
     <div class="hud-group">
+      <div class="coin-chip" id="coin-chip" title="Earn coins by baking pastries">🪙 <span id="coin-count">100</span></div>
+      <div class="pill-bar" aria-label="Multiplayer and shop controls">
+        <button class="btn" id="open-coop" type="button" title="Invite or join as guest baker">👥 Co-Op</button>
+        <button class="btn" id="open-shop" type="button" title="Buy freshly baked pastries">🛍 Shop</button>
+        <button class="btn" id="open-api" type="button" title="Connect Google Sheets API">⚙ Sheet</button>
+      </div>
       <div class="pill-bar" aria-label="Ambient ASMR controls">
-        <button class="btn sage active" id="toggle-rain" title="Toggle soft morning rain">🌧 Rain</button>
-        <button class="btn sage active" id="toggle-purr" title="Toggle Pip the cat's gentle purr">🐱 Purr</button>
-        <button class="btn icon-btn" id="toggle-mute" title="Mute or unmute ASMR sound">🔊 Sound</button>
+        <button class="btn sage active" id="toggle-rain" type="button" title="Toggle soft morning rain">🌧 Rain</button>
+        <button class="btn sage active" id="toggle-purr" type="button" title="Toggle Pip the cat's gentle purr">🐱 Purr</button>
+        <button class="btn icon-btn" id="toggle-mute" type="button" title="Mute or unmute ASMR sound">🔊 Sound</button>
       </div>
     </div>
   </div>
@@ -392,7 +667,7 @@
     🎧 Tap anywhere to wake cozy ASMR audio
   </button>
 
-  <div class="bottom-hud">
+  <div class="bottom-hud" id="bottom-hud">
     <div class="step-dock" role="tablist" aria-label="Baking steps">
       <button class="step-btn active" data-step="0" id="step-btn-0"><span class="step-num">1</span>Sift</button>
       <button class="step-btn" data-step="1" id="step-btn-1"><span class="step-num">2</span>Whisk</button>
@@ -402,6 +677,100 @@
     </div>
     <div class="action-pill">
       <button class="btn accent" id="next-btn" type="button">Next Step →</button>
+    </div>
+  </div>
+
+  <div class="cake-dock hidden" id="cake-dock" aria-label="Cake designer tools">
+    <div class="cake-bar">
+      <button class="btn" id="cake-tier-1" data-tier="1" type="button">1 Tier</button>
+      <button class="btn active" id="cake-tier-2" data-tier="2" type="button">2 Tiers</button>
+      <button class="btn" id="cake-tier-3" data-tier="3" type="button">3 Tiers</button>
+      <span style="width:1px;height:18px;background:rgba(74,55,44,0.2);margin:0 2px;"></span>
+      <button class="swatch active" data-frost="#fff7ea" title="Vanilla Cream" style="background:#fff7ea;" type="button"></button>
+      <button class="swatch" data-frost="#f6c7d0" title="Strawberry Pink" style="background:#f6c7d0;" type="button"></button>
+      <button class="swatch" data-frost="#c8dec2" title="Matcha Mint" style="background:#c8dec2;" type="button"></button>
+      <button class="swatch" data-frost="#d6c5e8" title="Lavender Ube" style="background:#d6c5e8;" type="button"></button>
+      <button class="swatch" data-frost="#a8795c" title="Cocoa Truffle" style="background:#a8795c;" type="button"></button>
+      <button class="swatch" data-frost="#f6dc96" title="Golden Honey" style="background:#f6dc96;" type="button"></button>
+      <span style="width:1px;height:18px;background:rgba(74,55,44,0.2);margin:0 2px;"></span>
+      <button class="btn" id="cake-drip-btn" type="button">🍫 Drip</button>
+      <button class="btn" id="cake-surprise-btn" type="button">🎲 Surprise</button>
+      <button class="btn" id="cake-clear-btn" type="button">↺ Clear</button>
+      <button class="btn accent" id="cake-celebrate-btn" type="button">🎉 Blow Candles!</button>
+    </div>
+    <div class="cake-bar">
+      <button class="btn active" data-tool="swirl" type="button">🎀 Swirl</button>
+      <button class="btn" data-tool="strawberry" type="button">🍓 Strawberry</button>
+      <button class="btn" data-tool="blueberry" type="button">🫐 Berry</button>
+      <button class="btn" data-tool="cherry" type="button">🍒 Cherry</button>
+      <button class="btn" data-tool="sprinkle" type="button">✨ Sprinkles</button>
+      <button class="btn" data-tool="candle" type="button">🕯 Candle</button>
+    </div>
+  </div>
+
+  <div class="toast-banner hidden" id="toast-banner"></div>
+
+  <!-- Co-Op / Join Modal -->
+  <div class="modal-backdrop hidden" id="modal-coop" role="dialog" aria-modal="true" aria-label="Co-Op Baker Room">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2>👥 Invite a Friend / Join</h2>
+        <button class="close-btn" id="close-coop" type="button" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-row" style="margin-top:0;">
+        <span class="status-badge" id="coop-status">Solo Mode</span>
+        <span class="status-badge ok" id="room-badge">Room: MOCHI-42</span>
+      </div>
+      <label class="field-label" for="input-room">Room Code</label>
+      <input class="field-input" id="input-room" type="text" value="MOCHI-42" maxlength="20" />
+      <label class="field-label" for="input-player">Your Name (Buyer / Guest Baker)</label>
+      <input class="field-input" id="input-player" type="text" value="Taro" maxlength="28" />
+      <div class="modal-row">
+        <button class="btn accent" id="btn-join-guest" type="button">🐻 Join as Guest Baker</button>
+        <button class="btn" id="btn-toggle-guest" type="button">Show / Hide Taro</button>
+      </div>
+      <p style="font-size:12px;color:var(--ink-soft);margin:12px 0 0;line-height:1.45;">
+        Joining adds <strong>Taro</strong> the painted bear baker right next to Mochi! When a Google Sheets API URL is connected, friends using the same room code sync their names, steps, and pastry orders in your sheet.
+      </p>
+    </div>
+  </div>
+
+  <!-- Shop & Orders Modal -->
+  <div class="modal-backdrop hidden" id="modal-shop" role="dialog" aria-modal="true" aria-label="Bakery Shop and Orders">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2>🛍 Bakery Counter &amp; Shop</h2>
+        <button class="close-btn" id="close-shop" type="button" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-row" style="margin-top:0;justify-content:space-between;">
+        <span class="status-badge ok">Balance: <span id="shop-coins">100</span> coins</span>
+        <span class="status-badge" id="shop-sync-badge">Local Ledger</span>
+      </div>
+      <div class="shop-list" id="shop-list"></div>
+      <div class="order-log" id="order-log">
+        <div class="order-line"><span>No orders yet — buy a warm pastry or earn +15 coins per bake!</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Google Sheets API Modal -->
+  <div class="modal-backdrop hidden" id="modal-api" role="dialog" aria-modal="true" aria-label="Google Sheets API Connection">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2>⚙ Google Sheets API</h2>
+        <button class="close-btn" id="close-api" type="button" aria-label="Close">&times;</button>
+      </div>
+      <span class="status-badge" id="api-status-badge">Not Connected (Local Mode)</span>
+      <label class="field-label" for="input-api-url">Apps Script Web App URL</label>
+      <input class="field-input" id="input-api-url" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
+      <div class="modal-row">
+        <button class="btn accent" id="btn-save-api" type="button">Save &amp; Test</button>
+        <button class="btn" id="btn-sync-now" type="button">Sync Room Now</button>
+        <button class="btn" id="btn-clear-api" type="button">Disconnect</button>
+      </div>
+      <p style="font-size:12px;color:var(--ink-soft);margin:12px 0 0;line-height:1.45;">
+        Deploy <code>mochi_bakery_sheets_api.txt</code> as a Web App in your Google Sheet (<strong>Extensions → Apps Script → Deploy → New deployment → Web app → Anyone</strong>), then paste the <code>/exec</code> URL above to save live co-op joins and pastry orders.
+      </p>
     </div>
   </div>
 </div>
@@ -941,6 +1310,62 @@
       osc.stop(now + 0.38);
     }
 
+    playPop(pitch = 1) {
+      if (!this.unlocked || this.muted) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(380 * pitch, now);
+      osc.frequency.exponentialRampToValueAtTime(760 * pitch, now + 0.055);
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.08, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+      osc.connect(g);
+      g.connect(this.master);
+      osc.start(now);
+      osc.stop(now + 0.1);
+    }
+
+    playWhoosh() {
+      if (!this.unlocked || this.muted) return;
+      const now = this.ctx.currentTime;
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.noiseBuf;
+      const f = this.ctx.createBiquadFilter();
+      f.type = 'bandpass';
+      f.frequency.setValueAtTime(420, now);
+      f.frequency.exponentialRampToValueAtTime(1600, now + 0.25);
+      f.Q.value = 1.2;
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(0.14, now + 0.06);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+      src.connect(f);
+      f.connect(g);
+      g.connect(this.master);
+      src.start(now, Math.random(), 0.4);
+    }
+
+    playFanfare() {
+      if (!this.unlocked || this.muted) return;
+      const now = this.ctx.currentTime;
+      const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5];
+      notes.forEach((freq, i) => {
+        const t = now + i * 0.07;
+        const osc = this.ctx.createOscillator();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, t);
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(0.001, t);
+        g.gain.linearRampToValueAtTime(0.1, t + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0005, t + 0.9);
+        osc.connect(g);
+        g.connect(this.master);
+        osc.start(t);
+        osc.stop(t + 0.95);
+      });
+    }
+
     playCrustSlice() {
       if (!this.unlocked || this.muted) return;
       const now = this.ctx.currentTime;
@@ -1026,7 +1451,36 @@
     isBlinking: false,
     ovenGlow: 0.35,
     chimePlayed: false,
-    brushStrokes: []
+    brushStrokes: [],
+    // Co-Op & Shop
+    coins: 100,
+    roomCode: 'MOCHI-42',
+    playerName: 'Taro',
+    guestActive: false,
+    guestName: 'Taro',
+    guestHappy: 0,
+    guestWave: 0,
+    orders: [],
+    apiUrl: '',
+    apiConnected: false,
+    // Cake Designer Mode
+    mode: 'bake', // 'bake' | 'cake'
+    cake: {
+      tiers: 2,
+      frostColor: '#fff7ea',
+      drip: true,
+      dripColor: '#6f422a',
+      tool: 'swirl',
+      candlesLit: true,
+      items: [
+        { type: 'strawberry', x: -34, y: -120, color: '#e25c5c' },
+        { type: 'strawberry', x: 34, y: -120, color: '#e25c5c' },
+        { type: 'candle', x: 0, y: -126, color: '#f6b8c4' },
+        { type: 'swirl', x: -64, y: -58, color: '#fff7ea' },
+        { type: 'swirl', x: 64, y: -58, color: '#fff7ea' }
+      ],
+      confetti: []
+    }
   };
 
   // Interactive world anchors
@@ -1035,6 +1489,146 @@
   const OVEN = { x: 970, y: 390, w: 220, h: 250 };
   const CAT = { x: 778, y: 454 };
   const BUNNY = { x: 520, y: 308 };
+
+  try {
+    const savedApi = localStorage.getItem('mochi_bakery_api_url');
+    if (savedApi) state.apiUrl = savedApi;
+  } catch (e) {}
+
+  const SHOP_ITEMS = [
+    { id: 'bread', name: 'Milk Bread', emoji: '🍞', price: 12, desc: 'Soft cloud-like loaves' },
+    { id: 'croissant', name: 'Butter Croissant', emoji: '🥐', price: 18, desc: 'Flaky golden crescent' },
+    { id: 'cinnamon', name: 'Cinnamon Roll', emoji: '🌀', price: 20, desc: 'Warm glazed swirl' },
+    { id: 'matcha', name: 'Matcha Latte', emoji: '🍵', price: 15, desc: 'Cozy cup for two' },
+    { id: 'vase', name: 'Flower Vase', emoji: '🌷', price: 30, desc: 'Spring tulips for the shelf' }
+  ];
+
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById('toast-banner');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.remove('hidden');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
+  }
+
+  function updateEconomyUI() {
+    const c1 = document.getElementById('coin-count');
+    const c2 = document.getElementById('shop-coins');
+    if (c1) c1.textContent = String(state.coins);
+    if (c2) c2.textContent = String(state.coins);
+
+    const coopStatus = document.getElementById('coop-status');
+    const roomBadge = document.getElementById('room-badge');
+    if (coopStatus) {
+      coopStatus.textContent = state.guestActive ? `Co-Op: Mochi + ${state.guestName}` : 'Solo Mode';
+      coopStatus.classList.toggle('ok', state.guestActive);
+    }
+    if (roomBadge) roomBadge.textContent = `Room: ${state.roomCode}`;
+
+    const apiBadge = document.getElementById('api-status-badge');
+    const shopSync = document.getElementById('shop-sync-badge');
+    if (apiBadge) {
+      apiBadge.textContent = state.apiConnected ? 'Connected to Google Sheet' : (state.apiUrl ? 'Saved (Not Tested)' : 'Not Connected (Local Mode)');
+      apiBadge.classList.toggle('ok', state.apiConnected);
+    }
+    if (shopSync) {
+      shopSync.textContent = state.apiConnected ? 'Sheet Synced' : 'Local Ledger';
+      shopSync.classList.toggle('ok', state.apiConnected);
+    }
+
+    const log = document.getElementById('order-log');
+    if (log) {
+      if (state.orders.length === 0) {
+        log.innerHTML = '<div class="order-line"><span>No orders yet — buy a warm pastry or earn +15 coins per bake!</span></div>';
+      } else {
+        log.innerHTML = state.orders.slice(0, 8).map((o) =>
+          `<div class="order-line"><span>${o.buyer} bought <strong>${o.item}</strong></span><span>-${o.total} 🪙</span></div>`
+        ).join('');
+      }
+    }
+  }
+
+  async function apiGet(query) {
+    if (!state.apiUrl || !state.apiUrl.startsWith('https://')) return null;
+    try {
+      const sep = state.apiUrl.includes('?') ? '&' : '?';
+      const res = await fetch(`${state.apiUrl}${sep}${query}`);
+      return await res.json();
+    } catch (err) {
+      return { ok: false, error: 'Could not reach Sheet URL' };
+    }
+  }
+
+  async function apiPost(payload) {
+    if (!state.apiUrl || !state.apiUrl.startsWith('https://')) return null;
+    try {
+      const res = await fetch(state.apiUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      return await res.json();
+    } catch (err) {
+      return { ok: false, error: 'Could not sync to Sheet URL' };
+    }
+  }
+
+  function renderShopItems() {
+    const host = document.getElementById('shop-list');
+    if (!host) return;
+    host.innerHTML = '';
+    SHOP_ITEMS.forEach((item) => {
+      const row = document.createElement('div');
+      row.className = 'shop-item';
+      row.innerHTML = `
+        <div class="shop-item-info">
+          <span class="shop-emoji">${item.emoji}</span>
+          <div>
+            <div class="shop-name">${item.name}</div>
+            <div class="shop-meta">${item.desc} · ${item.price} coins</div>
+          </div>
+        </div>
+        <button class="btn accent" type="button" data-buy="${item.id}">Buy</button>
+      `;
+      row.querySelector('[data-buy]').addEventListener('click', () => buyItem(item));
+      host.appendChild(row);
+    });
+  }
+
+  async function buyItem(item) {
+    audio.init();
+    if (state.coins < item.price) {
+      showToast(`Need ${item.price - state.coins} more coins — finish a bake to earn +15!`);
+      return;
+    }
+    const buyer = (document.getElementById('input-player')?.value || state.playerName || 'Guest').trim();
+    state.coins -= item.price;
+    state.bunnyHappy = 1.0;
+    state.guestHappy = 1.0;
+    audio.playChime();
+    spawnParticle(BUNNY.x, BUNNY.y - 70, 'heart', 3);
+    if (state.guestActive) spawnParticle(336, 290, 'heart', 2);
+
+    const entry = { buyer, item: item.name, total: item.price, time: new Date().toLocaleTimeString() };
+    state.orders.unshift(entry);
+    updateEconomyUI();
+    showToast(`${buyer} bought ${item.name}!`);
+
+    if (state.apiConnected) {
+      const res = await apiPost({
+        action: 'buy',
+        roomCode: state.roomCode,
+        buyerName: buyer,
+        item: item.name,
+        qty: 1,
+        unitPrice: item.price
+      });
+      if (res && res.ok) showToast(`Saved ${item.name} order to Google Sheet`);
+    }
+  }
+
 
   // Particles
   const particles = [];
@@ -1149,6 +1743,24 @@
   const progressFill = document.getElementById('progress-fill');
   const nextBtn = document.getElementById('next-btn');
 
+  function setMode(mode) {
+    state.mode = mode === 'cake' ? 'cake' : 'bake';
+    const isCake = state.mode === 'cake';
+    document.getElementById('mode-bake').classList.toggle('active', !isCake);
+    document.getElementById('mode-cake').classList.toggle('active', isCake);
+    document.getElementById('recipe-bar').style.display = isCake ? 'none' : 'flex';
+    document.getElementById('bottom-hud').classList.toggle('hidden', isCake);
+    document.getElementById('cake-dock').classList.toggle('hidden', !isCake);
+    document.getElementById('prompt-pill').style.display = isCake ? 'none' : 'flex';
+    if (isCake) {
+      state.bunnyHappy = 0.85;
+      state.guestHappy = 0.85;
+      audio.playPop(1.2);
+      showToast('Tap or drag on the cake to decorate!');
+    }
+    updateUI();
+  }
+
   function updateUI() {
     const step = state.step;
     const p = Math.min(1, state.progress[step]);
@@ -1214,6 +1826,12 @@
         if (!state.chimePlayed) {
           state.chimePlayed = true;
           audio.playChime();
+          state.coins += 15;
+          updateEconomyUI();
+          showToast('Fresh bake complete! +15 Bakery Coins');
+          if (state.apiConnected) {
+            apiPost({ action: 'bake_sync', roomCode: state.roomCode, recipe: state.recipe, step: 4 });
+          }
         }
         spawnParticle(BUNNY.x + 56, BUNNY.y - 78, 'heart', 3);
       } else {
@@ -1262,6 +1880,285 @@
   const muteBtn = document.getElementById('toggle-mute');
   const soundHint = document.getElementById('sound-hint');
 
+
+  // Modal open/close helpers
+  function toggleModal(id, open) {
+    const el = document.getElementById(id);
+    if (el) el.classList.toggle('hidden', !open);
+  }
+  document.getElementById('open-coop').addEventListener('click', () => { audio.init(); updateEconomyUI(); toggleModal('modal-coop', true); });
+  document.getElementById('close-coop').addEventListener('click', () => toggleModal('modal-coop', false));
+  document.getElementById('open-shop').addEventListener('click', () => { audio.init(); renderShopItems(); updateEconomyUI(); toggleModal('modal-shop', true); });
+  document.getElementById('close-shop').addEventListener('click', () => toggleModal('modal-shop', false));
+  document.getElementById('open-api').addEventListener('click', () => {
+    audio.init();
+    document.getElementById('input-api-url').value = state.apiUrl;
+    updateEconomyUI();
+    toggleModal('modal-api', true);
+  });
+  document.getElementById('close-api').addEventListener('click', () => toggleModal('modal-api', false));
+
+  document.querySelectorAll('.modal-backdrop').forEach((bg) => {
+    bg.addEventListener('click', (e) => {
+      if (e.target === bg) bg.classList.add('hidden');
+    });
+  });
+
+  document.getElementById('btn-join-guest').addEventListener('click', async () => {
+    audio.init();
+    state.roomCode = (document.getElementById('input-room').value || 'MOCHI-42').trim().toUpperCase();
+    state.playerName = (document.getElementById('input-player').value || 'Taro').trim().slice(0, 24);
+    state.guestName = state.playerName;
+    state.guestActive = true;
+    state.guestHappy = 1.0;
+    state.bunnyHappy = 0.85;
+    audio.playChime();
+    spawnParticle(336, 300, 'heart', 3);
+    updateEconomyUI();
+    toggleModal('modal-coop', false);
+    showToast(`${state.guestName} joined room ${state.roomCode}!`);
+    if (state.apiConnected) {
+      await apiPost({ action: 'join', roomCode: state.roomCode, playerName: state.guestName, role: 'guest', recipe: state.recipe, step: state.step });
+    }
+  });
+
+  document.getElementById('btn-toggle-guest').addEventListener('click', () => {
+    state.guestActive = !state.guestActive;
+    state.guestName = (document.getElementById('input-player').value || 'Taro').trim().slice(0, 24);
+    updateEconomyUI();
+    showToast(state.guestActive ? `${state.guestName} popped in to help!` : 'Back to solo baking');
+  });
+
+  document.getElementById('btn-save-api').addEventListener('click', async () => {
+    const raw = (document.getElementById('input-api-url').value || '').trim();
+    if (!raw.startsWith('https://')) {
+      showToast('Please paste an https:// Apps Script Web App URL');
+      return;
+    }
+    state.apiUrl = raw;
+    try { localStorage.setItem('mochi_bakery_api_url', raw); } catch (e) {}
+    showToast('Testing Google Sheet connection...');
+    const res = await apiGet('action=ping');
+    if (res && res.ok) {
+      state.apiConnected = true;
+      showToast('Connected to Google Sheets!');
+    } else {
+      state.apiConnected = false;
+      showToast('Could not verify URL — check deployment access is "Anyone"');
+    }
+    updateEconomyUI();
+  });
+
+  document.getElementById('btn-sync-now').addEventListener('click', async () => {
+    if (!state.apiUrl) {
+      showToast('Paste and save your Sheets API URL first');
+      return;
+    }
+    const res = await apiGet(`action=state&room=${encodeURIComponent(state.roomCode)}`);
+    if (res && res.ok) {
+      state.apiConnected = true;
+      if (res.room && res.room.guestName) {
+        state.guestActive = true;
+        state.guestName = res.room.guestName;
+      }
+      if (Array.isArray(res.orders) && res.orders.length) {
+        state.orders = res.orders.map((o) => ({
+          buyer: o.buyerName || 'Guest',
+          item: o.item || 'Pastry',
+          total: Number(o.total) || 0
+        }));
+      }
+      updateEconomyUI();
+      showToast(`Synced room ${state.roomCode} from Google Sheet!`);
+    } else {
+      showToast('Sync failed — check your Web App URL');
+    }
+  });
+
+
+  function spawnConfetti(cx, cy, count = 42) {
+    const colors = ['#f28482', '#f6bd60', '#84a59d', '#b892e0', '#ffcad4', '#ffd166'];
+    for (let i = 0; i < count; i++) {
+      const ang = -Math.PI * 0.85 + Math.random() * Math.PI * 0.7;
+      const spd = 120 + Math.random() * 240;
+      state.cake.confetti.push({
+        x: cx + (Math.random() - 0.5) * 40,
+        y: cy,
+        vx: Math.cos(ang) * spd + (Math.random() - 0.5) * 80,
+        vy: Math.sin(ang) * spd - 60,
+        w: 6 + Math.random() * 6,
+        h: 4 + Math.random() * 5,
+        color: colors[i % colors.length],
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 10,
+        life: 1.0
+      });
+    }
+  }
+
+  function addCakeItemAt(wx, wy) {
+    const relX = wx - DOUGH.x;
+    const relY = wy - (DOUGH.y + 40);
+    if (Math.abs(relX) > 160 || relY < -240 || relY > 35) return;
+
+    const tool = state.cake.tool;
+    const c = state.cake;
+    if (tool === 'sprinkle') {
+      const sprColors = ['#f28482', '#ffd166', '#84a59d', '#b892e0', '#ffcad4', '#72efdd'];
+      for (let i = 0; i < 6; i++) {
+        c.items.push({
+          type: 'sprinkle',
+          x: relX + (Math.random() - 0.5) * 34,
+          y: relY + (Math.random() - 0.5) * 18,
+          rot: Math.random() * Math.PI,
+          color: sprColors[Math.floor(Math.random() * sprColors.length)]
+        });
+      }
+      audio.playPop(1.3 + Math.random() * 0.5);
+    } else if (tool === 'swirl') {
+      c.items.push({ type: 'swirl', x: relX, y: relY, color: c.frostColor });
+      audio.playPop(0.85 + Math.random() * 0.2);
+    } else if (tool === 'candle') {
+      const cols = ['#f6b8c4', '#a8d5ba', '#ffd166', '#c6b7e8', '#f4a261'];
+      c.items.push({ type: 'candle', x: relX, y: relY, color: cols[c.items.length % cols.length] });
+      c.candlesLit = true;
+      audio.playPop(1.1);
+    } else {
+      c.items.push({ type: tool, x: relX, y: relY, color: c.frostColor });
+      audio.playPop(1.0 + Math.random() * 0.25);
+    }
+    if (c.items.length > 180) c.items.splice(0, c.items.length - 180);
+    state.bunnyHappy = 0.55;
+    state.guestHappy = 0.55;
+  }
+
+  document.getElementById('mode-bake').addEventListener('click', () => { audio.init(); setMode('bake'); });
+  document.getElementById('mode-cake').addEventListener('click', () => { audio.init(); setMode('cake'); });
+
+  document.querySelectorAll('[data-tier]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      audio.init();
+      state.cake.tiers = Number(btn.dataset.tier);
+      document.querySelectorAll('[data-tier]').forEach((b) => b.classList.toggle('active', b === btn));
+      audio.playPop(0.8 + state.cake.tiers * 0.15);
+    });
+  });
+
+  document.querySelectorAll('[data-frost]').forEach((sw) => {
+    sw.addEventListener('click', () => {
+      audio.init();
+      state.cake.frostColor = sw.dataset.frost;
+      document.querySelectorAll('[data-frost]').forEach((s) => s.classList.toggle('active', s === sw));
+      audio.playPop(1.05);
+    });
+  });
+
+  document.querySelectorAll('[data-tool]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      audio.init();
+      state.cake.tool = btn.dataset.tool;
+      document.querySelectorAll('[data-tool]').forEach((b) => b.classList.toggle('active', b === btn));
+      audio.playPop(1.15);
+    });
+  });
+
+  document.getElementById('cake-drip-btn').addEventListener('click', () => {
+    audio.init();
+    state.cake.drip = !state.cake.drip;
+    document.getElementById('cake-drip-btn').classList.toggle('active', state.cake.drip);
+    audio.playPop(0.9);
+  });
+
+  document.getElementById('cake-clear-btn').addEventListener('click', () => {
+    audio.init();
+    state.cake.items = [];
+    state.cake.candlesLit = true;
+    audio.playWhoosh();
+    showToast('Fresh blank canvas — ready to decorate!');
+  });
+
+  document.getElementById('cake-surprise-btn').addEventListener('click', () => {
+    audio.init();
+    const frosts = ['#fff7ea', '#f6c7d0', '#c8dec2', '#d6c5e8', '#f6dc96'];
+    const drips = ['#6f422a', '#e88b9b', '#f2be63', '#8c5a3c'];
+    const c = state.cake;
+    c.tiers = 2 + Math.floor(Math.random() * 2);
+    c.frostColor = frosts[Math.floor(Math.random() * frosts.length)];
+    c.drip = true;
+    c.dripColor = drips[Math.floor(Math.random() * drips.length)];
+    c.candlesLit = true;
+    c.items = [];
+
+    const topY = c.tiers === 3 ? -172 : -118;
+    // Swirl crown
+    for (let x = -48; x <= 48; x += 24) {
+      c.items.push({ type: 'swirl', x, y: topY + 6, color: '#fffcf5' });
+    }
+    // Berries & cherries
+    const fruits = ['strawberry', 'blueberry', 'cherry'];
+    for (let i = 0; i < 5; i++) {
+      c.items.push({
+        type: fruits[i % fruits.length],
+        x: -44 + i * 22,
+        y: topY + (i % 2 ? -6 : 12),
+        color: '#e25c5c'
+      });
+    }
+    // Candles
+    [-22, 0, 22].forEach((cx, i) => {
+      c.items.push({ type: 'candle', x: cx, y: topY - 4, color: ['#f6b8c4', '#ffd166', '#a8d5ba'][i] });
+    });
+    // Rainbow sprinkles across tiers
+    const sprCols = ['#f28482', '#ffd166', '#84a59d', '#b892e0', '#ffcad4'];
+    for (let i = 0; i < 24; i++) {
+      c.items.push({
+        type: 'sprinkle',
+        x: (Math.random() - 0.5) * 160,
+        y: -15 - Math.random() * (c.tiers === 3 ? 130 : 88),
+        rot: Math.random() * Math.PI,
+        color: sprCols[i % sprCols.length]
+      });
+    }
+
+    // Sync active UI buttons
+    document.querySelectorAll('[data-tier]').forEach((b) => b.classList.toggle('active', Number(b.dataset.tier) === c.tiers));
+    document.getElementById('cake-drip-btn').classList.add('active');
+    audio.playFanfare();
+    spawnConfetti(DOUGH.x, DOUGH.y - 90, 38);
+    state.bunnyHappy = 1.0;
+    state.guestHappy = 1.0;
+    showToast('Surprise dreamy cake created!');
+  });
+
+  document.getElementById('cake-celebrate-btn').addEventListener('click', () => {
+    audio.init();
+    state.cake.candlesLit = !state.cake.candlesLit;
+    if (!state.cake.candlesLit) {
+      audio.playWhoosh();
+      audio.playFanfare();
+      spawnConfetti(DOUGH.x, DOUGH.y - 120, 64);
+      spawnSteam(DOUGH.x, DOUGH.y - 135);
+      spawnParticle(BUNNY.x, BUNNY.y - 65, 'heart', 4);
+      state.coins += 20;
+      state.bunnyHappy = 1.0;
+      state.guestHappy = 1.0;
+      updateEconomyUI();
+      showToast('Make a wish! 🎉 +20 Bakery Coins earned!');
+    } else {
+      audio.playPop(1.25);
+      showToast('Candles relit — make another wish!');
+    }
+  });
+
+  document.getElementById('btn-clear-api').addEventListener('click', () => {
+    state.apiUrl = '';
+    state.apiConnected = false;
+    try { localStorage.removeItem('mochi_bakery_api_url'); } catch (e) {}
+    document.getElementById('input-api-url').value = '';
+    updateEconomyUI();
+    showToast('Disconnected — using local demo mode');
+  });
+
   rainBtn.addEventListener('click', () => {
     audio.init();
     const next = !audio.rainOn;
@@ -1301,6 +2198,11 @@
       state.catHappy = 1.0;
       audio.playMeow();
       spawnParticle(CAT.x, CAT.y - 54, 'heart', 2);
+      return;
+    }
+
+    if (state.mode === 'cake') {
+      addCakeItemAt(pt.x, pt.y);
       return;
     }
 
@@ -1359,6 +2261,13 @@
 
     const overBowl = Math.hypot(pt.x - BOWL.x, pt.y - BOWL.y) < 155;
     const overDough = Math.hypot(pt.x - DOUGH.x, pt.y - DOUGH.y) < 130;
+
+    if (state.mode === 'cake') {
+      if (state.pointerDown && dist > 16) {
+        addCakeItemAt(pt.x, pt.y);
+      }
+      return;
+    }
 
     if (state.step === 0 && overBowl && (dist > 3 || state.pointerDown)) {
       state.sifterShake = 0.9;
@@ -1671,6 +2580,102 @@
     // Dial tick rotating with bake progress
     const dAng = -Math.PI * 0.75 + state.progress[4] * Math.PI * 1.5;
     drawBrushStroke(ox, y + 226, ox + Math.cos(dAng) * 8, y + 226 + Math.sin(dAng) * 8, INK, 2.2);
+  }
+
+  function drawGuestBaker(t) {
+    if (!state.guestActive) return;
+    const breath = Math.sin(t * 2.3 + 0.8) * 3;
+    const bounce = state.guestHappy > 0 ? Math.abs(Math.sin(t * 12) * state.guestHappy * 5) : 0;
+    const gx = 328;
+    const gy = 342 + breath - bounce;
+
+    ctx.save();
+    ctx.translate(gx, gy);
+
+    // Round bear ears
+    drawHandEllipse(-38, -46, 17, 17, '#c7966d', INK, 2.3);
+    drawHandEllipse(-38, -46, 9, 9, '#e9cbb0', null, 0);
+    drawHandEllipse(38, -46, 17, 17, '#c7966d', INK, 2.3);
+    drawHandEllipse(38, -46, 9, 9, '#e9cbb0', null, 0);
+
+    // Torso + warm terracotta apron
+    drawHandEllipse(0, 74, 62, 56, '#d1a178', INK, 2.4);
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(-36, 40);
+    ctx.lineTo(36, 40);
+    ctx.quadraticCurveTo(50, 88, 46, 126);
+    ctx.lineTo(-46, 126);
+    ctx.quadraticCurveTo(-50, 88, -36, 40);
+    ctx.closePath();
+    ctx.fillStyle = '#cf835d';
+    ctx.fill();
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.2;
+    ctx.stroke();
+    ctx.restore();
+
+    // Bear head
+    drawWashEllipse(0, -10, 52, 45, '#deb48e', '#c69369');
+    drawHandEllipse(0, -10, 52, 45, null, INK, 2.4);
+
+    // Cream snout
+    drawHandEllipse(0, 4, 21, 15, '#f6e7d1', null, 0);
+    drawHandEllipse(0, -1, 5.5, 4, '#5a3f31', null, 0);
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.9;
+    ctx.beginPath();
+    ctx.arc(-4, 6, 4.5, 0.2, Math.PI * 0.9);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(4, 6, 4.5, Math.PI * 0.1, Math.PI * 0.8);
+    ctx.stroke();
+
+    // Rosy cheeks & gentle eyes
+    drawWashEllipse(-26, 2, 13, 8, 'rgba(232,140,122,0.5)', 'rgba(232,140,122,0)');
+    drawWashEllipse(26, 2, 13, 8, 'rgba(232,140,122,0.5)', 'rgba(232,140,122,0)');
+    if (state.guestHappy > 0.2) {
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.arc(-18, -12, 6, Math.PI * 1.15, Math.PI * 1.85);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(18, -12, 6, Math.PI * 1.15, Math.PI * 1.85);
+      ctx.stroke();
+    } else {
+      drawHandEllipse(-18, -12, 4.2, 5, INK, null, 0);
+      drawHandEllipse(18, -12, 4.2, 5, INK, null, 0);
+      drawHandEllipse(-19.5, -14, 1.4, 1.5, '#fffaf2', null, 0);
+      drawHandEllipse(16.5, -14, 1.4, 1.5, '#fffaf2', null, 0);
+    }
+
+    // Little beret hat
+    drawHandEllipse(2, -52, 34, 12, '#7a9479', INK, 2.2, -0.08);
+    drawHandEllipse(4, -63, 5, 5, '#7a9479', INK, 1.8);
+
+    // Waving paw with wooden spoon
+    const spoonWave = Math.sin(t * 4.2) * 0.18;
+    ctx.save();
+    ctx.translate(48, 66);
+    ctx.rotate(spoonWave);
+    drawBrushStroke(0, 0, 18, -42, '#b58255', 6);
+    drawHandEllipse(20, -48, 11, 14, '#cfa074', INK, 1.8, 0.35);
+    drawHandEllipse(0, 0, 16, 14, '#d9ab83', INK, 2.1);
+    ctx.restore();
+
+    // Soft floating name tag pill
+    ctx.save();
+    ctx.font = '600 12px system-ui, -apple-system, sans-serif';
+    const label = `${state.guestName} · Guest`;
+    const tw = Math.max(76, ctx.measureText(label).width + 20);
+    drawHandRoundRect(-tw / 2, -98, tw, 24, 12, 'rgba(251, 245, 234, 0.92)', 'rgba(74,55,44,0.28)', 1.5);
+    ctx.fillStyle = INK;
+    ctx.textAlign = 'center';
+    ctx.fillText(label, 0, -82);
+    ctx.restore();
+
+    ctx.restore();
   }
 
   function drawBunnyChef(t) {
@@ -2238,6 +3243,122 @@
     }
   }
 
+  function drawCakeDesigner(t) {
+    const c = state.cake;
+    const cx = DOUGH.x;
+    const baseY = DOUGH.y + 44;
+
+    // Ground shadow & pedestal stand
+    drawWashEllipse(cx, baseY + 12, 175, 28, 'rgba(66,42,26,0.22)', 'rgba(66,42,26,0)');
+    drawHandRoundRect(cx - 44, baseY - 12, 88, 24, 10, '#f3ece0', INK, 2.4);
+    drawHandRoundRect(cx - 18, baseY - 34, 36, 26, 6, '#e8dcc8', INK, 2.2);
+    drawHandEllipse(cx, baseY - 34, 162, 26, '#f9f3e8', INK, 2.6);
+
+    const tiersDef = [
+      { w: 230, h: 66, y: baseY - 38 },
+      { w: 168, h: 56, y: baseY - 102 },
+      { w: 112, h: 48, y: baseY - 156 }
+    ];
+
+    for (let i = 0; i < c.tiers; i++) {
+      const td = tiersDef[i];
+      const tx = cx - td.w / 2;
+      const ty = td.y - td.h;
+
+      // Cake body with soft watercolor shading
+      drawHandRoundRect(tx, ty, td.w, td.h, [18, 18, 12, 12], c.frostColor, INK, 2.5);
+      // Soft side highlight
+      ctx.save();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
+      ctx.beginPath();
+      ctx.roundRect(tx + 12, ty + 8, 26, td.h - 16, 10);
+      ctx.fill();
+      ctx.restore();
+
+      // Glossy chocolate/caramel drip
+      if (c.drip) {
+        ctx.save();
+        ctx.fillStyle = c.dripColor || '#6f422a';
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(tx + 2, ty + 8);
+        const drips = Math.max(5, Math.floor(td.w / 28));
+        for (let d = 0; d < drips; d++) {
+          const sx = tx + (d / drips) * td.w;
+          const ex = tx + ((d + 1) / drips) * td.w;
+          const mx = (sx + ex) / 2;
+          const drop = 16 + ((d * 17 + i * 11) % 18);
+          ctx.lineTo(sx, ty + 14);
+          ctx.quadraticCurveTo(mx, ty + drop + 18, ex, ty + 14);
+        }
+        ctx.lineTo(tx + td.w - 2, ty + 8);
+        ctx.quadraticCurveTo(cx, ty - 6, tx + 2, ty + 8);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Top frosting oval
+      drawHandEllipse(cx, ty + 4, td.w / 2, 14, c.frostColor, INK, 2.2);
+    }
+
+    // Placed toppings, swirls, sprinkles & flickering candles
+    for (const it of c.items) {
+      const ix = cx + it.x;
+      const iy = DOUGH.y + 40 + it.y;
+      if (it.type === 'swirl') {
+        drawHandEllipse(ix, iy, 16, 12, it.color || '#fffaf0', INK, 1.8);
+        drawHandEllipse(ix, iy - 8, 10, 9, '#fffcf6', INK, 1.5);
+        drawHandEllipse(ix, iy - 14, 5, 5, '#fffdf9', INK, 1.2);
+      } else if (it.type === 'strawberry') {
+        drawHandEllipse(ix, iy, 11, 13, '#e05858', INK, 1.8);
+        drawHandEllipse(ix, iy - 11, 9, 4, '#6b9459', INK, 1.3);
+        ctx.fillStyle = '#fae08f';
+        ctx.beginPath();
+        ctx.arc(ix - 3, iy - 1, 1.2, 0, Math.PI * 2);
+        ctx.arc(ix + 4, iy + 2, 1.2, 0, Math.PI * 2);
+        ctx.arc(ix, iy + 5, 1.2, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (it.type === 'blueberry') {
+        drawHandEllipse(ix, iy, 7.5, 7, '#586ca6', INK, 1.6);
+        drawHandEllipse(ix - 2, iy - 2, 2.5, 2, 'rgba(255,255,255,0.45)', null, 0);
+      } else if (it.type === 'cherry') {
+        drawBrushStroke(ix, iy - 4, ix + 8, iy - 22, '#6d4b36', 2);
+        drawHandEllipse(ix, iy, 9.5, 9, '#c83e4d', INK, 1.7);
+        drawHandEllipse(ix - 3, iy - 3, 3, 2.5, 'rgba(255,255,255,0.6)', null, 0);
+      } else if (it.type === 'sprinkle') {
+        ctx.save();
+        ctx.translate(ix, iy);
+        ctx.rotate(it.rot || 0);
+        ctx.fillStyle = it.color || '#ffd166';
+        ctx.fillRect(-5, -2, 10, 4);
+        ctx.restore();
+      } else if (it.type === 'candle') {
+        drawHandRoundRect(ix - 4.5, iy - 34, 9, 34, 3, it.color || '#f6b8c4', INK, 1.6);
+        drawBrushStroke(ix, iy - 34, ix, iy - 40, INK, 1.8);
+        if (c.candlesLit) {
+          const flick = Math.sin(t * 14 + ix) * 1.8;
+          drawWashEllipse(ix + flick * 0.4, iy - 48, 16, 18, 'rgba(255, 212, 110, 0.5)', 'rgba(255, 212, 110, 0)');
+          drawHandEllipse(ix + flick * 0.4, iy - 48, 5.5, 9.5, '#ffbe4a', '#e07a32', 1.2);
+          drawHandEllipse(ix + flick * 0.3, iy - 46, 2.5, 5, '#fff8d4', null, 0);
+        }
+      }
+    }
+
+    // Celebratory Confetti
+    for (const cf of c.confetti) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, cf.life);
+      ctx.translate(cf.x, cf.y);
+      ctx.rotate(cf.rot);
+      ctx.fillStyle = cf.color;
+      ctx.fillRect(-cf.w / 2, -cf.h / 2, cf.w, cf.h);
+      ctx.restore();
+    }
+  }
+
   function drawParticles() {
     for (const p of particles) {
       ctx.save();
@@ -2335,6 +3456,7 @@
     // Decay transient animations
     state.sifterShake = Math.max(0, state.sifterShake - dt * 2.4);
     state.bunnyHappy = Math.max(0, state.bunnyHappy - dt * 0.9);
+    state.guestHappy = Math.max(0, state.guestHappy - dt * 0.9);
     state.catHappy = Math.max(0, state.catHappy - dt * 0.7);
     state.whiskSpeed = Math.max(0, state.whiskSpeed - dt * 4.5);
     state.whiskAngle += (1.1 + state.whiskSpeed) * dt;
@@ -2386,6 +3508,16 @@
       if (p.life <= 0) particles.splice(i, 1);
     }
 
+    for (let i = state.cake.confetti.length - 1; i >= 0; i--) {
+      const cf = state.cake.confetti[i];
+      cf.x += cf.vx * dt;
+      cf.y += cf.vy * dt;
+      cf.vy += 320 * dt;
+      cf.rot += cf.vrot * dt;
+      cf.life -= 0.42 * dt;
+      if (cf.life <= 0 || cf.y > WORLD_H + 80) state.cake.confetti.splice(i, 1);
+    }
+
     for (let i = steam.length - 1; i >= 0; i--) {
       const s = steam[i];
       s.life -= s.decay * dt;
@@ -2406,17 +3538,21 @@
 
     drawBackground(state.time);
     drawOven(state.time);
+    drawGuestBaker(state.time);
     drawBunnyChef(state.time);
     drawCounter();
     drawCatPip(state.time);
 
-    if (state.step <= 1) {
-      drawMixingBowlAndContents(state.time);
-    } else if (state.step <= 3 || state.bakeComplete) {
-      drawPastryDough(state.time);
+    if (state.mode === 'cake') {
+      drawCakeDesigner(state.time);
+    } else {
+      if (state.step <= 1) {
+        drawMixingBowlAndContents(state.time);
+      } else if (state.step <= 3 || state.bakeComplete) {
+        drawPastryDough(state.time);
+      }
+      drawBunnyPaws(state.time);
     }
-
-    drawBunnyPaws(state.time);
     drawParticles();
     drawPaperOverlay();
 
@@ -2427,6 +3563,7 @@
 
   window.addEventListener('load', () => {
     updateUI();
+    updateEconomyUI();
     if (rafId) cancelAnimationFrame(rafId);
     lastTime = performance.now();
     rafId = requestAnimationFrame(tick);
