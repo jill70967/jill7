@@ -3,8 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sunset Duel — Online Room Codes</title>
-  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <title>Sunset Duel — WebSocket Rooms</title>
   <style>
     :root {
       --hud-bg: rgba(28, 15, 12, 0.84);
@@ -13,363 +12,245 @@
       --p2: #7ce0ff;
       --ink: #f7efe6;
     }
-
     * { box-sizing: border-box; }
-
     body {
-      margin: 0;
-      min-height: 100vh;
-      background: #120c11;
-      color: var(--ink);
+      margin: 0; min-height: 100vh; background: #120c11; color: var(--ink);
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      padding: 14px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 10px; padding: 14px;
     }
-
-    .lobby, .controls {
-      width: min(1020px, 100%);
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      font-size: 13px;
-      color: #d6c5ba;
+    .bar {
+      width: min(1020px, 100%); display: flex; flex-wrap: wrap;
+      align-items: center; justify-content: space-between; gap: 8px;
+      font-size: 13px; color: #d6c5ba;
     }
-
     .group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-
     input, button {
-      background: #261920;
-      color: var(--ink);
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      border-radius: 999px;
-      padding: 6px 13px;
-      font-size: 12.5px;
-      font-weight: 700;
+      background: #261920; color: var(--ink); border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 999px; padding: 6px 12px; font-size: 12.5px; font-weight: 700;
     }
-
-    input {
-      width: 110px;
-      text-transform: uppercase;
-      letter-spacing: 0.12em;
-      text-align: center;
-      cursor: text;
-    }
-
+    input.relay { width: 210px; }
+    input.code { width: 96px; text-transform: uppercase; letter-spacing: 0.12em; text-align: center; }
     button { cursor: pointer; }
-    button:hover { border-color: var(--hud-border); }
-    button.active { background: #93341d; border-color: var(--p1); color: #fff6e8; }
-
+    button.active { background: #93341d; border-color: var(--p1); }
     .frame {
-      position: relative;
-      width: min(1020px, 100%);
-      aspect-ratio: 16 / 9;
-      border-radius: 14px;
-      overflow: hidden;
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      box-shadow: 0 24px 65px rgba(0, 0, 0, 0.7);
-      background: #1c1222;
-      cursor: none;
-      touch-action: none;
+      position: relative; width: min(1020px, 100%); aspect-ratio: 16 / 9;
+      border-radius: 14px; overflow: hidden; border: 1px solid rgba(255,255,255,0.16);
+      background: #1c1222; cursor: none; touch-action: none;
     }
-
     canvas { width: 100%; height: 100%; display: block; }
-
-    .hud-row {
-      position: absolute;
-      top: 12px; left: 12px; right: 12px;
-      display: flex; justify-content: space-between; gap: 10px;
-      pointer-events: none; z-index: 3;
+    .hud {
+      position: absolute; top: 12px; left: 12px; right: 12px;
+      display: flex; justify-content: space-between; pointer-events: none;
     }
-
-    .hud-cluster { display: flex; flex-wrap: wrap; gap: 6px; }
-
+    .cluster { display: flex; gap: 6px; }
     .pill {
-      background: var(--hud-bg);
-      border: 1px solid var(--hud-border);
-      color: var(--p1);
-      padding: 5px 11px;
-      border-radius: 5px;
-      font-size: 12px;
-      font-weight: 800;
-      letter-spacing: 0.06em;
+      background: var(--hud-bg); border: 1px solid var(--hud-border); color: var(--p1);
+      padding: 5px 11px; border-radius: 5px; font-size: 12px; font-weight: 800;
     }
-
-    .pill.p2 { border-color: rgba(124, 224, 255, 0.55); color: var(--p2); }
-    .status-dot { color: #ffbe6b; font-weight: 700; }
+    .pill.p2 { border-color: rgba(124,224,255,0.55); color: var(--p2); }
   </style>
 </head>
 <body>
-  <div class="lobby">
+  <div class="bar">
     <div class="group">
+      <input id="relayUrl" class="relay" value="ws://localhost:8080" />
       <button id="createBtn" class="active">Create Room</button>
-      <input id="codeInput" maxlength="6" placeholder="CODE" />
-      <button id="joinBtn">Join Room</button>
-      <button id="copyBtn" disabled>Copy Code</button>
-      <span class="status-dot" id="netStatus">Offline — create or join a room</span>
+      <input id="codeInput" class="code" maxlength="6" placeholder="CODE" />
+      <button id="joinBtn">Join</button>
+      <span id="status">Disconnected</span>
     </div>
     <div class="group">
       <button id="bowBtn" class="active">Bow</button>
       <button id="gunBtn">Gun</button>
-      <button id="startBtn" disabled>Start 45s Match</button>
+      <button id="startBtn" disabled>Start 45s</button>
     </div>
   </div>
 
   <div class="frame" id="frame">
     <canvas id="game" width="1280" height="720"></canvas>
-    <div class="hud-row">
-      <div class="hud-cluster">
-        <div class="pill" id="p1Score">YOU: 0</div>
-        <div class="pill" id="p1Ammo">AMMO: 6/6</div>
+    <div class="hud">
+      <div class="cluster">
+        <div class="pill" id="myScore">YOU: 0</div>
+        <div class="pill" id="myAmmo">AMMO: 6/6</div>
       </div>
-      <div class="hud-cluster">
+      <div class="cluster">
         <div class="pill" id="timerHud">45.0s</div>
         <div class="pill" id="windHud">WIND: 0</div>
       </div>
-      <div class="hud-cluster">
-        <div class="pill p2" id="p2Score">FRIEND: 0</div>
-        <div class="pill p2" id="p2Ammo">AMMO: 6/6</div>
+      <div class="cluster">
+        <div class="pill p2" id="peerScore">FRIEND: 0</div>
+        <div class="pill p2" id="peerAmmo">AMMO: 6/6</div>
       </div>
     </div>
   </div>
 
-  <div class="controls">
-    <div>Bow: Hold &amp; release to charge arc · Gun: Click to shoot · R: Reload · Black decoys = −150</div>
-    <div id="resultText"></div>
+  <div class="bar">
+    <div>Bow: Hold &amp; release · Gun: Click · R: Reload · Black decoy: −150</div>
+    <div id="result"></div>
   </div>
 
   <script>
-    const PREFIX = "sunsetduel-v1-";
-    const MAX_AMMO = 6;
-    const RELOAD_MS = 1150;
-    const W = 1280, H = 720;
-
+    const W = 1280, H = 720, MAX_AMMO = 6, RELOAD_MS = 1150;
     const frame = document.getElementById("frame");
     const canvas = document.getElementById("game");
     const ctx = canvas.getContext("2d");
 
     const ui = {
+      relayUrl: document.getElementById("relayUrl"),
       createBtn: document.getElementById("createBtn"),
       joinBtn: document.getElementById("joinBtn"),
-      copyBtn: document.getElementById("copyBtn"),
       codeInput: document.getElementById("codeInput"),
-      netStatus: document.getElementById("netStatus"),
+      status: document.getElementById("status"),
       bowBtn: document.getElementById("bowBtn"),
       gunBtn: document.getElementById("gunBtn"),
       startBtn: document.getElementById("startBtn"),
-      p1Score: document.getElementById("p1Score"),
-      p1Ammo: document.getElementById("p1Ammo"),
-      p2Score: document.getElementById("p2Score"),
-      p2Ammo: document.getElementById("p2Ammo"),
+      myScore: document.getElementById("myScore"),
+      myAmmo: document.getElementById("myAmmo"),
+      peerScore: document.getElementById("peerScore"),
+      peerAmmo: document.getElementById("peerAmmo"),
       timerHud: document.getElementById("timerHud"),
       windHud: document.getElementById("windHud"),
-      resultText: document.getElementById("resultText")
+      result: document.getElementById("result")
     };
 
-    const net = {
-      peer: null,
-      conn: null,
-      isHost: false,
-      roomCode: "",
-      connected: false
-    };
-
+    const net = { ws: null, role: null, code: "", ready: false };
     const state = {
-      weapon: "bow",
-      running: false,
-      timeLeft: 45,
-      wind: 0,
-      windTarget: 0,
-      lastTime: performance.now(),
-      lastNetSend: 0,
-      me: { x: W * 0.4, y: H * 0.48, score: 0, ammo: MAX_AMMO, reloadUntil: 0, charging: false, chargeStart: 0, cooldown: 0 },
-      peerPlayer: { x: W * 0.6, y: H * 0.48, score: 0, ammo: MAX_AMMO, reloadUntil: 0 },
-      targets: [],
-      projectiles: [],
-      particles: [],
-      popups: []
+      weapon: "bow", running: false, timeLeft: 45, wind: 0, windTarget: 0,
+      lastTime: performance.now(), lastSend: 0,
+      me: { x: W * 0.45, y: H * 0.48, score: 0, ammo: MAX_AMMO, reloadUntil: 0, charging: false, chargeStart: 0, cooldown: 0 },
+      peer: { x: W * 0.55, y: H * 0.48, score: 0, ammo: MAX_AMMO },
+      targets: [], projectiles: [], popups: []
     };
 
-    function randomCode() {
-      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-      return Array.from({ length: 5 }, () => chars[Math.floor(Math.random() * chars.length)]).join("");
+    function randCode() {
+      const c = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      return Array.from({ length: 5 }, () => c[Math.floor(Math.random() * c.length)]).join("");
     }
 
-    function sendMsg(payload) {
-      if (net.conn && net.conn.open) {
-        net.conn.send(payload);
+    function send(payload) {
+      if (net.ws && net.ws.readyState === WebSocket.OPEN) {
+        net.ws.send(JSON.stringify(payload));
       }
     }
 
-    function attachConn(conn) {
-      net.conn = conn;
-      conn.on("open", () => {
-        net.connected = true;
-        ui.netStatus.textContent = `Connected · Room ${net.roomCode}`;
-        ui.startBtn.disabled = !net.isHost;
-        if (!net.isHost) ui.startBtn.textContent = "Waiting for Host";
-      });
+    function connectRoom(code) {
+      if (net.ws) net.ws.close();
+      net.code = code;
+      net.ready = false;
+      ui.startBtn.disabled = true;
+      ui.status.textContent = `Connecting to ${code}...`;
 
-      conn.on("data", (msg) => {
-        if (msg.type === "aim") {
-          state.peerPlayer.x = msg.x;
-          state.peerPlayer.y = msg.y;
-          state.peerPlayer.ammo = msg.ammo;
-          state.peerPlayer.score = msg.score;
+      const ws = new WebSocket(ui.relayUrl.value.trim());
+      net.ws = ws;
+
+      ws.onopen = () => send({ type: "join", code });
+      ws.onerror = () => { ui.status.textContent = "Relay unreachable — check server URL"; };
+      ws.onclose = () => { net.ready = false; state.running = false; ui.status.textContent = "Disconnected"; };
+
+      ws.onmessage = (ev) => {
+        const msg = JSON.parse(ev.data);
+        if (msg.type === "error") {
+          ui.status.textContent = msg.message;
+        } else if (msg.type === "joined") {
+          net.role = msg.role;
+          net.ready = msg.players === 2;
+          ui.status.textContent = `Room ${code} (${msg.role}) · ${msg.players}/2`;
+          ui.startBtn.disabled = !(net.role === "host" && net.ready);
+        } else if (msg.type === "peer_joined") {
+          net.ready = msg.players === 2;
+          ui.status.textContent = `Room ${code} (${net.role}) · 2/2 connected`;
+          ui.startBtn.disabled = !(net.role === "host" && net.ready);
+        } else if (msg.type === "peer_left") {
+          net.ready = false; state.running = false;
+          ui.status.textContent = "Friend left room";
+        } else if (msg.type === "aim") {
+          state.peer.x = msg.x; state.peer.y = msg.y; state.peer.ammo = msg.ammo;
         } else if (msg.type === "shot") {
-          spawnProjectile(false, msg.weapon, msg.x, msg.y, msg.charge);
-        } else if (msg.type === "sync" && !net.isHost) {
+          spawnProj(false, msg.weapon, msg.x, msg.y, msg.charge);
+        } else if (msg.type === "claim_hit") {
+          // Guest reports a hit so host stays authoritative on scores & respawns
+          if (net.role !== "host") return;
+          const idx = state.targets.findIndex((t) => t.id === msg.targetId);
+          if (idx === -1) return;
+          const t = state.targets[idx];
+          const delta = t.decoy ? -150 : 100;
+          state.peer.score = Math.max(0, state.peer.score + delta);
+          state.targets.splice(idx, 1);
+          state.targets.push(makeTarget(Math.random() < 0.28));
+          state.popups.push({ x: t.x, y: t.y - 10, text: t.decoy ? "-150" : "+100", color: "#7ce0ff", life: 1 });
+        } else if (msg.type === "sync" && net.role !== "host") {
           state.running = msg.running;
           state.timeLeft = msg.timeLeft;
           state.wind = msg.wind;
           state.targets = msg.targets;
-          state.me.score = msg.p2Score;
-          state.peerPlayer.score = msg.p1Score;
-          ui.resultText.textContent = msg.result || "";
-        } else if (msg.type === "weapon") {
-          setWeapon(msg.weapon, false);
+          state.me.score = msg.guestScore;
+          state.peer.score = msg.hostScore;
+          ui.result.textContent = msg.result || "";
         }
-      });
-
-      conn.on("close", () => {
-        net.connected = false;
-        state.running = false;
-        ui.netStatus.textContent = "Friend disconnected";
-      });
+      };
     }
 
-    function initPeer(id, isHost) {
-      if (net.peer) net.peer.destroy();
-      net.isHost = isHost;
-      net.roomCode = id;
-      net.peer = new Peer(isHost ? PREFIX + id : undefined);
-
-      net.peer.on("open", () => {
-        if (isHost) {
-          ui.copyBtn.disabled = false;
-          ui.netStatus.textContent = `Room ${id} — share code with friend`;
-          net.peer.on("connection", (conn) => attachConn(conn));
-        } else {
-          ui.netStatus.textContent = `Connecting to ${id}...`;
-          const conn = net.peer.connect(PREFIX + id, { reliable: true });
-          attachConn(conn);
-        }
-      });
-
-      net.peer.on("error", (err) => {
-        ui.netStatus.textContent = `Connection error: ${err.type}`;
-      });
-    }
-
-    ui.createBtn.onclick = () => initPeer(randomCode(), true);
+    ui.createBtn.onclick = () => {
+      const code = randCode();
+      ui.codeInput.value = code;
+      connectRoom(code);
+    };
     ui.joinBtn.onclick = () => {
       const code = ui.codeInput.value.trim().toUpperCase();
-      if (code.length < 4) return;
-      ui.codeInput.value = code;
-      initPeer(code, false);
+      if (code.length >= 4) connectRoom(code);
     };
-    ui.copyBtn.onclick = () => navigator.clipboard?.writeText(net.roomCode);
 
-    function setWeapon(w, broadcast = true) {
+    function setWeapon(w) {
       state.weapon = w;
       ui.bowBtn.classList.toggle("active", w === "bow");
       ui.gunBtn.classList.toggle("active", w === "gun");
-      if (broadcast) sendMsg({ type: "weapon", weapon: w });
     }
     ui.bowBtn.onclick = () => setWeapon("bow");
     ui.gunBtn.onclick = () => setWeapon("gun");
 
-    function spawnTarget(isDecoy = false) {
-      const angle = Math.random() * Math.PI * 2;
-      const speed = 1.6 + Math.random() * 2.2;
+    let nextTargetId = 1;
+    function makeTarget(decoy = false) {
+      const a = Math.random() * Math.PI * 2;
+      const spd = 1.6 + Math.random() * 2.2;
       return {
+        id: nextTargetId++,
         x: 160 + Math.random() * (W - 320),
         y: 110 + Math.random() * (H * 0.44),
-        vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed * 0.65,
-        r: isDecoy ? 28 : 26 + Math.random() * 12,
-        decoy: isDecoy,
-        bob: Math.random() * Math.PI * 2
+        vx: Math.cos(a) * spd, vy: Math.sin(a) * spd * 0.65,
+        r: decoy ? 28 : 26 + Math.random() * 12,
+        decoy, bob: Math.random() * Math.PI * 2
       };
     }
 
-    function startHostMatch() {
-      if (!net.isHost || !net.connected) return;
-      state.running = true;
-      state.timeLeft = 45;
-      state.wind = 0;
-      state.windTarget = (Math.random() - 0.5) * 20;
-      state.me.score = 0;
-      state.peerPlayer.score = 0;
-      state.me.ammo = MAX_AMMO;
-      state.peerPlayer.ammo = MAX_AMMO;
-      state.projectiles = [];
-      state.particles = [];
-      state.popups = [];
-      state.targets = [spawnTarget(false), spawnTarget(false), spawnTarget(false), spawnTarget(true)];
-      ui.resultText.textContent = "";
-      sendMsg({
-        type: "sync",
-        running: true,
-        timeLeft: state.timeLeft,
-        wind: state.wind,
-        targets: state.targets,
-        p1Score: 0,
-        p2Score: 0,
-        result: ""
+    ui.startBtn.onclick = () => {
+      if (net.role !== "host" || !net.ready) return;
+      state.running = true; state.timeLeft = 45; state.wind = 0; state.windTarget = (Math.random() - 0.5) * 20;
+      state.me.score = 0; state.peer.score = 0; state.me.ammo = MAX_AMMO; state.peer.ammo = MAX_AMMO;
+      state.projectiles = []; state.popups = []; ui.result.textContent = "";
+      state.targets = [makeTarget(false), makeTarget(false), makeTarget(false), makeTarget(true)];
+    };
+
+    function spawnProj(isLocal, weapon, aimX, aimY, charge) {
+      const ox = isLocal ? W * 0.16 : W * 0.84, oy = H - 72;
+      const dx = aimX - ox, dy = aimY - oy, dist = Math.hypot(dx, dy) || 1;
+      const lift = weapon === "bow" ? dist * 0.085 * (1.25 - charge * 0.35) : 0;
+      const angle = Math.atan2(dy - lift, dx) + (weapon === "gun" ? (Math.random() - 0.5) * 0.04 : 0);
+      const spd = weapon === "bow" ? 24 * (0.55 + charge * 0.65) : 46;
+      state.projectiles.push({
+        isLocal, x: ox, y: oy, vx: Math.cos(angle) * spd, vy: Math.sin(angle) * spd,
+        gravity: weapon === "bow" ? 0.24 : 0.02, life: weapon === "bow" ? 140 : 55, trail: []
       });
-    }
-    ui.startBtn.onclick = startHostMatch;
-
-    function spawnProjectile(isLocal, weapon, aimX, aimY, charge) {
-      const originX = isLocal ? W * 0.16 : W * 0.84;
-      const originY = H - 72;
-      const dx = aimX - originX;
-      const dy = aimY - originY;
-      const dist = Math.hypot(dx, dy) || 1;
-
-      if (weapon === "bow") {
-        const power = 0.55 + charge * 0.65;
-        const lift = dist * 0.085 * (1.25 - charge * 0.35);
-        const angle = Math.atan2(dy - lift, dx);
-        const spd = 24 * power;
-        state.projectiles.push({
-          isLocal, kind: "arrow",
-          x: originX, y: originY,
-          vx: Math.cos(angle) * spd, vy: Math.sin(angle) * spd,
-          gravity: 0.24, life: 140, trail: []
-        });
-      } else {
-        const spread = (Math.random() - 0.5) * 0.04;
-        const angle = Math.atan2(dy, dx) + spread;
-        const spd = 46;
-        state.projectiles.push({
-          isLocal, kind: "bullet",
-          x: originX, y: originY,
-          vx: Math.cos(angle) * spd, vy: Math.sin(angle) * spd,
-          gravity: 0.02, life: 55, trail: []
-        });
-      }
     }
 
     function tryFire(now, charge) {
-      if (!state.running) return;
-      if (now < state.me.reloadUntil || now < state.me.cooldown) return;
-      if (state.me.ammo <= 0) {
-        state.me.reloadUntil = now + RELOAD_MS;
-        return;
-      }
+      if (!state.running || now < state.me.reloadUntil || now < state.me.cooldown) return;
+      if (state.me.ammo <= 0) { state.me.reloadUntil = now + RELOAD_MS; return; }
       state.me.ammo -= 1;
       if (state.me.ammo === 0) state.me.reloadUntil = now + RELOAD_MS;
       state.me.cooldown = now + (state.weapon === "bow" ? 220 : 180);
-
-      spawnProjectile(true, state.weapon, state.me.x, state.me.y, charge);
-      sendMsg({ type: "shot", weapon: state.weapon, x: state.me.x, y: state.me.y, charge });
+      spawnProj(true, state.weapon, state.me.x, state.me.y, charge);
+      send({ type: "shot", weapon: state.weapon, x: state.me.x, y: state.me.y, charge });
     }
 
     frame.addEventListener("pointermove", (e) => {
@@ -377,60 +258,44 @@
       state.me.x = ((e.clientX - r.left) / r.width) * W;
       state.me.y = ((e.clientY - r.top) / r.height) * H;
     });
-
     frame.addEventListener("pointerdown", () => {
       const now = performance.now();
-      state.me.charging = true;
-      state.me.chargeStart = now;
+      state.me.charging = true; state.me.chargeStart = now;
       if (state.weapon === "gun") tryFire(now, 1);
     });
-
     window.addEventListener("pointerup", () => {
       if (!state.me.charging) return;
       const now = performance.now();
-      const charge = Math.min(1, (now - state.me.chargeStart) / 650);
-      if (state.weapon === "bow") tryFire(now, charge);
+      if (state.weapon === "bow") tryFire(now, Math.min(1, (now - state.me.chargeStart) / 650));
       state.me.charging = false;
     });
-
     window.addEventListener("keydown", (e) => {
       if (e.code === "KeyR") {
         const now = performance.now();
-        if (now >= state.me.reloadUntil && state.me.ammo < MAX_AMMO) {
-          state.me.reloadUntil = now + RELOAD_MS;
-        }
+        if (now >= state.me.reloadUntil && state.me.ammo < MAX_AMMO) state.me.reloadUntil = now + RELOAD_MS;
       }
     });
-
-    function burst(x, y, color) {
-      for (let i = 0; i < 16; i++) {
-        const a = (Math.PI * 2 * i) / 16;
-        const spd = 2 + Math.random() * 5;
-        state.particles.push({ x, y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, life: 1, color });
-      }
-    }
 
     function loop(now) {
       const dt = Math.min(0.05, (now - state.lastTime) / 1000);
       state.lastTime = now;
-
-      if (state.me.reloadUntil > 0 && now >= state.me.reloadUntil) {
-        state.me.ammo = MAX_AMMO;
-        state.me.reloadUntil = 0;
-      }
+      if (state.me.reloadUntil > 0 && now >= state.me.reloadUntil) { state.me.ammo = MAX_AMMO; state.me.reloadUntil = 0; }
 
       if (state.running) {
-        if (net.isHost) {
+        if (net.role === "host") {
           state.timeLeft -= dt;
           if (Math.random() < dt * 0.45) state.windTarget = (Math.random() - 0.5) * 26;
           state.wind += (state.windTarget - state.wind) * dt * 1.5;
-
           for (const t of state.targets) {
             t.bob += dt * 3.2;
             t.x += (t.vx + state.wind * 0.045) * dt * 60;
             t.y += (t.vy + Math.sin(t.bob) * 0.45) * dt * 60;
             if (t.x < 90 || t.x > W - 90) t.vx *= -1;
             if (t.y < 90 || t.y > H * 0.62) t.vy *= -1;
+          }
+          if (state.timeLeft <= 0) {
+            state.running = false;
+            ui.result.textContent = state.me.score === state.peer.score ? "Draw!" : state.me.score > state.peer.score ? "Host Wins!" : "Guest Wins!";
           }
         }
 
@@ -440,88 +305,49 @@
           if (pr.trail.length > 8) pr.trail.shift();
           pr.vx += state.wind * 0.008 * dt * 60;
           pr.vy += pr.gravity * dt * 60;
-          pr.x += pr.vx * dt * 60;
-          pr.y += pr.vy * dt * 60;
-          pr.life -= dt * 60;
+          pr.x += pr.vx * dt * 60; pr.y += pr.vy * dt * 60; pr.life -= dt * 60;
 
-          if (net.isHost) {
-            const hitIdx = state.targets.findIndex((t) => Math.hypot(pr.x - t.x, pr.y - t.y) <= t.r + 6);
-            if (hitIdx !== -1) {
-              const t = state.targets[hitIdx];
-              const scorer = pr.isLocal ? state.me : state.peerPlayer;
-              if (t.decoy) {
-                scorer.score = Math.max(0, scorer.score - 150);
-                burst(t.x, t.y, "#261c22");
-                state.popups.push({ x: t.x, y: t.y - 10, text: "DECOY -150", color: "#ff6b6b", life: 1 });
+          if (pr.isLocal) {
+            const hit = state.targets.find((t) => Math.hypot(pr.x - t.x, pr.y - t.y) <= t.r + 6);
+            if (hit) {
+              if (net.role === "host") {
+                const idx = state.targets.indexOf(hit);
+                state.me.score = Math.max(0, state.me.score + (hit.decoy ? -150 : 100));
+                state.targets.splice(idx, 1);
+                state.targets.push(makeTarget(Math.random() < 0.28));
+                state.popups.push({ x: hit.x, y: hit.y - 10, text: hit.decoy ? "-150" : "+100", color: "#ffbe6b", life: 1 });
               } else {
-                scorer.score += 100;
-                burst(t.x, t.y, pr.isLocal ? "#ffbe6b" : "#7ce0ff");
-                state.popups.push({ x: t.x, y: t.y - 10, text: "+100", color: pr.isLocal ? "#ffbe6b" : "#7ce0ff", life: 1 });
+                send({ type: "claim_hit", targetId: hit.id });
               }
-              state.targets.splice(hitIdx, 1);
-              state.targets.push(spawnTarget(Math.random() < 0.28));
               state.projectiles.splice(i, 1);
               continue;
             }
           }
-
           if (pr.life <= 0 || pr.y > H + 40) state.projectiles.splice(i, 1);
-        }
-
-        if (net.isHost && state.timeLeft <= 0) {
-          state.running = false;
-          const result = state.me.score === state.peerPlayer.score
-            ? `Draw! ${state.me.score} - ${state.peerPlayer.score}`
-            : state.me.score > state.peerPlayer.score
-              ? `Host Wins! ${state.me.score} - ${state.peerPlayer.score}`
-              : `Guest Wins! ${state.peerPlayer.score} - ${state.me.score}`;
-          ui.resultText.textContent = result;
         }
       }
 
-      if (now - state.lastNetSend > 50) {
-        state.lastNetSend = now;
-        sendMsg({
-          type: "aim",
-          x: state.me.x,
-          y: state.me.y,
-          ammo: state.me.ammo,
-          score: state.me.score
-        });
-        if (net.isHost && net.connected) {
-          sendMsg({
-            type: "sync",
-            running: state.running,
-            timeLeft: state.timeLeft,
-            wind: state.wind,
-            targets: state.targets,
-            p1Score: state.me.score,
-            p2Score: state.peerPlayer.score,
-            result: ui.resultText.textContent
+      if (now - state.lastSend > 50) {
+        state.lastSend = now;
+        send({ type: "aim", x: state.me.x, y: state.me.y, ammo: state.me.ammo });
+        if (net.role === "host") {
+          send({
+            type: "sync", running: state.running, timeLeft: state.timeLeft, wind: state.wind,
+            targets: state.targets, hostScore: state.me.score, guestScore: state.peer.score, result: ui.result.textContent
           });
         }
       }
 
-      // Render
       const sky = ctx.createLinearGradient(0, 0, 0, H);
-      sky.addColorStop(0, "#221633");
-      sky.addColorStop(0.45, "#7e2b27");
-      sky.addColorStop(0.78, "#e36d22");
-      sky.addColorStop(1, "#ffc25c");
-      ctx.fillStyle = sky;
-      ctx.fillRect(0, 0, W, H);
-
+      sky.addColorStop(0, "#221633"); sky.addColorStop(0.45, "#7e2b27"); sky.addColorStop(0.78, "#e36d22"); sky.addColorStop(1, "#ffc25c");
+      ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
       ctx.fillStyle = "#170f12";
-      ctx.beginPath();
-      ctx.moveTo(220, H); ctx.quadraticCurveTo(490, 310, 780, H); ctx.closePath();
-      ctx.fill();
+      ctx.beginPath(); ctx.moveTo(220, H); ctx.quadraticCurveTo(490, 310, 780, H); ctx.closePath(); ctx.fill();
       ctx.fillRect(0, H - 64, W, 64);
 
       for (const t of state.targets) {
         if (t.decoy) {
-          ctx.fillStyle = "#181217";
-          ctx.strokeStyle = "#ff5c5c";
-          ctx.lineWidth = 3;
+          ctx.fillStyle = "#181217"; ctx.strokeStyle = "#ff5c5c"; ctx.lineWidth = 3;
           ctx.beginPath(); ctx.arc(t.x, t.y, t.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         } else {
           [[t.r, "#f7efe4"], [t.r * 0.72, "#cf2a2a"], [t.r * 0.44, "#f7efe4"], [t.r * 0.2, "#cf2a2a"]].forEach(([r, c]) => {
@@ -531,65 +357,41 @@
       }
 
       for (const pr of state.projectiles) {
-        ctx.strokeStyle = pr.isLocal ? "#ffbe6b" : "#7ce0ff";
-        ctx.lineWidth = 3;
+        ctx.strokeStyle = pr.isLocal ? "#ffbe6b" : "#7ce0ff"; ctx.lineWidth = 3;
         ctx.beginPath();
         pr.trail.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
-        ctx.lineTo(pr.x, pr.y);
-        ctx.stroke();
+        ctx.lineTo(pr.x, pr.y); ctx.stroke();
       }
-
-      for (let i = state.particles.length - 1; i >= 0; i--) {
-        const pt = state.particles[i];
-        pt.life -= 0.035;
-        if (pt.life <= 0) { state.particles.splice(i, 1); continue; }
-        pt.x += pt.vx; pt.y += pt.vy; pt.vy += 0.14;
-        ctx.globalAlpha = pt.life;
-        ctx.fillStyle = pt.color;
-        ctx.beginPath(); ctx.arc(pt.x, pt.y, 5 * pt.life, 0, Math.PI * 2); ctx.fill();
-      }
-      ctx.globalAlpha = 1;
 
       for (let i = state.popups.length - 1; i >= 0; i--) {
-        const pop = state.popups[i];
-        pop.life -= 0.025; pop.y -= 1.2;
+        const pop = state.popups[i]; pop.life -= 0.025; pop.y -= 1.2;
         if (pop.life <= 0) { state.popups.splice(i, 1); continue; }
-        ctx.globalAlpha = pop.life;
-        ctx.font = "800 22px system-ui, sans-serif";
-        ctx.textAlign = "center";
-        ctx.fillStyle = pop.color;
-        ctx.fillText(pop.text, pop.x, pop.y);
+        ctx.globalAlpha = pop.life; ctx.font = "800 22px system-ui, sans-serif"; ctx.textAlign = "center";
+        ctx.fillStyle = pop.color; ctx.fillText(pop.text, pop.x, pop.y);
       }
       ctx.globalAlpha = 1;
 
-      const drawCrosshair = (p, color, label) => {
+      const drawCross = (p, color, label) => {
         ctx.strokeStyle = color; ctx.lineWidth = 2.5;
         ctx.beginPath();
-        ctx.moveTo(p.x - 24, p.y); ctx.lineTo(p.x - 8, p.y);
-        ctx.moveTo(p.x + 8, p.y); ctx.lineTo(p.x + 24, p.y);
-        ctx.moveTo(p.x, p.y - 24); ctx.lineTo(p.x, p.y - 8);
-        ctx.moveTo(p.x, p.y + 8); ctx.lineTo(p.x, p.y + 24);
+        ctx.moveTo(p.x - 24, p.y); ctx.lineTo(p.x - 8, p.y); ctx.moveTo(p.x + 8, p.y); ctx.lineTo(p.x + 24, p.y);
+        ctx.moveTo(p.x, p.y - 24); ctx.lineTo(p.x, p.y - 8); ctx.moveTo(p.x, p.y + 8); ctx.lineTo(p.x, p.y + 24);
         ctx.stroke();
-        ctx.font = "800 12px system-ui, sans-serif";
-        ctx.textAlign = "center";
-        ctx.fillStyle = color;
+        ctx.font = "800 12px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = color;
         ctx.fillText(label, p.x, p.y + 34);
       };
+      drawCross(state.peer, "#7ce0ff", "FRIEND");
+      drawCross(state.me, "#ffbe6b", "YOU");
 
-      drawCrosshair(state.peerPlayer, "#7ce0ff", "FRIEND");
-      drawCrosshair(state.me, "#ffbe6b", "YOU");
-
-      ui.p1Score.textContent = `YOU: ${state.me.score}`;
-      ui.p1Ammo.textContent = now < state.me.reloadUntil ? "RELOAD" : `AMMO: ${state.me.ammo}/${MAX_AMMO}`;
-      ui.p2Score.textContent = `FRIEND: ${state.peerPlayer.score}`;
-      ui.p2Ammo.textContent = `AMMO: ${state.peerPlayer.ammo}/${MAX_AMMO}`;
+      ui.myScore.textContent = `YOU: ${state.me.score}`;
+      ui.myAmmo.textContent = now < state.me.reloadUntil ? "RELOAD" : `AMMO: ${state.me.ammo}/${MAX_AMMO}`;
+      ui.peerScore.textContent = `FRIEND: ${state.peer.score}`;
+      ui.peerAmmo.textContent = `AMMO: ${state.peer.ammo}/${MAX_AMMO}`;
       ui.timerHud.textContent = `${Math.max(0, state.timeLeft).toFixed(1)}s`;
       const w = Math.round(state.wind);
       ui.windHud.textContent = `WIND: ${w > 0 ? "→ " + w : w < 0 ? "← " + Math.abs(w) : "0"}`;
-
       requestAnimationFrame(loop);
     }
-
     requestAnimationFrame(loop);
   </script>
 </body>
