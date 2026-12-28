@@ -2,670 +2,488 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
-  <title>Track Rush — Subway Surfers Simulation</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sunset Target Tracker — Easy Finger Fire</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body {
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background: #0d1117;
+    :root {
+      --hud-bg: rgba(34, 18, 12, 0.84);
+      --hud-border: rgba(245, 166, 91, 0.6);
+      --hud-text: #ffbe6b;
+      --fire-text: #86efac;
+      --err-text: #fca5a5;
+      --ink: #f7efe6;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: #140e12;
+      color: var(--ink);
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      color: #fff;
-      touch-action: none;
-    }
-    canvas {
-      display: block;
-      width: 100vw;
-      height: 100vh;
-    }
-    .hud {
-      position: fixed;
-      top: 16px;
-      left: 16px;
-      right: 16px;
       display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      pointer-events: none;
-      gap: 12px;
-    }
-    .pill {
-      background: rgba(15, 23, 42, 0.72);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      backdrop-filter: blur(8px);
-      border-radius: 12px;
-      padding: 10px 14px;
-      line-height: 1.25;
-    }
-    .pill .label {
-      font-size: 11px;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: #94a3b8;
-    }
-    .pill .value {
-      font-size: 20px;
-      font-weight: 800;
-      font-variant-numeric: tabular-nums;
-    }
-    .overlay {
-      position: fixed;
-      inset: 0;
-      display: flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
-      background: rgba(2, 6, 23, 0.65);
-      backdrop-filter: blur(6px);
-      padding: 20px;
+      gap: 10px;
+      padding: 16px;
+      overflow: hidden;
     }
-    .overlay.hidden { display: none; }
-    .card {
-      max-width: 420px;
-      width: 100%;
-      background: #111827;
+
+    .frame {
+      position: relative;
+      width: min(980px, 100%);
+      aspect-ratio: 16 / 9;
+      border-radius: 14px;
+      overflow: hidden;
       border: 1px solid rgba(255, 255, 255, 0.14);
-      border-radius: 20px;
-      padding: 28px;
-      text-align: center;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      background: #1e1324;
+      cursor: none;
+      touch-action: none;
     }
-    .card h1 { font-size: 28px; margin-bottom: 8px; }
-    .card p { color: #cbd5e1; font-size: 14px; margin-bottom: 18px; line-height: 1.5; }
+
+    canvas { width: 100%; height: 100%; display: block; }
+
+    .hud {
+      position: absolute;
+      top: 14px; left: 14px;
+      display: flex; flex-wrap: wrap; gap: 8px;
+      pointer-events: none; z-index: 3;
+    }
+
+    .stat {
+      background: var(--hud-bg);
+      border: 1px solid var(--hud-border);
+      color: var(--hud-text);
+      padding: 6px 12px;
+      font-weight: 800; font-size: 13px;
+      letter-spacing: 0.08em; border-radius: 4px;
+      text-transform: uppercase;
+    }
+
+    .stat.ready { border-color: rgba(134, 239, 172, 0.65); color: var(--fire-text); }
+    .stat.err { border-color: rgba(252, 165, 165, 0.75); color: var(--err-text); }
+
+    .cam-box {
+      position: absolute; left: 14px; bottom: 14px;
+      width: min(270px, 35%); aspect-ratio: 4 / 3;
+      border-radius: 8px; overflow: hidden;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      background: #0d0a0c; display: none; z-index: 3; pointer-events: none;
+    }
+
+    .cam-box.active { display: block; }
+    .cam-box video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+    .cam-overlay { position: absolute; inset: 0; width: 100%; height: 100%; transform: scaleX(-1); }
+
     .controls {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 8px;
-      margin-bottom: 20px;
-      font-size: 13px;
-      color: #e2e8f0;
+      width: min(980px, 100%);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 8px; font-size: 13px; color: #cbb8ad;
     }
-    .controls div {
-      background: rgba(255, 255, 255, 0.06);
-      border-radius: 10px;
-      padding: 8px 10px;
-    }
+
+    .btn-group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
     button {
-      width: 100%;
-      border: 0;
-      border-radius: 12px;
-      padding: 14px 18px;
-      font-size: 16px;
-      font-weight: 700;
-      color: #090d16;
-      background: linear-gradient(135deg, #38bdf8, #34d399);
-      cursor: pointer;
+      background: #281b20; color: var(--ink);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 999px; padding: 7px 13px;
+      font-weight: 600; font-size: 12.5px; cursor: pointer;
     }
-    button:active { transform: scale(0.99); }
+
+    button:hover { border-color: var(--hud-border); }
+    button.active { background: #8f351e; border-color: var(--hud-text); color: #fff3e2; }
   </style>
 </head>
 <body>
-  <canvas id="game"></canvas>
+  <div class="frame" id="frame">
+    <canvas id="game" width="1280" height="720"></canvas>
 
-  <div class="hud">
-    <div class="pill">
-      <div class="label">Score</div>
-      <div class="value" id="scoreVal">0</div>
+    <div class="hud">
+      <div class="stat" id="shotsHud">SHOTS: 0</div>
+      <div class="stat" id="hitsHud">HITS: 0</div>
+      <div class="stat ready" id="handHud">HAND: OFF</div>
+      <div class="stat" id="meterHud">POSE: --</div>
     </div>
-    <div class="pill" style="text-align:center;">
-      <div class="label">Coins</div>
-      <div class="value" id="coinsVal">0</div>
-    </div>
-    <div class="pill" style="text-align:right;">
-      <div class="label">Best</div>
-      <div class="value" id="bestVal">0</div>
+
+    <div class="cam-box" id="camBox">
+      <video id="camVideo" autoplay playsinline muted></video>
+      <canvas class="cam-overlay" id="camOverlay" width="320" height="240"></canvas>
     </div>
   </div>
 
-  <div class="overlay" id="overlay">
-    <div class="card">
-      <h1 id="titleText">Track Rush</h1>
-      <p id="descText">Dodge trains and barriers, collect coins, and survive as the tracks speed up.</p>
-      <div class="controls">
-        <div><strong>← / →</strong> or Swipe: Switch lane</div>
-        <div><strong>↑</strong> or Swipe Up: Jump</div>
-        <div><strong>↓</strong> or Swipe Down: Roll</div>
-        <div><strong>R</strong>: Quick restart</div>
-      </div>
-      <button id="startBtn">Start Run</button>
+  <div class="controls">
+    <div id="statusText">Easy mode: Pinch, curl index trigger, flick down, or switch to Hold-on-Target</div>
+    <div class="btn-group">
+      <button id="handBtn">Enable Hand Trace</button>
+      <button id="fireModeBtn" class="active">Fire: Easy Any-Finger</button>
+      <button id="soundBtn" class="active">Sound: On</button>
+      <button id="resetBtn">Reset</button>
     </div>
   </div>
 
-  <script>
+  <script type="module">
+    const frame = document.getElementById("frame");
     const canvas = document.getElementById("game");
     const ctx = canvas.getContext("2d");
 
-    const scoreEl = document.getElementById("scoreVal");
-    const coinsEl = document.getElementById("coinsVal");
-    const bestEl = document.getElementById("bestVal");
-    const overlay = document.getElementById("overlay");
-    const titleText = document.getElementById("titleText");
-    const descText = document.getElementById("descText");
-    const startBtn = document.getElementById("startBtn");
+    const shotsHud = document.getElementById("shotsHud");
+    const hitsHud = document.getElementById("hitsHud");
+    const handHud = document.getElementById("handHud");
+    const meterHud = document.getElementById("meterHud");
+    const statusText = document.getElementById("statusText");
+    const handBtn = document.getElementById("handBtn");
+    const fireModeBtn = document.getElementById("fireModeBtn");
+    const soundBtn = document.getElementById("soundBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const camBox = document.getElementById("camBox");
+    const camVideo = document.getElementById("camVideo");
+    const camOverlay = document.getElementById("camOverlay");
+    const oCtx = camOverlay.getContext("2d");
 
-    let W = 0, H = 0, dpr = 1;
-    function resize() {
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-      W = window.innerWidth;
-      H = window.innerHeight;
-      canvas.width = W * dpr;
-      canvas.height = H * dpr;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
-    window.addEventListener("resize", resize);
-    resize();
+    const W = canvas.width, H = canvas.height;
 
-    // Perspective projection helpers (z: 0 = player plane, 1 = horizon)
-    const HORIZON_Y = () => H * 0.24;
-    const PLAYER_Y = () => H * 0.86;
-    const TRACK_HALF_NEAR = () => Math.min(W * 0.44, 340);
-    const TRACK_HALF_FAR = () => Math.min(W * 0.11, 78);
+    // Forgiving finger-trigger settings
+    const FIRE_COOLDOWN_MS = 260;
+    const PINCH_FIRE_RATIO = 0.58;
+    const PINCH_REARM_RATIO = 0.68;
+    const CURL_FIRE_RATIO = 0.92;   // index tip closer to wrist/MCP than extended
+    const FLICK_SPEED_TRIGGER = 0.085;
+    const DWELL_FIRE_MS = 550;
 
-    function laneOffset(lane) {
-      return (lane - 1) / 1.5; // -0.667, 0, +0.667
-    }
+    const FIRE_MODES = [
+      { id: "any", label: "Fire: Easy Any-Finger" },
+      { id: "pinch", label: "Fire: Wide Pinch" },
+      { id: "curl", label: "Fire: Trigger Curl" },
+      { id: "dwell", label: "Fire: Hold-on-Target" }
+    ];
 
-    function project(lane, z, heightPx = 0) {
-      const clampedZ = Math.max(0, Math.min(1.2, z));
-      const t = Math.pow(clampedZ, 1.35);
-      const yBase = PLAYER_Y() - (PLAYER_Y() - HORIZON_Y()) * t;
-      const halfW = TRACK_HALF_NEAR() + (TRACK_HALF_FAR() - TRACK_HALF_NEAR()) * t;
-      const scale = Math.max(0.14, 1 - t * 0.84);
-      const x = W * 0.5 + laneOffset(lane) * halfW;
-      const y = yBase - heightPx * scale;
-      return { x, y, scale, halfW };
-    }
-
-    // Simple Web Audio synth for feedback
-    let audioCtx = null;
-    function beep(freq, duration = 0.08, type = "triangle", gainVal = 0.08) {
-      try {
-        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = type;
-        osc.frequency.value = freq;
-        gain.gain.value = gainVal;
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start();
-        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
-        osc.stop(audioCtx.currentTime + duration);
-      } catch (_) {}
-    }
-
-    const BEST_KEY = "track_rush_best_v1";
-    let bestScore = Number(localStorage.getItem(BEST_KEY) || 0);
-    bestEl.textContent = bestScore;
+    const HAND_CONNECTIONS = [
+      [0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],
+      [9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]
+    ];
 
     const state = {
-      running: false,
-      gameOver: false,
-      speed: 0.42, // z units per second
-      distance: 0,
-      coins: 0,
-      score: 0,
-      tieScroll: 0,
-      spawnTimer: 0,
-      coinTimer: 0,
-      shake: 0,
-      player: {
-        lane: 1,
-        visualLane: 1,
-        z: 0,
-        yOffset: 0, // jump height in px
-        vy: 0,
-        rollTimer: 0,
-        invuln: 0
-      },
-      obstacles: [], // { type: 'barrier'|'train', lane, z, lengthZ, color }
-      coinsList: [], // { lane, z, yOffset, collected }
-      particles: []
+      shots: 0, hits: 0, soundOn: true, modeIdx: 0,
+      recoil: 0, flash: 0, lastFireMs: 0,
+      triggerArmed: true, triggerFlash: 0,
+      dwellStartMs: 0, dwellProgress: 0,
+      prevIndex: null, prevTime: 0,
+      aim: { x: W * 0.56, y: H * 0.53 },
+      target: { x: W * 0.58, y: H * 0.34, vx: 1.35, vy: 0.65, r: 36, phase: 0 },
+      particles: [], popups: [],
+      buildings: [
+        { x: 0, w: 95, h: 170 }, { x: 95, w: 70, h: 120 },
+        { x: 740, w: 85, h: 150 }, { x: 825, w: 110, h: 225 },
+        { x: 935, w: 65, h: 135 }, { x: 1080, w: 120, h: 190 },
+        { x: 1200, w: 80, h: 145 }
+      ]
     };
 
-    function resetGame() {
-      state.running = true;
-      state.gameOver = false;
-      state.speed = 0.44;
-      state.distance = 0;
-      state.coins = 0;
-      state.score = 0;
-      state.spawnTimer = 0.4;
-      state.coinTimer = 0.2;
-      state.shake = 0;
-      state.player = {
-        lane: 1,
-        visualLane: 1,
-        z: 0,
-        yOffset: 0,
-        vy: 0,
-        rollTimer: 0,
-        invuln: 0
-      };
-      state.obstacles = [];
-      state.coinsList = [];
-      state.particles = [];
-      overlay.classList.add("hidden");
-      syncHud();
+    function setHandHud(text, kind = "ready") {
+      handHud.textContent = text;
+      handHud.classList.remove("ready", "err");
+      if (kind) handHud.classList.add(kind);
     }
 
-    function syncHud() {
-      scoreEl.textContent = Math.floor(state.score);
-      coinsEl.textContent = state.coins;
-      if (state.score > bestScore) {
-        bestScore = Math.floor(state.score);
-        localStorage.setItem(BEST_KEY, String(bestScore));
-      }
-      bestEl.textContent = bestScore;
+    let audioCtx = null;
+    function playShot(hit) {
+      if (!state.soundOn) return;
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = hit ? "triangle" : "sawtooth";
+      osc.frequency.setValueAtTime(hit ? 540 : 190, now);
+      osc.frequency.exponentialRampToValueAtTime(hit ? 1040 : 55, now + 0.11);
+      gain.gain.setValueAtTime(0.16, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(now); osc.stop(now + 0.14);
     }
 
-    function moveLane(delta) {
-      if (!state.running) return;
-      const next = Math.max(0, Math.min(2, state.player.lane + delta));
-      if (next !== state.player.lane) {
-        state.player.lane = next;
-        beep(320, 0.05, "sine", 0.05);
-      }
+    function spawnTarget() {
+      const margin = 120;
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 1.15 + Math.random() * 1.75;
+      state.target.x = margin + Math.random() * (W - margin * 2);
+      state.target.y = 110 + Math.random() * (H * 0.42);
+      state.target.vx = Math.cos(angle) * speed;
+      state.target.vy = Math.sin(angle) * speed * 0.65;
+      state.target.r = 30 + Math.random() * 12;
     }
 
-    function jump() {
-      if (!state.running) return;
-      const p = state.player;
-      if (p.yOffset <= 1) {
-        p.vy = 760;
-        p.rollTimer = 0;
-        beep(520, 0.1, "triangle", 0.07);
-      }
-    }
+    function fireAt(x, y) {
+      const now = performance.now();
+      if (now - state.lastFireMs < FIRE_COOLDOWN_MS) return;
+      state.lastFireMs = now;
+      state.dwellStartMs = 0;
+      state.dwellProgress = 0;
+      state.triggerFlash = 1;
+      state.shots += 1;
+      state.recoil = 1;
+      state.flash = 0.35;
 
-    function roll() {
-      if (!state.running) return;
-      const p = state.player;
-      if (p.yOffset > 10) {
-        p.vy = -1100; // fast drop
+      const dist = Math.hypot(x - state.target.x, y - state.target.y);
+      const isHit = dist <= state.target.r + 14;
+      if (isHit) {
+        state.hits += 1;
+        const bullseye = dist <= state.target.r * 0.38;
+        playShot(true);
+        const count = bullseye ? 22 : 14;
+        for (let i = 0; i < count; i++) {
+          const a = (Math.PI * 2 * i) / count;
+          const spd = 2 + Math.random() * 5;
+          state.particles.push({
+            x: state.target.x, y: state.target.y,
+            vx: Math.cos(a) * spd, vy: Math.sin(a) * spd,
+            life: 1, color: i % 2 === 0 ? "#ffcf70" : "#e34234"
+          });
+        }
+        state.popups.push({ x: state.target.x, y: state.target.y - 10, text: bullseye ? "BULLSEYE!" : "HIT!", life: 1 });
+        spawnTarget();
       } else {
-        p.rollTimer = 0.62;
-        beep(210, 0.09, "sawtooth", 0.04);
+        playShot(false);
+        state.particles.push({ x, y, vx: 0, vy: 0, life: 0.55, ring: true, color: "#ffd8a8" });
+      }
+      shotsHud.textContent = `SHOTS: ${state.shots}`;
+      hitsHud.textContent = `HITS: ${state.hits}`;
+    }
+
+    let handLandmarker = null, camStream = null, rafId = null, lastVideoTime = -1, lastDetectMs = 0;
+
+    function drawHandSkeleton(landmarks, triggered) {
+      oCtx.clearRect(0, 0, camOverlay.width, camOverlay.height);
+      const cw = camOverlay.width, ch = camOverlay.height;
+      oCtx.strokeStyle = triggered ? "#86efac" : "#ffbe6b";
+      oCtx.lineWidth = 2.5;
+      for (const [a, b] of HAND_CONNECTIONS) {
+        const p1 = landmarks[a], p2 = landmarks[b];
+        oCtx.beginPath(); oCtx.moveTo(p1.x * cw, p1.y * ch); oCtx.lineTo(p2.x * cw, p2.y * ch); oCtx.stroke();
+      }
+      for (let i = 0; i < landmarks.length; i++) {
+        const p = landmarks[i];
+        oCtx.fillStyle = (i === 8 || i === 4) ? (triggered ? "#86efac" : "#ffffff") : "#ffbe6b";
+        oCtx.beginPath(); oCtx.arc(p.x * cw, p.y * ch, (i === 8 || i === 4) ? 6.5 : 3, 0, Math.PI * 2); oCtx.fill();
       }
     }
 
-    window.addEventListener("keydown", (e) => {
-      if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") moveLane(-1);
-      else if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") moveLane(1);
-      else if (e.key === "ArrowUp" || e.key === "w" || e.key === "W" || e.key === " ") {
-        e.preventDefault();
-        if (!state.running) resetGame();
-        else jump();
-      } else if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") roll();
-      else if (e.key === "r" || e.key === "R") resetGame();
+    async function loadHandTracker() {
+      if (handLandmarker) return handLandmarker;
+      const vision = await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm");
+      const fileset = await vision.FilesetResolver.forVisionTasks(
+        "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
+      );
+      const modelAssetPath =
+        "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/latest/hand_landmarker.task";
+      const common = {
+        runningMode: "VIDEO", numHands: 1,
+        minHandDetectionConfidence: 0.4, minHandPresenceConfidence: 0.4, minTrackingConfidence: 0.4
+      };
+      try {
+        handLandmarker = await vision.HandLandmarker.createFromOptions(fileset, { ...common, baseOptions: { modelAssetPath, delegate: "GPU" } });
+      } catch {
+        handLandmarker = await vision.HandLandmarker.createFromOptions(fileset, { ...common, baseOptions: { modelAssetPath, delegate: "CPU" } });
+      }
+      return handLandmarker;
+    }
+
+    function stopHandTracker() {
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = null;
+      if (camStream) { camStream.getTracks().forEach((t) => t.stop()); camStream = null; }
+      lastVideoTime = -1; lastDetectMs = 0; state.triggerArmed = true; state.prevIndex = null;
+      state.dwellStartMs = 0; state.dwellProgress = 0;
+      oCtx.clearRect(0, 0, camOverlay.width, camOverlay.height);
+      camBox.classList.remove("active"); handBtn.classList.remove("active");
+      handBtn.textContent = "Enable Hand Trace";
+      setHandHud("HAND: OFF", "ready"); meterHud.textContent = "POSE: --";
+    }
+
+    function detectLoop() {
+      if (!camStream || !handLandmarker) return;
+      if (camVideo.readyState >= 2 && camVideo.currentTime !== lastVideoTime) {
+        lastVideoTime = camVideo.currentTime;
+        const now = performance.now();
+        const ts = Math.max(Math.round(now), lastDetectMs + 1);
+        lastDetectMs = ts;
+
+        try {
+          const res = handLandmarker.detectForVideo(camVideo, ts);
+          const lm = res.landmarks?.[0];
+          if (lm && lm.length >= 21) {
+            const wrist = lm[0], thumbTip = lm[4], indexMcp = lm[5], indexPip = lm[6], indexTip = lm[8], midMcp = lm[9];
+            state.aim.x += ((1 - indexTip.x) * W - state.aim.x) * 0.45;
+            state.aim.y += (indexTip.y * H - state.aim.y) * 0.45;
+
+            const palmSize = Math.hypot(wrist.x - midMcp.x, wrist.y - midMcp.y) || 0.14;
+            const pinchRatio = Math.hypot(indexTip.x - thumbTip.x, indexTip.y - thumbTip.y) / palmSize;
+            const curlRatio = Math.hypot(indexTip.x - indexMcp.x, indexTip.y - indexMcp.y) /
+              (Math.hypot(indexPip.x - indexMcp.x, indexPip.y - indexMcp.y) + 0.001);
+
+            let flickSpeed = 0;
+            if (state.prevIndex && state.prevTime) {
+              const dtSec = Math.max(0.016, (now - state.prevTime) / 1000);
+              const dy = indexTip.y - state.prevIndex.y;
+              flickSpeed = Math.max(0, dy / dtSec); // downward snap
+            }
+            state.prevIndex = { x: indexTip.x, y: indexTip.y };
+            state.prevTime = now;
+
+            const isPinch = pinchRatio < PINCH_FIRE_RATIO;
+            const isCurl = curlRatio < CURL_FIRE_RATIO;
+            const isFlick = flickSpeed > FLICK_SPEED_TRIGGER;
+
+            const mode = FIRE_MODES[state.modeIdx].id;
+            let triggered = false;
+            if (mode === "pinch") triggered = isPinch;
+            else if (mode === "curl") triggered = isCurl;
+            else if (mode === "any") triggered = isPinch || isCurl || isFlick;
+
+            meterHud.textContent = `P:${pinchRatio.toFixed(2)} C:${curlRatio.toFixed(2)}`;
+            drawHandSkeleton(lm, triggered);
+            setHandHud(triggered ? "HAND: FIRE!" : "HAND: TRACKED", "ready");
+
+            if (mode !== "dwell") {
+              if (triggered && state.triggerArmed) {
+                fireAt(state.aim.x, state.aim.y);
+                state.triggerArmed = false;
+              } else if (pinchRatio > PINCH_REARM_RATIO && curlRatio > CURL_FIRE_RATIO + 0.12) {
+                state.triggerArmed = true;
+              }
+            }
+          } else {
+            oCtx.clearRect(0, 0, camOverlay.width, camOverlay.height);
+            setHandHud("HAND: NO HAND", "ready");
+            meterHud.textContent = "POSE: --";
+            state.triggerArmed = true;
+          }
+        } catch (err) {
+          setHandHud("HAND: ERR", "err");
+          statusText.textContent = `Tracker error: ${err?.message || err}`;
+        }
+      }
+      rafId = requestAnimationFrame(detectLoop);
+    }
+
+    handBtn.addEventListener("click", async () => {
+      if (camStream) { stopHandTracker(); return; }
+      setHandHud("HAND: LOADING", "ready");
+      try {
+        await loadHandTracker();
+        camStream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 }, audio: false });
+        camVideo.srcObject = camStream;
+        await camVideo.play();
+        camBox.classList.add("active"); handBtn.classList.add("active");
+        handBtn.textContent = "Disable Hand Trace";
+        rafId = requestAnimationFrame(detectLoop);
+      } catch (err) {
+        stopHandTracker();
+        setHandHud("HAND: FAILED", "err");
+        statusText.textContent = `Hand trace failed: ${err?.message || "check HTTPS/localhost"}`;
+      }
     });
 
-    let touchStartX = 0, touchStartY = 0;
-    window.addEventListener("touchstart", (e) => {
-      const t = e.changedTouches[0];
-      touchStartX = t.clientX;
-      touchStartY = t.clientY;
-    }, { passive: true });
+    fireModeBtn.addEventListener("click", () => {
+      state.modeIdx = (state.modeIdx + 1) % FIRE_MODES.length;
+      state.dwellStartMs = 0; state.dwellProgress = 0; state.triggerArmed = true;
+      fireModeBtn.textContent = FIRE_MODES[state.modeIdx].label;
+    });
 
-    window.addEventListener("touchend", (e) => {
-      if (!state.running) return;
-      const t = e.changedTouches[0];
-      const dx = t.clientX - touchStartX;
-      const dy = t.clientY - touchStartY;
-      if (Math.hypot(dx, dy) < 24) {
-        jump();
-        return;
-      }
-      if (Math.abs(dx) > Math.abs(dy)) moveLane(dx > 0 ? 1 : -1);
-      else if (dy < 0) jump();
-      else roll();
-    }, { passive: true });
+    function updateAimFromEvent(e) {
+      const r = canvas.getBoundingClientRect();
+      state.aim.x = ((e.clientX - r.left) / r.width) * W;
+      state.aim.y = ((e.clientY - r.top) / r.height) * H;
+    }
+    frame.addEventListener("pointermove", (e) => { if (!camStream) updateAimFromEvent(e); });
+    frame.addEventListener("pointerdown", (e) => { updateAimFromEvent(e); fireAt(state.aim.x, state.aim.y); });
+    window.addEventListener("keydown", (e) => { if (e.code === "Space") { e.preventDefault(); fireAt(state.aim.x, state.aim.y); } });
 
-    startBtn.addEventListener("click", resetGame);
+    soundBtn.addEventListener("click", () => {
+      state.soundOn = !state.soundOn;
+      soundBtn.classList.toggle("active", state.soundOn);
+      soundBtn.textContent = `Sound: ${state.soundOn ? "On" : "Off"}`;
+    });
 
-    function spawnObstaclePattern() {
-      const lanes = [0, 1, 2];
-      const blockedCount = Math.random() < 0.68 ? 1 : 2;
-      const shuffled = lanes.sort(() => Math.random() - 0.5).slice(0, blockedCount);
-      const colors = ["#ef4444", "#f97316", "#eab308", "#8b5cf6"];
+    resetBtn.addEventListener("click", () => {
+      state.shots = 0; state.hits = 0; state.particles = []; state.popups = [];
+      shotsHud.textContent = "SHOTS: 0"; hitsHud.textContent = "HITS: 0"; spawnTarget();
+    });
 
-      for (const lane of shuffled) {
-        const isTrain = Math.random() < 0.52;
-        state.obstacles.push({
-          type: isTrain ? "train" : "barrier",
-          lane,
-          z: 1.08,
-          lengthZ: isTrain ? 0.34 : 0.05,
-          color: colors[Math.floor(Math.random() * colors.length)]
-        });
-      }
+    function updateDwell(now) {
+      if (FIRE_MODES[state.modeIdx].id !== "dwell") { state.dwellProgress = 0; return; }
+      const onTarget = Math.hypot(state.aim.x - state.target.x, state.aim.y - state.target.y) <= state.target.r + 22;
+      if (!onTarget) { state.dwellStartMs = 0; state.dwellProgress = 0; return; }
+      if (!state.dwellStartMs) state.dwellStartMs = now;
+      state.dwellProgress = Math.min(1, (now - state.dwellStartMs) / DWELL_FIRE_MS);
+      if (state.dwellProgress >= 1) fireAt(state.aim.x, state.aim.y);
     }
 
-    function spawnCoinArc() {
-      const lane = Math.floor(Math.random() * 3);
-      const arc = Math.random() < 0.35;
-      for (let i = 0; i < 4; i++) {
-        const yOff = arc ? Math.sin((i / 3) * Math.PI) * 95 + 14 : 0;
-        state.coinsList.push({
-          lane,
-          z: 1.06 + i * 0.055,
-          yOffset: yOff,
-          collected: false
-        });
-      }
+    function drawBackground() {
+      const sky = ctx.createLinearGradient(0, 0, 0, H);
+      sky.addColorStop(0, "#241936"); sky.addColorStop(0.42, "#7d2c28");
+      sky.addColorStop(0.75, "#e06d24"); sky.addColorStop(1, "#ffbe55");
+      ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+      const sun = ctx.createRadialGradient(W * 0.52, H * 0.67, 20, W * 0.52, H * 0.67, 260);
+      sun.addColorStop(0, "rgba(255,240,175,0.98)"); sun.addColorStop(0.35, "rgba(255,165,55,0.65)"); sun.addColorStop(1, "rgba(255,120,30,0)");
+      ctx.fillStyle = sun; ctx.beginPath(); ctx.arc(W * 0.52, H * 0.67, 260, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#191112";
+      ctx.beginPath(); ctx.moveTo(220, H); ctx.quadraticCurveTo(490, 305, 765, H); ctx.closePath(); ctx.fill();
+      for (const b of state.buildings) ctx.fillRect(b.x, H - b.h, b.w, b.h);
+      ctx.fillRect(0, H - 56, W, 56);
     }
 
-    function spawnParticles(x, y, color, count = 10) {
-      for (let i = 0; i < count; i++) {
-        const angle = Math.random() * Math.PI * 2;
-        const spd = 60 + Math.random() * 190;
-        state.particles.push({
-          x, y,
-          vx: Math.cos(angle) * spd,
-          vy: Math.sin(angle) * spd - 40,
-          life: 0.45 + Math.random() * 0.25,
-          color
-        });
-      }
+    function drawTarget() {
+      const t = state.target;
+      t.phase += 0.04; t.x += t.vx; t.y += t.vy + Math.sin(t.phase) * 0.35;
+      if (t.x < 90 || t.x > W - 90) t.vx *= -1;
+      if (t.y < 85 || t.y > H * 0.56) t.vy *= -1;
+      [[t.r, "#f6efe4"], [t.r * 0.72, "#c92a2a"], [t.r * 0.44, "#f6efe4"], [t.r * 0.2, "#c92a2a"]].forEach(([r, c]) => {
+        ctx.fillStyle = c; ctx.beginPath(); ctx.arc(t.x, t.y, r, 0, Math.PI * 2); ctx.fill();
+      });
     }
 
-    function triggerGameOver() {
-      state.running = false;
-      state.gameOver = true;
-      state.shake = 16;
-      beep(120, 0.28, "sawtooth", 0.12);
-      const pProj = project(state.player.visualLane, 0, state.player.yOffset);
-      spawnParticles(pProj.x, pProj.y - 24, "#f43f5e", 22);
-      titleText.textContent = "Wasted!";
-      descText.textContent = `Score: ${Math.floor(state.score)} · Coins: ${state.coins} · Best: ${bestScore}`;
-      startBtn.textContent = "Run Again";
-      overlay.classList.remove("hidden");
-    }
-
-    function update(dt) {
-      state.tieScroll = (state.tieScroll + state.speed * dt * 18) % 1;
-
-      // Particles still animate after crash
-      for (let i = state.particles.length - 1; i >= 0; i--) {
-        const pt = state.particles[i];
-        pt.x += pt.vx * dt;
-        pt.y += pt.vy * dt;
-        pt.vy += 460 * dt;
-        pt.life -= dt;
-        if (pt.life <= 0) state.particles.splice(i, 1);
-      }
-      if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 42);
-
-      if (!state.running) return;
-
-      // Progressive speed ramp
-      state.speed = Math.min(1.05, state.speed + dt * 0.011);
-      state.distance += state.speed * dt * 120;
-      state.score = state.distance + state.coins * 25;
-
-      // Player physics
-      const p = state.player;
-      p.visualLane += (p.lane - p.visualLane) * Math.min(1, dt * 16);
-      if (p.yOffset > 0 || p.vy !== 0) {
-        p.yOffset += p.vy * dt;
-        p.vy -= 2100 * dt;
-        if (p.yOffset <= 0) {
-          p.yOffset = 0;
-          p.vy = 0;
-        }
-      }
-      if (p.rollTimer > 0) p.rollTimer = Math.max(0, p.rollTimer - dt);
-
-      // Spawning
-      state.spawnTimer -= dt;
-      if (state.spawnTimer <= 0) {
-        spawnObstaclePattern();
-        state.spawnTimer = Math.max(0.55, 1.28 - state.speed * 0.55) + Math.random() * 0.25;
-      }
-
-      state.coinTimer -= dt;
-      if (state.coinTimer <= 0) {
-        spawnCoinArc();
-        state.coinTimer = 0.75 + Math.random() * 0.6;
-      }
-
-      // Coins
-      for (let i = state.coinsList.length - 1; i >= 0; i--) {
-        const c = state.coinsList[i];
-        c.z -= state.speed * dt;
-        const laneDist = Math.abs(c.lane - p.visualLane);
-        const yDiff = Math.abs((p.yOffset + 28) - (c.yOffset + 24));
-        if (!c.collected && c.z < 0.09 && c.z > -0.05 && laneDist < 0.36 && yDiff < 58) {
-          c.collected = true;
-          state.coins += 1;
-          beep(880 + (state.coins % 6) * 70, 0.07, "sine", 0.06);
-          const pr = project(c.lane, c.z, c.yOffset);
-          spawnParticles(pr.x, pr.y, "#facc15", 6);
-        }
-        if (c.collected || c.z < -0.15) state.coinsList.splice(i, 1);
-      }
-
-      // Obstacles & collision
-      const isRolling = p.rollTimer > 0 && p.yOffset < 8;
-      for (let i = state.obstacles.length - 1; i >= 0; i--) {
-        const obs = state.obstacles[i];
-        const obsSpeed = obs.type === "train" ? state.speed * 1.16 : state.speed;
-        obs.z -= obsSpeed * dt;
-
-        const front = obs.z;
-        const back = obs.z + obs.lengthZ;
-        const overlapsZ = front < 0.07 && back > -0.04;
-        const overlapsLane = Math.abs(obs.lane - p.visualLane) < 0.34;
-
-        if (overlapsZ && overlapsLane) {
-          if (obs.type === "barrier") {
-            const clearedHigh = p.yOffset > 44;
-            const clearedLow = isRolling;
-            if (!clearedHigh && !clearedLow) {
-              triggerGameOver();
-              return;
-            }
-          } else if (obs.type === "train") {
-            if (p.yOffset < 72) {
-              triggerGameOver();
-              return;
-            }
-          }
-        }
-
-        if (back < -0.25) state.obstacles.splice(i, 1);
-      }
-
-      syncHud();
-    }
-
-    function drawTrack() {
-      const sky = ctx.createLinearGradient(0, 0, 0, HORIZON_Y());
-      sky.addColorStop(0, "#090d16");
-      sky.addColorStop(1, "#1e293b");
-      ctx.fillStyle = sky;
-      ctx.fillRect(0, 0, W, HORIZON_Y());
-
-      const ground = ctx.createLinearGradient(0, HORIZON_Y(), 0, H);
-      ground.addColorStop(0, "#1f2937");
-      ground.addColorStop(1, "#0f172a");
-      ctx.fillStyle = ground;
-      ctx.fillRect(0, HORIZON_Y(), W, H - HORIZON_Y());
-
-      // Track bed polygon
-      const nearL = W * 0.5 - TRACK_HALF_NEAR();
-      const nearR = W * 0.5 + TRACK_HALF_NEAR();
-      const farL = W * 0.5 - TRACK_HALF_FAR();
-      const farR = W * 0.5 + TRACK_HALF_FAR();
-
-      ctx.fillStyle = "#1e2430";
+    function drawCrosshair() {
+      const { x, y } = state.aim, spread = 14 + state.recoil * 16;
+      const active = state.triggerFlash > 0.1;
+      ctx.strokeStyle = active ? "#86efac" : "#fff6e5"; ctx.lineWidth = 2.5;
       ctx.beginPath();
-      ctx.moveTo(farL, HORIZON_Y());
-      ctx.lineTo(farR, HORIZON_Y());
-      ctx.lineTo(nearR, PLAYER_Y() + 32);
-      ctx.lineTo(nearL, PLAYER_Y() + 32);
-      ctx.closePath();
-      ctx.fill();
-
-      // Sleepers (ties)
-      for (let i = 0; i < 18; i++) {
-        const z = ((i / 18) + state.tieScroll / 18) % 1;
-        const pL = project(-1.05, z);
-        const pR = project(3.05, z);
-        ctx.strokeStyle = `rgba(148, 163, 184, ${0.12 + z * 0.25})`;
-        ctx.lineWidth = Math.max(1, 5 * (1 - z));
-        ctx.beginPath();
-        ctx.moveTo(pL.x, pL.y);
-        ctx.lineTo(pR.x, pR.y);
-        ctx.stroke();
-      }
-
-      // Rails for 3 lanes
-      for (const lane of [0, 1, 2]) {
-        for (const side of [-0.32, 0.32]) {
-          const pFar = project(lane + side, 1);
-          const pNear = project(lane + side, 0);
-          ctx.strokeStyle = "#64748b";
-          ctx.lineWidth = 2.5;
-          ctx.beginPath();
-          ctx.moveTo(pFar.x, pFar.y);
-          ctx.lineTo(pNear.x, pNear.y);
-          ctx.stroke();
-        }
-      }
-    }
-
-    function drawObstacle(obs) {
-      const pFront = project(obs.lane, obs.z, 0);
-      const pBack = project(obs.lane, obs.z + obs.lengthZ, 0);
-
-      if (obs.type === "barrier") {
-        const w = 118 * pFront.scale;
-        const h = 48 * pFront.scale;
-        ctx.fillStyle = obs.color;
-        ctx.fillRect(pFront.x - w / 2, pFront.y - h, w, h);
-        ctx.fillStyle = "rgba(255,255,255,0.85)";
-        ctx.fillRect(pFront.x - w / 2, pFront.y - h + h * 0.35, w, h * 0.24);
-      } else {
-        const wNear = 128 * pFront.scale;
-        const hNear = 104 * pFront.scale;
-        const wFar = 128 * pBack.scale;
-        const hFar = 104 * pBack.scale;
-
-        // Roof
-        ctx.fillStyle = "#cbd5e1";
-        ctx.beginPath();
-        ctx.moveTo(pFront.x - wNear / 2, pFront.y - hNear);
-        ctx.lineTo(pFront.x + wNear / 2, pFront.y - hNear);
-        ctx.lineTo(pBack.x + wFar / 2, pBack.y - hFar);
-        ctx.lineTo(pBack.x - wFar / 2, pBack.y - hFar);
-        ctx.closePath();
-        ctx.fill();
-
-        // Front face
-        ctx.fillStyle = obs.color;
-        ctx.beginPath();
-        ctx.roundRect(pFront.x - wNear / 2, pFront.y - hNear, wNear, hNear, 10 * pFront.scale);
-        ctx.fill();
-
-        // Windshield & headlights
-        ctx.fillStyle = "#0f172a";
-        ctx.fillRect(pFront.x - wNear * 0.36, pFront.y - hNear * 0.82, wNear * 0.72, hNear * 0.34);
-        ctx.fillStyle = "#fef08a";
-        ctx.beginPath();
-        ctx.arc(pFront.x - wNear * 0.28, pFront.y - hNear * 0.22, 7 * pFront.scale, 0, Math.PI * 2);
-        ctx.arc(pFront.x + wNear * 0.28, pFront.y - hNear * 0.22, 7 * pFront.scale, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-
-    function drawCoin(c) {
-      const pr = project(c.lane, c.z, c.yOffset + 28);
-      const spin = Math.abs(Math.cos(performance.now() * 0.008 + c.z * 20));
-      const rx = Math.max(3, 18 * pr.scale * spin);
-      const ry = 18 * pr.scale;
-
-      ctx.fillStyle = "#facc15";
-      ctx.beginPath();
-      ctx.ellipse(pr.x, pr.y, rx, ry, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = "#fef08a";
-      ctx.lineWidth = 2 * pr.scale;
+      ctx.moveTo(x - spread - 12, y); ctx.lineTo(x - spread, y); ctx.moveTo(x + spread, y); ctx.lineTo(x + spread + 12, y);
+      ctx.moveTo(x, y - spread - 12); ctx.lineTo(x, y - spread); ctx.moveTo(x, y + spread); ctx.lineTo(x, y + spread + 12);
       ctx.stroke();
-    }
-
-    function drawPlayer() {
-      const p = state.player;
-      const ground = project(p.visualLane, 0, 0);
-      const body = project(p.visualLane, 0, p.yOffset);
-
-      // Ground shadow
-      const shadowScale = Math.max(0.35, 1 - p.yOffset / 240);
-      ctx.fillStyle = "rgba(0,0,0,0.45)";
-      ctx.beginPath();
-      ctx.ellipse(ground.x, ground.y + 4, 34 * shadowScale, 10 * shadowScale, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      const rolling = p.rollTimer > 0 && p.yOffset < 8;
-      const w = rolling ? 58 : 44;
-      const h = rolling ? 34 : 72;
-      const yTop = body.y - h;
-
-      // Hoodie / runner body
-      ctx.fillStyle = "#38bdf8";
-      ctx.beginPath();
-      ctx.roundRect(body.x - w / 2, yTop + 18, w, h - 18, 12);
-      ctx.fill();
-
-      // Head
-      ctx.fillStyle = "#fde68a";
-      ctx.beginPath();
-      ctx.arc(body.x, yTop + (rolling ? 16 : 14), rolling ? 14 : 17, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Cap
-      ctx.fillStyle = "#ef4444";
-      ctx.beginPath();
-      ctx.arc(body.x, yTop + (rolling ? 12 : 9), rolling ? 14 : 17, Math.PI, 0);
-      ctx.fill();
-    }
-
-    function render() {
-      ctx.save();
-      if (state.shake > 0) {
-        ctx.translate((Math.random() - 0.5) * state.shake, (Math.random() - 0.5) * state.shake);
+      if (state.dwellProgress > 0) {
+        ctx.strokeStyle = "#86efac"; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.arc(x, y, 26, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * state.dwellProgress); ctx.stroke();
       }
-
-      drawTrack();
-
-      // Depth-sort coins & obstacles from far to near
-      const drawables = [
-        ...state.obstacles.map((o) => ({ z: o.z + o.lengthZ, draw: () => drawObstacle(o) })),
-        ...state.coinsList.map((c) => ({ z: c.z, draw: () => drawCoin(c) }))
-      ].sort((a, b) => b.z - a.z);
-
-      for (const item of drawables) item.draw();
-      if (!state.gameOver) drawPlayer();
-
-      // Particles
-      for (const pt of state.particles) {
-        ctx.fillStyle = pt.color;
-        ctx.globalAlpha = Math.max(0, pt.life * 1.6);
-        ctx.beginPath();
-        ctx.arc(pt.x, pt.y, 5, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.globalAlpha = 1;
-      ctx.restore();
+      ctx.fillStyle = active ? "#86efac" : "#ffe89e";
+      ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill();
+      state.triggerFlash = Math.max(0, state.triggerFlash - 0.08);
     }
 
-    let lastTime = performance.now();
+    function drawEffects() {
+      for (let i = state.particles.length - 1; i >= 0; i--) {
+        const p = state.particles[i]; p.life -= 0.035;
+        if (p.life <= 0) { state.particles.splice(i, 1); continue; }
+        ctx.save(); ctx.globalAlpha = Math.max(0, p.life);
+        if (p.ring) { ctx.strokeStyle = p.color; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p.x, p.y, (1 - p.life) * 34 + 6, 0, Math.PI * 2); ctx.stroke(); }
+        else { p.x += p.vx; p.y += p.vy; p.vy += 0.12; ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, 5 * p.life + 1, 0, Math.PI * 2); ctx.fill(); }
+        ctx.restore();
+      }
+      for (let i = state.popups.length - 1; i >= 0; i--) {
+        const pop = state.popups[i]; pop.life -= 0.025; pop.y -= 1.2;
+        if (pop.life <= 0) { state.popups.splice(i, 1); continue; }
+        ctx.save(); ctx.globalAlpha = Math.max(0, pop.life); ctx.font = "800 24px system-ui, sans-serif"; ctx.textAlign = "center";
+        ctx.fillStyle = "#ffe49e"; ctx.fillText(pop.text, pop.x, pop.y); ctx.restore();
+      }
+      if (state.flash > 0) { ctx.fillStyle = `rgba(255,225,165,${state.flash * 0.22})`; ctx.fillRect(0, 0, W, H); state.flash = Math.max(0, state.flash - 0.06); }
+      state.recoil = Math.max(0, state.recoil - 0.12);
+    }
+
     function loop(now) {
-      const dt = Math.min(0.05, (now - lastTime) / 1000);
-      lastTime = now;
-      update(dt);
-      render();
+      updateDwell(now);
+      drawBackground(); drawTarget(); drawEffects(); drawCrosshair();
       requestAnimationFrame(loop);
     }
     requestAnimationFrame(loop);
