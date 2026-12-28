@@ -3,13 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sunset Target Tracker — Hand Skeleton Aim &amp; Pinch Fire</title>
+  <title>Sunset Target Tracker — Hand Aim &amp; Fire</title>
   <style>
     :root {
-      --hud-bg: rgba(34, 18, 12, 0.8);
+      --hud-bg: rgba(34, 18, 12, 0.84);
       --hud-border: rgba(245, 166, 91, 0.6);
       --hud-text: #ffbe6b;
       --fire-text: #86efac;
+      --err-text: #fca5a5;
       --ink: #f7efe6;
     }
 
@@ -25,7 +26,7 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 12px;
+      gap: 10px;
       padding: 16px;
       overflow: hidden;
     }
@@ -43,21 +44,13 @@
       touch-action: none;
     }
 
-    canvas {
-      width: 100%;
-      height: 100%;
-      display: block;
-    }
+    canvas { width: 100%; height: 100%; display: block; }
 
     .hud {
       position: absolute;
-      top: 14px;
-      left: 14px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      pointer-events: none;
-      z-index: 3;
+      top: 14px; left: 14px;
+      display: flex; flex-wrap: wrap; gap: 8px;
+      pointer-events: none; z-index: 3;
     }
 
     .stat {
@@ -65,84 +58,43 @@
       border: 1px solid var(--hud-border);
       color: var(--hud-text);
       padding: 6px 12px;
-      font-weight: 800;
-      font-size: 13px;
-      letter-spacing: 0.08em;
-      border-radius: 4px;
+      font-weight: 800; font-size: 13px;
+      letter-spacing: 0.08em; border-radius: 4px;
       text-transform: uppercase;
     }
 
-    .stat.ready {
-      border-color: rgba(134, 239, 172, 0.65);
-      color: var(--fire-text);
-    }
+    .stat.ready { border-color: rgba(134, 239, 172, 0.65); color: var(--fire-text); }
+    .stat.err { border-color: rgba(252, 165, 165, 0.75); color: var(--err-text); }
 
     .cam-box {
-      position: absolute;
-      left: 14px;
-      bottom: 14px;
-      width: min(270px, 35%);
-      aspect-ratio: 4 / 3;
-      border-radius: 8px;
-      overflow: hidden;
+      position: absolute; left: 14px; bottom: 14px;
+      width: min(270px, 35%); aspect-ratio: 4 / 3;
+      border-radius: 8px; overflow: hidden;
       border: 2px solid rgba(255, 255, 255, 0.25);
-      background: #0d0a0c;
-      display: none;
-      z-index: 3;
-      pointer-events: none;
+      background: #0d0a0c; display: none; z-index: 3; pointer-events: none;
     }
 
     .cam-box.active { display: block; }
-
-    .cam-box video {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      transform: scaleX(-1);
-    }
-
-    .cam-overlay {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      transform: scaleX(-1);
-    }
+    .cam-box video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+    .cam-overlay { position: absolute; inset: 0; width: 100%; height: 100%; transform: scaleX(-1); }
 
     .controls {
       width: min(980px, 100%);
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      font-size: 13px;
-      color: #cbb8ad;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 8px; font-size: 13px; color: #cbb8ad;
     }
 
-    .btn-group {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
+    .btn-group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 
     button {
-      background: #281b20;
-      color: var(--ink);
+      background: #281b20; color: var(--ink);
       border: 1px solid rgba(255, 255, 255, 0.18);
-      border-radius: 999px;
-      padding: 7px 14px;
-      font-weight: 600;
-      font-size: 13px;
-      cursor: pointer;
+      border-radius: 999px; padding: 7px 13px;
+      font-weight: 600; font-size: 12.5px; cursor: pointer;
     }
 
     button:hover { border-color: var(--hud-border); }
-    button.active {
-      background: #8f351e;
-      border-color: var(--hud-text);
-      color: #fff3e2;
-    }
+    button.active { background: #8f351e; border-color: var(--hud-text); color: #fff3e2; }
   </style>
 </head>
 <body>
@@ -153,6 +105,7 @@
       <div class="stat" id="shotsHud">SHOTS: 0</div>
       <div class="stat" id="hitsHud">HITS: 0</div>
       <div class="stat ready" id="handHud">HAND: OFF</div>
+      <div class="stat" id="pinchHud">PINCH: --</div>
     </div>
 
     <div class="cam-box" id="camBox">
@@ -162,9 +115,10 @@
   </div>
 
   <div class="controls">
-    <div id="statusText">Point with index finger to aim · Pinch thumb + index to shoot (Click/Space also works)</div>
+    <div id="statusText">Point to aim · Pinch thumb+index (or switch to Hold-on-Target) · Click/Space always fires</div>
     <div class="btn-group">
       <button id="handBtn">Enable Hand Trace</button>
+      <button id="fireModeBtn" class="active">Fire: Pinch</button>
       <button id="soundBtn" class="active">Sound: On</button>
       <button id="resetBtn">Reset</button>
     </div>
@@ -178,8 +132,10 @@
     const shotsHud = document.getElementById("shotsHud");
     const hitsHud = document.getElementById("hitsHud");
     const handHud = document.getElementById("handHud");
+    const pinchHud = document.getElementById("pinchHud");
     const statusText = document.getElementById("statusText");
     const handBtn = document.getElementById("handBtn");
+    const fireModeBtn = document.getElementById("fireModeBtn");
     const soundBtn = document.getElementById("soundBtn");
     const resetBtn = document.getElementById("resetBtn");
     const camBox = document.getElementById("camBox");
@@ -187,31 +143,23 @@
     const camOverlay = document.getElementById("camOverlay");
     const oCtx = camOverlay.getContext("2d");
 
-    const W = canvas.width;
-    const H = canvas.height;
+    const W = canvas.width, H = canvas.height;
     const FIRE_COOLDOWN_MS = 380;
+    const PINCH_THRESHOLD = 0.48;
+    const DWELL_FIRE_MS = 650;
 
     const HAND_CONNECTIONS = [
-      [0, 1], [1, 2], [2, 3], [3, 4],
-      [0, 5], [5, 6], [6, 7], [7, 8],
-      [5, 9], [9, 10], [10, 11], [11, 12],
-      [9, 13], [13, 14], [14, 15], [15, 16],
-      [13, 17], [17, 18], [18, 19], [19, 20],
-      [0, 17]
+      [0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],
+      [9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]
     ];
 
     const state = {
-      shots: 0,
-      hits: 0,
-      soundOn: true,
-      recoil: 0,
-      flash: 0,
-      lastFireMs: 0,
-      pinchActive: false,
+      shots: 0, hits: 0, soundOn: true, fireMode: "pinch", // "pinch" | "dwell"
+      recoil: 0, flash: 0, lastFireMs: 0, pinchArmed: true,
+      dwellStartMs: 0, dwellProgress: 0,
       aim: { x: W * 0.56, y: H * 0.53 },
       target: { x: W * 0.58, y: H * 0.34, vx: 1.4, vy: 0.7, r: 34, phase: 0 },
-      particles: [],
-      popups: [],
+      particles: [], popups: [],
       buildings: [
         { x: 0, w: 95, h: 170 }, { x: 95, w: 70, h: 120 },
         { x: 740, w: 85, h: 150 }, { x: 825, w: 110, h: 225 },
@@ -219,6 +167,12 @@
         { x: 1200, w: 80, h: 145 }
       ]
     };
+
+    function setHandHud(text, kind = "ready") {
+      handHud.textContent = text;
+      handHud.classList.remove("ready", "err");
+      if (kind) handHud.classList.add(kind);
+    }
 
     let audioCtx = null;
     function playShot(hit) {
@@ -251,17 +205,15 @@
       const now = performance.now();
       if (now - state.lastFireMs < FIRE_COOLDOWN_MS) return;
       state.lastFireMs = now;
-
-      state.shots += 1;
-      state.recoil = 1;
-      state.flash = 0.35;
+      state.dwellStartMs = 0;
+      state.dwellProgress = 0;
+      state.shots += 1; state.recoil = 1; state.flash = 0.35;
 
       const dist = Math.hypot(x - state.target.x, y - state.target.y);
-      const isHit = dist <= state.target.r + 6;
-
+      const isHit = dist <= state.target.r + 10; // forgiving hitbox for hand tracking
       if (isHit) {
         state.hits += 1;
-        const bullseye = dist <= state.target.r * 0.32;
+        const bullseye = dist <= state.target.r * 0.35;
         playShot(true);
         const count = bullseye ? 22 : 14;
         for (let i = 0; i < count; i++) {
@@ -273,47 +225,31 @@
             life: 1, color: i % 2 === 0 ? "#ffcf70" : "#e34234"
           });
         }
-        state.popups.push({
-          x: state.target.x, y: state.target.y - 10,
-          text: bullseye ? "BULLSEYE!" : "HIT!", life: 1
-        });
+        state.popups.push({ x: state.target.x, y: state.target.y - 10, text: bullseye ? "BULLSEYE!" : "HIT!", life: 1 });
         spawnTarget();
       } else {
         playShot(false);
         state.particles.push({ x, y, vx: 0, vy: 0, life: 0.55, ring: true, color: "#ffd8a8" });
       }
-
       shotsHud.textContent = `SHOTS: ${state.shots}`;
       hitsHud.textContent = `HITS: ${state.hits}`;
     }
 
-    let handLandmarker = null;
-    let camStream = null;
-    let rafId = null;
-    let lastVideoTime = -1;
+    let handLandmarker = null, camStream = null, rafId = null, lastVideoTime = -1, lastDetectMs = 0;
 
     function drawHandSkeleton(landmarks, pinched) {
       oCtx.clearRect(0, 0, camOverlay.width, camOverlay.height);
-      const cw = camOverlay.width;
-      const ch = camOverlay.height;
-
+      const cw = camOverlay.width, ch = camOverlay.height;
       oCtx.strokeStyle = pinched ? "#86efac" : "#ffbe6b";
       oCtx.lineWidth = 2.5;
       for (const [a, b] of HAND_CONNECTIONS) {
-        const p1 = landmarks[a];
-        const p2 = landmarks[b];
-        oCtx.beginPath();
-        oCtx.moveTo(p1.x * cw, p1.y * ch);
-        oCtx.lineTo(p2.x * cw, p2.y * ch);
-        oCtx.stroke();
+        const p1 = landmarks[a], p2 = landmarks[b];
+        oCtx.beginPath(); oCtx.moveTo(p1.x * cw, p1.y * ch); oCtx.lineTo(p2.x * cw, p2.y * ch); oCtx.stroke();
       }
-
       for (let i = 0; i < landmarks.length; i++) {
         const p = landmarks[i];
         oCtx.fillStyle = (i === 8 || i === 4) ? (pinched ? "#86efac" : "#ffffff") : "#ffbe6b";
-        oCtx.beginPath();
-        oCtx.arc(p.x * cw, p.y * ch, (i === 8 || i === 4) ? 5 : 3, 0, Math.PI * 2);
-        oCtx.fill();
+        oCtx.beginPath(); oCtx.arc(p.x * cw, p.y * ch, (i === 8 || i === 4) ? 6 : 3, 0, Math.PI * 2); oCtx.fill();
       }
     }
 
@@ -323,97 +259,98 @@
       const fileset = await vision.FilesetResolver.forVisionTasks(
         "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
       );
-      handLandmarker = await vision.HandLandmarker.createFromOptions(fileset, {
-        baseOptions: {
-          modelAssetPath:
-            "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",
-          delegate: "GPU"
-        },
-        runningMode: "VIDEO",
-        numHands: 1
-      });
+      const modelAssetPath =
+        "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/latest/hand_landmarker.task";
+      const common = {
+        runningMode: "VIDEO", numHands: 1,
+        minHandDetectionConfidence: 0.45, minHandPresenceConfidence: 0.45, minTrackingConfidence: 0.45
+      };
+      try {
+        handLandmarker = await vision.HandLandmarker.createFromOptions(fileset, { ...common, baseOptions: { modelAssetPath, delegate: "GPU" } });
+      } catch {
+        handLandmarker = await vision.HandLandmarker.createFromOptions(fileset, { ...common, baseOptions: { modelAssetPath, delegate: "CPU" } });
+      }
       return handLandmarker;
     }
 
     function stopHandTracker() {
       if (rafId) cancelAnimationFrame(rafId);
       rafId = null;
-      if (camStream) {
-        camStream.getTracks().forEach((t) => t.stop());
-        camStream = null;
-      }
-      lastVideoTime = -1;
-      state.pinchActive = false;
+      if (camStream) { camStream.getTracks().forEach((t) => t.stop()); camStream = null; }
+      lastVideoTime = -1; lastDetectMs = 0; state.pinchArmed = true; state.dwellStartMs = 0; state.dwellProgress = 0;
       oCtx.clearRect(0, 0, camOverlay.width, camOverlay.height);
-      camBox.classList.remove("active");
-      handBtn.classList.remove("active");
+      camBox.classList.remove("active"); handBtn.classList.remove("active");
       handBtn.textContent = "Enable Hand Trace";
-      handHud.textContent = "HAND: OFF";
-      statusText.textContent = "Point with index finger to aim · Pinch thumb + index to shoot (Click/Space also works)";
+      setHandHud("HAND: OFF", "ready"); pinchHud.textContent = "PINCH: --";
     }
 
     function detectLoop() {
       if (!camStream || !handLandmarker) return;
-
       if (camVideo.readyState >= 2 && camVideo.currentTime !== lastVideoTime) {
         lastVideoTime = camVideo.currentTime;
-        const res = handLandmarker.detectForVideo(camVideo, performance.now());
-        const lm = res.landmarks?.[0];
+        const ts = Math.max(Math.round(performance.now()), lastDetectMs + 1);
+        lastDetectMs = ts;
+        try {
+          const res = handLandmarker.detectForVideo(camVideo, ts);
+          const lm = res.landmarks?.[0];
+          if (lm && lm.length >= 21) {
+            const indexTip = lm[8], thumbTip = lm[4];
+            state.aim.x += ((1 - indexTip.x) * W - state.aim.x) * 0.42;
+            state.aim.y += (indexTip.y * H - state.aim.y) * 0.42;
 
-        if (lm && lm.length >= 21) {
-          // Mirror X so pointing left/right matches screen
-          const indexTip = lm[8];
-          const thumbTip = lm[4];
-          const targetX = (1 - indexTip.x) * W;
-          const targetY = indexTip.y * H;
+            const pinchDist = Math.hypot(indexTip.x - thumbTip.x, indexTip.y - thumbTip.y);
+            const palmSize = Math.hypot(lm[0].x - lm[9].x, lm[0].y - lm[9].y) || 0.15;
+            const ratio = pinchDist / palmSize;
+            const isPinching = ratio < PINCH_THRESHOLD;
+            pinchHud.textContent = `PINCH: ${ratio.toFixed(2)}`;
 
-          state.aim.x += (targetX - state.aim.x) * 0.42;
-          state.aim.y += (targetY - state.aim.y) * 0.42;
+            drawHandSkeleton(lm, isPinching);
+            setHandHud(isPinching ? "HAND: PINCH!" : "HAND: TRACKED", "ready");
 
-          // Normalize pinch distance by palm scale (wrist 0 to middle MCP 9)
-          const pinchDist = Math.hypot(indexTip.x - thumbTip.x, indexTip.y - thumbTip.y);
-          const palmSize = Math.hypot(lm[0].x - lm[9].x, lm[0].y - lm[9].y) || 0.15;
-          const isPinching = pinchDist / palmSize < 0.34;
-
-          drawHandSkeleton(lm, isPinching);
-          handHud.textContent = isPinching ? "HAND: PINCH FIRE" : "HAND: TRACKED";
-
-          if (isPinching && !state.pinchActive) {
-            fireAt(state.aim.x, state.aim.y);
+            if (state.fireMode === "pinch") {
+              if (isPinching && state.pinchArmed) {
+                fireAt(state.aim.x, state.aim.y);
+                state.pinchArmed = false;
+              } else if (!isPinching && ratio > PINCH_THRESHOLD + 0.1) {
+                state.pinchArmed = true;
+              }
+            }
+          } else {
+            oCtx.clearRect(0, 0, camOverlay.width, camOverlay.height);
+            setHandHud("HAND: NO HAND", "ready");
+            pinchHud.textContent = "PINCH: --";
+            state.pinchArmed = true;
           }
-          state.pinchActive = isPinching;
-        } else {
-          oCtx.clearRect(0, 0, camOverlay.width, camOverlay.height);
-          handHud.textContent = "HAND: SEARCHING";
-          state.pinchActive = false;
+        } catch (err) {
+          setHandHud("HAND: ERR", "err");
+          statusText.textContent = `Tracker error: ${err?.message || err}`;
         }
       }
-
       rafId = requestAnimationFrame(detectLoop);
     }
 
     handBtn.addEventListener("click", async () => {
-      if (camStream) {
-        stopHandTracker();
-        return;
-      }
-
-      handHud.textContent = "HAND: LOADING...";
-      statusText.textContent = "Loading hand-pose model...";
+      if (camStream) { stopHandTracker(); return; }
+      setHandHud("HAND: LOADING", "ready");
       try {
         await loadHandTracker();
         camStream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 }, audio: false });
         camVideo.srcObject = camStream;
         await camVideo.play();
-        camBox.classList.add("active");
-        handBtn.classList.add("active");
+        camBox.classList.add("active"); handBtn.classList.add("active");
         handBtn.textContent = "Disable Hand Trace";
-        statusText.textContent = "Hand traced · Point index finger to aim, pinch thumb + index to shoot";
         rafId = requestAnimationFrame(detectLoop);
-      } catch {
+      } catch (err) {
         stopHandTracker();
-        statusText.textContent = "Could not start hand tracker (check camera permission/HTTPS) · Click/Space works";
+        setHandHud("HAND: FAILED", "err");
+        statusText.textContent = `Hand trace failed: ${err?.message || "check HTTPS/localhost"}`;
       }
+    });
+
+    fireModeBtn.addEventListener("click", () => {
+      state.fireMode = state.fireMode === "pinch" ? "dwell" : "pinch";
+      state.dwellStartMs = 0; state.dwellProgress = 0;
+      fireModeBtn.textContent = state.fireMode === "pinch" ? "Fire: Pinch" : "Fire: Hold-on-Target";
     });
 
     function updateAimFromEvent(e) {
@@ -421,21 +358,9 @@
       state.aim.x = ((e.clientX - r.left) / r.width) * W;
       state.aim.y = ((e.clientY - r.top) / r.height) * H;
     }
-
-    frame.addEventListener("pointermove", (e) => {
-      if (camStream) return;
-      updateAimFromEvent(e);
-    });
-    frame.addEventListener("pointerdown", (e) => {
-      updateAimFromEvent(e);
-      fireAt(state.aim.x, state.aim.y);
-    });
-    window.addEventListener("keydown", (e) => {
-      if (e.code === "Space") {
-        e.preventDefault();
-        fireAt(state.aim.x, state.aim.y);
-      }
-    });
+    frame.addEventListener("pointermove", (e) => { if (!camStream) updateAimFromEvent(e); });
+    frame.addEventListener("pointerdown", (e) => { updateAimFromEvent(e); fireAt(state.aim.x, state.aim.y); });
+    window.addEventListener("keydown", (e) => { if (e.code === "Space") { e.preventDefault(); fireAt(state.aim.x, state.aim.y); } });
 
     soundBtn.addEventListener("click", () => {
       state.soundOn = !state.soundOn;
@@ -444,60 +369,54 @@
     });
 
     resetBtn.addEventListener("click", () => {
-      state.shots = 0; state.hits = 0;
-      state.particles = []; state.popups = [];
-      shotsHud.textContent = "SHOTS: 0"; hitsHud.textContent = "HITS: 0";
-      spawnTarget();
+      state.shots = 0; state.hits = 0; state.particles = []; state.popups = [];
+      shotsHud.textContent = "SHOTS: 0"; hitsHud.textContent = "HITS: 0"; spawnTarget();
     });
+
+    function updateDwell(now) {
+      if (state.fireMode !== "dwell") { state.dwellProgress = 0; return; }
+      const onTarget = Math.hypot(state.aim.x - state.target.x, state.aim.y - state.target.y) <= state.target.r + 18;
+      if (!onTarget) { state.dwellStartMs = 0; state.dwellProgress = 0; return; }
+      if (!state.dwellStartMs) state.dwellStartMs = now;
+      state.dwellProgress = Math.min(1, (now - state.dwellStartMs) / DWELL_FIRE_MS);
+      if (state.dwellProgress >= 1) fireAt(state.aim.x, state.aim.y);
+    }
 
     function drawBackground() {
       const sky = ctx.createLinearGradient(0, 0, 0, H);
       sky.addColorStop(0, "#241936"); sky.addColorStop(0.42, "#7d2c28");
       sky.addColorStop(0.75, "#e06d24"); sky.addColorStop(1, "#ffbe55");
       ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
-
       const sun = ctx.createRadialGradient(W * 0.52, H * 0.67, 20, W * 0.52, H * 0.67, 260);
-      sun.addColorStop(0, "rgba(255,240,175,0.98)");
-      sun.addColorStop(0.35, "rgba(255,165,55,0.65)");
-      sun.addColorStop(1, "rgba(255,120,30,0)");
+      sun.addColorStop(0, "rgba(255,240,175,0.98)"); sun.addColorStop(0.35, "rgba(255,165,55,0.65)"); sun.addColorStop(1, "rgba(255,120,30,0)");
       ctx.fillStyle = sun; ctx.beginPath(); ctx.arc(W * 0.52, H * 0.67, 260, 0, Math.PI * 2); ctx.fill();
-
-      ctx.fillStyle = "#191112";
-      ctx.beginPath(); ctx.moveTo(220, H); ctx.quadraticCurveTo(490, 305, 765, H); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#191112"; ctx.beginPath(); ctx.moveTo(220, H); ctx.quadraticCurveTo(490, 305, 765, H); ctx.closePath(); ctx.fill();
       for (const b of state.buildings) ctx.fillRect(b.x, H - b.h, b.w, b.h);
       ctx.fillRect(0, H - 56, W, 56);
     }
 
     function drawTarget() {
       const t = state.target;
-      t.phase += 0.04;
-      t.x += t.vx; t.y += t.vy + Math.sin(t.phase) * 0.35;
+      t.phase += 0.04; t.x += t.vx; t.y += t.vy + Math.sin(t.phase) * 0.35;
       if (t.x < 90 || t.x > W - 90) t.vx *= -1;
       if (t.y < 85 || t.y > H * 0.56) t.vy *= -1;
-
-      const rings = [
-        [t.r, "#f6efe4"], [t.r * 0.72, "#c92a2a"],
-        [t.r * 0.44, "#f6efe4"], [t.r * 0.2, "#c92a2a"]
-      ];
-      for (const [rad, col] of rings) {
-        ctx.fillStyle = col; ctx.beginPath(); ctx.arc(t.x, t.y, rad, 0, Math.PI * 2); ctx.fill();
-      }
+      [[t.r, "#f6efe4"], [t.r * 0.72, "#c92a2a"], [t.r * 0.44, "#f6efe4"], [t.r * 0.2, "#c92a2a"]].forEach(([r, c]) => {
+        ctx.fillStyle = c; ctx.beginPath(); ctx.arc(t.x, t.y, r, 0, Math.PI * 2); ctx.fill();
+      });
     }
 
     function drawCrosshair() {
-      const { x, y } = state.aim;
-      const spread = 14 + state.recoil * 16;
-      ctx.strokeStyle = state.pinchActive ? "#86efac" : "#fff6e5";
-      ctx.lineWidth = 2.5;
+      const { x, y } = state.aim, spread = 14 + state.recoil * 16;
+      ctx.strokeStyle = "#fff6e5"; ctx.lineWidth = 2.5;
       ctx.beginPath();
-      ctx.moveTo(x - spread - 12, y); ctx.lineTo(x - spread, y);
-      ctx.moveTo(x + spread, y); ctx.lineTo(x + spread + 12, y);
-      ctx.moveTo(x, y - spread - 12); ctx.lineTo(x, y - spread);
-      ctx.moveTo(x, y + spread); ctx.lineTo(x, y + spread + 12);
+      ctx.moveTo(x - spread - 12, y); ctx.lineTo(x - spread, y); ctx.moveTo(x + spread, y); ctx.lineTo(x + spread + 12, y);
+      ctx.moveTo(x, y - spread - 12); ctx.lineTo(x, y - spread); ctx.moveTo(x, y + spread); ctx.lineTo(x, y + spread + 12);
       ctx.stroke();
-
-      ctx.fillStyle = state.pinchActive ? "#86efac" : "#ffe89e";
-      ctx.beginPath(); ctx.arc(x, y, 3.6, 0, Math.PI * 2); ctx.fill();
+      if (state.dwellProgress > 0) {
+        ctx.strokeStyle = "#86efac"; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.arc(x, y, 26, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * state.dwellProgress); ctx.stroke();
+      }
+      ctx.fillStyle = "#ffe89e"; ctx.beginPath(); ctx.arc(x, y, 3.6, 0, Math.PI * 2); ctx.fill();
     }
 
     function drawEffects() {
@@ -505,41 +424,26 @@
         const p = state.particles[i]; p.life -= 0.035;
         if (p.life <= 0) { state.particles.splice(i, 1); continue; }
         ctx.save(); ctx.globalAlpha = Math.max(0, p.life);
-        if (p.ring) {
-          ctx.strokeStyle = p.color; ctx.lineWidth = 2;
-          ctx.beginPath(); ctx.arc(p.x, p.y, (1 - p.life) * 34 + 6, 0, Math.PI * 2); ctx.stroke();
-        } else {
-          p.x += p.vx; p.y += p.vy; p.vy += 0.12;
-          ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, 5 * p.life + 1, 0, Math.PI * 2); ctx.fill();
-        }
+        if (p.ring) { ctx.strokeStyle = p.color; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p.x, p.y, (1 - p.life) * 34 + 6, 0, Math.PI * 2); ctx.stroke(); }
+        else { p.x += p.vx; p.y += p.vy; p.vy += 0.12; ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, 5 * p.life + 1, 0, Math.PI * 2); ctx.fill(); }
         ctx.restore();
       }
-
       for (let i = state.popups.length - 1; i >= 0; i--) {
         const pop = state.popups[i]; pop.life -= 0.025; pop.y -= 1.2;
         if (pop.life <= 0) { state.popups.splice(i, 1); continue; }
-        ctx.save(); ctx.globalAlpha = Math.max(0, pop.life);
-        ctx.font = "800 24px system-ui, sans-serif"; ctx.textAlign = "center";
+        ctx.save(); ctx.globalAlpha = Math.max(0, pop.life); ctx.font = "800 24px system-ui, sans-serif"; ctx.textAlign = "center";
         ctx.fillStyle = "#ffe49e"; ctx.fillText(pop.text, pop.x, pop.y); ctx.restore();
       }
-
-      if (state.flash > 0) {
-        ctx.fillStyle = `rgba(255, 225, 165, ${state.flash * 0.22})`;
-        ctx.fillRect(0, 0, W, H);
-        state.flash = Math.max(0, state.flash - 0.06);
-      }
+      if (state.flash > 0) { ctx.fillStyle = `rgba(255,225,165,${state.flash * 0.22})`; ctx.fillRect(0, 0, W, H); state.flash = Math.max(0, state.flash - 0.06); }
       state.recoil = Math.max(0, state.recoil - 0.12);
     }
 
-    function loop() {
-      drawBackground();
-      drawTarget();
-      drawEffects();
-      drawCrosshair();
+    function loop(now) {
+      updateDwell(now);
+      drawBackground(); drawTarget(); drawEffects(); drawCrosshair();
       requestAnimationFrame(loop);
     }
-
-    loop();
+    requestAnimationFrame(loop);
   </script>
 </body>
 </html>
