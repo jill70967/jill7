@@ -3,396 +3,616 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sunset Duel — WebSocket Rooms</title>
+  <title>Sunset Target Tracker — Camera Motion Aim &amp; Fire</title>
   <style>
     :root {
-      --hud-bg: rgba(28, 15, 12, 0.84);
-      --hud-border: rgba(255, 178, 92, 0.55);
-      --p1: #ffbe6b;
-      --p2: #7ce0ff;
+      --hud-bg: rgba(34, 18, 12, 0.8);
+      --hud-border: rgba(245, 166, 91, 0.6);
+      --hud-text: #ffbe6b;
+      --fire-text: #86efac;
       --ink: #f7efe6;
     }
+
     * { box-sizing: border-box; }
+
     body {
-      margin: 0; min-height: 100vh; background: #120c11; color: var(--ink);
+      margin: 0;
+      min-height: 100vh;
+      background: #140e12;
+      color: var(--ink);
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      gap: 10px; padding: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 16px;
+      overflow: hidden;
     }
-    .bar {
-      width: min(1020px, 100%); display: flex; flex-wrap: wrap;
-      align-items: center; justify-content: space-between; gap: 8px;
-      font-size: 13px; color: #d6c5ba;
-    }
-    .group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-    input, button {
-      background: #261920; color: var(--ink); border: 1px solid rgba(255,255,255,0.2);
-      border-radius: 999px; padding: 6px 12px; font-size: 12.5px; font-weight: 700;
-    }
-    input.relay { width: 210px; }
-    input.code { width: 96px; text-transform: uppercase; letter-spacing: 0.12em; text-align: center; }
-    button { cursor: pointer; }
-    button.active { background: #93341d; border-color: var(--p1); }
+
     .frame {
-      position: relative; width: min(1020px, 100%); aspect-ratio: 16 / 9;
-      border-radius: 14px; overflow: hidden; border: 1px solid rgba(255,255,255,0.16);
-      background: #1c1222; cursor: none; touch-action: none;
+      position: relative;
+      width: min(980px, 100%);
+      aspect-ratio: 16 / 9;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      background: #1e1324;
+      cursor: none;
+      touch-action: none;
     }
-    canvas { width: 100%; height: 100%; display: block; }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
     .hud {
-      position: absolute; top: 12px; left: 12px; right: 12px;
-      display: flex; justify-content: space-between; pointer-events: none;
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      pointer-events: none;
+      z-index: 3;
     }
-    .cluster { display: flex; gap: 6px; }
-    .pill {
-      background: var(--hud-bg); border: 1px solid var(--hud-border); color: var(--p1);
-      padding: 5px 11px; border-radius: 5px; font-size: 12px; font-weight: 800;
+
+    .stat {
+      background: var(--hud-bg);
+      border: 1px solid var(--hud-border);
+      color: var(--hud-text);
+      padding: 6px 12px;
+      font-weight: 800;
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      border-radius: 4px;
+      text-transform: uppercase;
     }
-    .pill.p2 { border-color: rgba(124,224,255,0.55); color: var(--p2); }
+
+    .stat.ready {
+      border-color: rgba(134, 239, 172, 0.65);
+      color: var(--fire-text);
+    }
+
+    .cam-box {
+      position: absolute;
+      left: 14px;
+      bottom: 14px;
+      width: min(260px, 34%);
+      aspect-ratio: 4 / 3;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      background: #0d0a0c;
+      display: none;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .cam-box.active { display: block; }
+
+    .cam-box video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: scaleX(-1);
+    }
+
+    .cam-overlay {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    .controls {
+      width: min(980px, 100%);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 13px;
+      color: #cbb8ad;
+    }
+
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    button {
+      background: #281b20;
+      color: var(--ink);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    button:hover { border-color: var(--hud-border); }
+    button.active {
+      background: #8f351e;
+      border-color: var(--hud-text);
+      color: #fff3e2;
+    }
   </style>
 </head>
 <body>
-  <div class="bar">
-    <div class="group">
-      <input id="relayUrl" class="relay" value="ws://localhost:8080" />
-      <button id="createBtn" class="active">Create Room</button>
-      <input id="codeInput" class="code" maxlength="6" placeholder="CODE" />
-      <button id="joinBtn">Join</button>
-      <span id="status">Disconnected</span>
-    </div>
-    <div class="group">
-      <button id="bowBtn" class="active">Bow</button>
-      <button id="gunBtn">Gun</button>
-      <button id="startBtn" disabled>Start 45s</button>
-    </div>
-  </div>
-
   <div class="frame" id="frame">
     <canvas id="game" width="1280" height="720"></canvas>
+
     <div class="hud">
-      <div class="cluster">
-        <div class="pill" id="myScore">YOU: 0</div>
-        <div class="pill" id="myAmmo">AMMO: 6/6</div>
-      </div>
-      <div class="cluster">
-        <div class="pill" id="timerHud">45.0s</div>
-        <div class="pill" id="windHud">WIND: 0</div>
-      </div>
-      <div class="cluster">
-        <div class="pill p2" id="peerScore">FRIEND: 0</div>
-        <div class="pill p2" id="peerAmmo">AMMO: 6/6</div>
-      </div>
+      <div class="stat" id="shotsHud">SHOTS: 0</div>
+      <div class="stat" id="hitsHud">HITS: 0</div>
+      <div class="stat ready" id="triggerHud">TRIGGER: READY</div>
+    </div>
+
+    <div class="cam-box" id="camBox">
+      <video id="camVideo" autoplay playsinline muted></video>
+      <canvas class="cam-overlay" id="camOverlay" width="160" height="120"></canvas>
     </div>
   </div>
 
-  <div class="bar">
-    <div>Bow: Hold &amp; release · Gun: Click · R: Reload · Black decoy: −150</div>
-    <div id="result"></div>
+  <div class="controls">
+    <div id="statusText">Enable camera: move to aim, flick/wave in the right trigger strip (or burst) to fire</div>
+    <div class="btn-group">
+      <button id="camBtn">Enable Camera Aim &amp; Fire</button>
+      <button id="modeBtn" class="active">Fire: Swipe Zone + Burst</button>
+      <button id="soundBtn" class="active">Sound: On</button>
+      <button id="resetBtn">Reset</button>
+    </div>
   </div>
 
   <script>
-    const W = 1280, H = 720, MAX_AMMO = 6, RELOAD_MS = 1150;
     const frame = document.getElementById("frame");
     const canvas = document.getElementById("game");
     const ctx = canvas.getContext("2d");
 
-    const ui = {
-      relayUrl: document.getElementById("relayUrl"),
-      createBtn: document.getElementById("createBtn"),
-      joinBtn: document.getElementById("joinBtn"),
-      codeInput: document.getElementById("codeInput"),
-      status: document.getElementById("status"),
-      bowBtn: document.getElementById("bowBtn"),
-      gunBtn: document.getElementById("gunBtn"),
-      startBtn: document.getElementById("startBtn"),
-      myScore: document.getElementById("myScore"),
-      myAmmo: document.getElementById("myAmmo"),
-      peerScore: document.getElementById("peerScore"),
-      peerAmmo: document.getElementById("peerAmmo"),
-      timerHud: document.getElementById("timerHud"),
-      windHud: document.getElementById("windHud"),
-      result: document.getElementById("result")
-    };
+    const shotsHud = document.getElementById("shotsHud");
+    const hitsHud = document.getElementById("hitsHud");
+    const triggerHud = document.getElementById("triggerHud");
+    const statusText = document.getElementById("statusText");
+    const camBtn = document.getElementById("camBtn");
+    const modeBtn = document.getElementById("modeBtn");
+    const soundBtn = document.getElementById("soundBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const camBox = document.getElementById("camBox");
+    const camVideo = document.getElementById("camVideo");
+    const camOverlay = document.getElementById("camOverlay");
+    const oCtx = camOverlay.getContext("2d");
 
-    const net = { ws: null, role: null, code: "", ready: false };
+    const W = canvas.width;
+    const H = canvas.height;
+    const FIRE_COOLDOWN_MS = 420;
+
     const state = {
-      weapon: "bow", running: false, timeLeft: 45, wind: 0, windTarget: 0,
-      lastTime: performance.now(), lastSend: 0,
-      me: { x: W * 0.45, y: H * 0.48, score: 0, ammo: MAX_AMMO, reloadUntil: 0, charging: false, chargeStart: 0, cooldown: 0 },
-      peer: { x: W * 0.55, y: H * 0.48, score: 0, ammo: MAX_AMMO },
-      targets: [], projectiles: [], popups: []
+      shots: 0,
+      hits: 0,
+      soundOn: true,
+      zoneOnlyFire: false,
+      recoil: 0,
+      flash: 0,
+      lastFireMs: 0,
+      aim: { x: W * 0.56, y: H * 0.53 },
+      target: {
+        x: W * 0.58,
+        y: H * 0.34,
+        vx: 1.4,
+        vy: 0.7,
+        r: 34,
+        phase: 0
+      },
+      particles: [],
+      popups: [],
+      buildings: [
+        { x: 0, w: 95, h: 170 },
+        { x: 95, w: 70, h: 120 },
+        { x: 740, w: 85, h: 150 },
+        { x: 825, w: 110, h: 225 },
+        { x: 935, w: 65, h: 135 },
+        { x: 1080, w: 120, h: 190 },
+        { x: 1200, w: 80, h: 145 }
+      ]
     };
 
-    function randCode() {
-      const c = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-      return Array.from({ length: 5 }, () => c[Math.floor(Math.random() * c.length)]).join("");
+    let audioCtx = null;
+    function playShot(hit) {
+      if (!state.soundOn) return;
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = hit ? "triangle" : "sawtooth";
+      osc.frequency.setValueAtTime(hit ? 540 : 190, now);
+      osc.frequency.exponentialRampToValueAtTime(hit ? 1040 : 55, now + 0.11);
+      gain.gain.setValueAtTime(0.16, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.14);
     }
 
-    function send(payload) {
-      if (net.ws && net.ws.readyState === WebSocket.OPEN) {
-        net.ws.send(JSON.stringify(payload));
-      }
+    function spawnTarget() {
+      const margin = 120;
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 1.2 + Math.random() * 1.9;
+      state.target.x = margin + Math.random() * (W - margin * 2);
+      state.target.y = 110 + Math.random() * (H * 0.42);
+      state.target.vx = Math.cos(angle) * speed;
+      state.target.vy = Math.sin(angle) * speed * 0.65;
+      state.target.r = 28 + Math.random() * 12;
     }
 
-    function connectRoom(code) {
-      if (net.ws) net.ws.close();
-      net.code = code;
-      net.ready = false;
-      ui.startBtn.disabled = true;
-      ui.status.textContent = `Connecting to ${code}...`;
+    function fireAt(x, y) {
+      const now = performance.now();
+      if (now - state.lastFireMs < FIRE_COOLDOWN_MS) return;
+      state.lastFireMs = now;
 
-      const ws = new WebSocket(ui.relayUrl.value.trim());
-      net.ws = ws;
+      state.shots += 1;
+      state.recoil = 1;
+      state.flash = 0.35;
 
-      ws.onopen = () => send({ type: "join", code });
-      ws.onerror = () => { ui.status.textContent = "Relay unreachable — check server URL"; };
-      ws.onclose = () => { net.ready = false; state.running = false; ui.status.textContent = "Disconnected"; };
+      const dist = Math.hypot(x - state.target.x, y - state.target.y);
+      const isHit = dist <= state.target.r + 6;
 
-      ws.onmessage = (ev) => {
-        const msg = JSON.parse(ev.data);
-        if (msg.type === "error") {
-          ui.status.textContent = msg.message;
-        } else if (msg.type === "joined") {
-          net.role = msg.role;
-          net.ready = msg.players === 2;
-          ui.status.textContent = `Room ${code} (${msg.role}) · ${msg.players}/2`;
-          ui.startBtn.disabled = !(net.role === "host" && net.ready);
-        } else if (msg.type === "peer_joined") {
-          net.ready = msg.players === 2;
-          ui.status.textContent = `Room ${code} (${net.role}) · 2/2 connected`;
-          ui.startBtn.disabled = !(net.role === "host" && net.ready);
-        } else if (msg.type === "peer_left") {
-          net.ready = false; state.running = false;
-          ui.status.textContent = "Friend left room";
-        } else if (msg.type === "aim") {
-          state.peer.x = msg.x; state.peer.y = msg.y; state.peer.ammo = msg.ammo;
-        } else if (msg.type === "shot") {
-          spawnProj(false, msg.weapon, msg.x, msg.y, msg.charge);
-        } else if (msg.type === "claim_hit") {
-          // Guest reports a hit so host stays authoritative on scores & respawns
-          if (net.role !== "host") return;
-          const idx = state.targets.findIndex((t) => t.id === msg.targetId);
-          if (idx === -1) return;
-          const t = state.targets[idx];
-          const delta = t.decoy ? -150 : 100;
-          state.peer.score = Math.max(0, state.peer.score + delta);
-          state.targets.splice(idx, 1);
-          state.targets.push(makeTarget(Math.random() < 0.28));
-          state.popups.push({ x: t.x, y: t.y - 10, text: t.decoy ? "-150" : "+100", color: "#7ce0ff", life: 1 });
-        } else if (msg.type === "sync" && net.role !== "host") {
-          state.running = msg.running;
-          state.timeLeft = msg.timeLeft;
-          state.wind = msg.wind;
-          state.targets = msg.targets;
-          state.me.score = msg.guestScore;
-          state.peer.score = msg.hostScore;
-          ui.result.textContent = msg.result || "";
+      if (isHit) {
+        state.hits += 1;
+        const bullseye = dist <= state.target.r * 0.32;
+        playShot(true);
+
+        const count = bullseye ? 22 : 14;
+        for (let i = 0; i < count; i++) {
+          const a = (Math.PI * 2 * i) / count;
+          const spd = 2 + Math.random() * 5;
+          state.particles.push({
+            x: state.target.x,
+            y: state.target.y,
+            vx: Math.cos(a) * spd,
+            vy: Math.sin(a) * spd,
+            life: 1,
+            color: i % 2 === 0 ? "#ffcf70" : "#e34234"
+          });
         }
-      };
+        state.popups.push({
+          x: state.target.x,
+          y: state.target.y - 10,
+          text: bullseye ? "BULLSEYE!" : "HIT!",
+          life: 1
+        });
+        spawnTarget();
+      } else {
+        playShot(false);
+        state.particles.push({ x, y, vx: 0, vy: 0, life: 0.55, ring: true, color: "#ffd8a8" });
+      }
+
+      shotsHud.textContent = `SHOTS: ${state.shots}`;
+      hitsHud.textContent = `HITS: ${state.hits}`;
     }
 
-    ui.createBtn.onclick = () => {
-      const code = randCode();
-      ui.codeInput.value = code;
-      connectRoom(code);
-    };
-    ui.joinBtn.onclick = () => {
-      const code = ui.codeInput.value.trim().toUpperCase();
-      if (code.length >= 4) connectRoom(code);
-    };
-
-    function setWeapon(w) {
-      state.weapon = w;
-      ui.bowBtn.classList.toggle("active", w === "bow");
-      ui.gunBtn.classList.toggle("active", w === "gun");
-    }
-    ui.bowBtn.onclick = () => setWeapon("bow");
-    ui.gunBtn.onclick = () => setWeapon("gun");
-
-    let nextTargetId = 1;
-    function makeTarget(decoy = false) {
-      const a = Math.random() * Math.PI * 2;
-      const spd = 1.6 + Math.random() * 2.2;
-      return {
-        id: nextTargetId++,
-        x: 160 + Math.random() * (W - 320),
-        y: 110 + Math.random() * (H * 0.44),
-        vx: Math.cos(a) * spd, vy: Math.sin(a) * spd * 0.65,
-        r: decoy ? 28 : 26 + Math.random() * 12,
-        decoy, bob: Math.random() * Math.PI * 2
-      };
-    }
-
-    ui.startBtn.onclick = () => {
-      if (net.role !== "host" || !net.ready) return;
-      state.running = true; state.timeLeft = 45; state.wind = 0; state.windTarget = (Math.random() - 0.5) * 20;
-      state.me.score = 0; state.peer.score = 0; state.me.ammo = MAX_AMMO; state.peer.ammo = MAX_AMMO;
-      state.projectiles = []; state.popups = []; ui.result.textContent = "";
-      state.targets = [makeTarget(false), makeTarget(false), makeTarget(false), makeTarget(true)];
-    };
-
-    function spawnProj(isLocal, weapon, aimX, aimY, charge) {
-      const ox = isLocal ? W * 0.16 : W * 0.84, oy = H - 72;
-      const dx = aimX - ox, dy = aimY - oy, dist = Math.hypot(dx, dy) || 1;
-      const lift = weapon === "bow" ? dist * 0.085 * (1.25 - charge * 0.35) : 0;
-      const angle = Math.atan2(dy - lift, dx) + (weapon === "gun" ? (Math.random() - 0.5) * 0.04 : 0);
-      const spd = weapon === "bow" ? 24 * (0.55 + charge * 0.65) : 46;
-      state.projectiles.push({
-        isLocal, x: ox, y: oy, vx: Math.cos(angle) * spd, vy: Math.sin(angle) * spd,
-        gravity: weapon === "bow" ? 0.24 : 0.02, life: weapon === "bow" ? 140 : 55, trail: []
-      });
-    }
-
-    function tryFire(now, charge) {
-      if (!state.running || now < state.me.reloadUntil || now < state.me.cooldown) return;
-      if (state.me.ammo <= 0) { state.me.reloadUntil = now + RELOAD_MS; return; }
-      state.me.ammo -= 1;
-      if (state.me.ammo === 0) state.me.reloadUntil = now + RELOAD_MS;
-      state.me.cooldown = now + (state.weapon === "bow" ? 220 : 180);
-      spawnProj(true, state.weapon, state.me.x, state.me.y, charge);
-      send({ type: "shot", weapon: state.weapon, x: state.me.x, y: state.me.y, charge });
+    // Fallback pointer/keyboard controls
+    function updateAimFromEvent(e) {
+      const rect = canvas.getBoundingClientRect();
+      state.aim.x = ((e.clientX - rect.left) / rect.width) * W;
+      state.aim.y = ((e.clientY - rect.top) / rect.height) * H;
     }
 
     frame.addEventListener("pointermove", (e) => {
-      const r = canvas.getBoundingClientRect();
-      state.me.x = ((e.clientX - r.left) / r.width) * W;
-      state.me.y = ((e.clientY - r.top) / r.height) * H;
+      if (camStream) return;
+      updateAimFromEvent(e);
     });
-    frame.addEventListener("pointerdown", () => {
-      const now = performance.now();
-      state.me.charging = true; state.me.chargeStart = now;
-      if (state.weapon === "gun") tryFire(now, 1);
-    });
-    window.addEventListener("pointerup", () => {
-      if (!state.me.charging) return;
-      const now = performance.now();
-      if (state.weapon === "bow") tryFire(now, Math.min(1, (now - state.me.chargeStart) / 650));
-      state.me.charging = false;
+    frame.addEventListener("pointerdown", (e) => {
+      updateAimFromEvent(e);
+      fireAt(state.aim.x, state.aim.y);
     });
     window.addEventListener("keydown", (e) => {
-      if (e.code === "KeyR") {
-        const now = performance.now();
-        if (now >= state.me.reloadUntil && state.me.ammo < MAX_AMMO) state.me.reloadUntil = now + RELOAD_MS;
+      if (e.code === "Space") {
+        e.preventDefault();
+        fireAt(state.aim.x, state.aim.y);
       }
     });
 
-    function loop(now) {
-      const dt = Math.min(0.05, (now - state.lastTime) / 1000);
-      state.lastTime = now;
-      if (state.me.reloadUntil > 0 && now >= state.me.reloadUntil) { state.me.ammo = MAX_AMMO; state.me.reloadUntil = 0; }
+    // Camera motion aiming + motion-burst / swipe-zone firing
+    let camStream = null;
+    let trackerTimer = null;
+    const motionCanvas = document.createElement("canvas");
+    motionCanvas.width = 80;
+    motionCanvas.height = 60;
+    const mCtx = motionCanvas.getContext("2d", { willReadFrequently: true });
+    let prevFrame = null;
+    let lastAimX = null;
+    let lastAimY = null;
 
-      if (state.running) {
-        if (net.role === "host") {
-          state.timeLeft -= dt;
-          if (Math.random() < dt * 0.45) state.windTarget = (Math.random() - 0.5) * 26;
-          state.wind += (state.windTarget - state.wind) * dt * 1.5;
-          for (const t of state.targets) {
-            t.bob += dt * 3.2;
-            t.x += (t.vx + state.wind * 0.045) * dt * 60;
-            t.y += (t.vy + Math.sin(t.bob) * 0.45) * dt * 60;
-            if (t.x < 90 || t.x > W - 90) t.vx *= -1;
-            if (t.y < 90 || t.y > H * 0.62) t.vy *= -1;
-          }
-          if (state.timeLeft <= 0) {
-            state.running = false;
-            ui.result.textContent = state.me.score === state.peer.score ? "Draw!" : state.me.score > state.peer.score ? "Host Wins!" : "Guest Wins!";
-          }
-        }
+    function stopCamera() {
+      if (camStream) {
+        camStream.getTracks().forEach((t) => t.stop());
+        camStream = null;
+      }
+      clearInterval(trackerTimer);
+      trackerTimer = null;
+      prevFrame = null;
+      lastAimX = null;
+      lastAimY = null;
+      oCtx.clearRect(0, 0, camOverlay.width, camOverlay.height);
+      camBox.classList.remove("active");
+      camBtn.classList.remove("active");
+      camBtn.textContent = "Enable Camera Aim & Fire";
+      statusText.textContent = "Camera off · Click/tap or press Space to shoot";
+    }
 
-        for (let i = state.projectiles.length - 1; i >= 0; i--) {
-          const pr = state.projectiles[i];
-          pr.trail.push({ x: pr.x, y: pr.y });
-          if (pr.trail.length > 8) pr.trail.shift();
-          pr.vx += state.wind * 0.008 * dt * 60;
-          pr.vy += pr.gravity * dt * 60;
-          pr.x += pr.vx * dt * 60; pr.y += pr.vy * dt * 60; pr.life -= dt * 60;
+    camBtn.addEventListener("click", async () => {
+      if (camStream) {
+        stopCamera();
+        return;
+      }
 
-          if (pr.isLocal) {
-            const hit = state.targets.find((t) => Math.hypot(pr.x - t.x, pr.y - t.y) <= t.r + 6);
-            if (hit) {
-              if (net.role === "host") {
-                const idx = state.targets.indexOf(hit);
-                state.me.score = Math.max(0, state.me.score + (hit.decoy ? -150 : 100));
-                state.targets.splice(idx, 1);
-                state.targets.push(makeTarget(Math.random() < 0.28));
-                state.popups.push({ x: hit.x, y: hit.y - 10, text: hit.decoy ? "-150" : "+100", color: "#ffbe6b", life: 1 });
-              } else {
-                send({ type: "claim_hit", targetId: hit.id });
+      try {
+        camStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        camVideo.srcObject = camStream;
+        camBox.classList.add("active");
+        camBtn.classList.add("active");
+        camBtn.textContent = "Disable Camera";
+        statusText.textContent = "Aim with motion · Wave in green FIRE strip (or fast flick) to shoot";
+
+        trackerTimer = setInterval(() => {
+          if (camVideo.readyState < 2) return;
+          const mw = motionCanvas.width;
+          const mh = motionCanvas.height;
+
+          mCtx.save();
+          mCtx.scale(-1, 1);
+          mCtx.drawImage(camVideo, -mw, 0, mw, mh);
+          mCtx.restore();
+
+          const img = mCtx.getImageData(0, 0, mw, mh).data;
+          oCtx.clearRect(0, 0, camOverlay.width, camOverlay.height);
+
+          // Draw right-edge fire trigger zone on preview
+          const zoneStartX = Math.floor(mw * 0.76);
+          oCtx.strokeStyle = "rgba(134, 239, 172, 0.85)";
+          oCtx.lineWidth = 2;
+          oCtx.strokeRect(
+            (zoneStartX / mw) * camOverlay.width,
+            2,
+            ((mw - zoneStartX) / mw) * camOverlay.width - 2,
+            camOverlay.height - 4
+          );
+
+          if (prevFrame) {
+            let sumX = 0, sumY = 0, aimMotion = 0;
+            let zoneMotion = 0, totalMotion = 0;
+
+            for (let y = 0; y < mh; y++) {
+              for (let x = 0; x < mw; x++) {
+                const i = (y * mw + x) * 4;
+                const diff =
+                  Math.abs(img[i] - prevFrame[i]) +
+                  Math.abs(img[i + 1] - prevFrame[i + 1]) +
+                  Math.abs(img[i + 2] - prevFrame[i + 2]);
+
+                if (diff > 105) {
+                  totalMotion += 1;
+                  if (x >= zoneStartX) {
+                    zoneMotion += 1;
+                  } else {
+                    sumX += x;
+                    sumY += y;
+                    aimMotion += 1;
+                  }
+                }
               }
-              state.projectiles.splice(i, 1);
-              continue;
             }
+
+            let nextX = state.aim.x;
+            let nextY = state.aim.y;
+            if (aimMotion > 18) {
+              nextX = (sumX / aimMotion / (zoneStartX || mw)) * W;
+              nextY = (sumY / aimMotion / mh) * H;
+              state.aim.x += (nextX - state.aim.x) * 0.36;
+              state.aim.y += (nextY - state.aim.y) * 0.36;
+
+              // Draw aim dot on camera preview
+              oCtx.fillStyle = "#ffbe6b";
+              oCtx.beginPath();
+              oCtx.arc(
+                (sumX / aimMotion / mw) * camOverlay.width,
+                (sumY / aimMotion / mh) * camOverlay.height,
+                5,
+                0,
+                Math.PI * 2
+              );
+              oCtx.fill();
+            }
+
+            const now = performance.now();
+            const cooldownLeft = Math.max(0, FIRE_COOLDOWN_MS - (now - state.lastFireMs));
+            if (cooldownLeft > 0) {
+              triggerHud.classList.remove("ready");
+              triggerHud.textContent = `TRIGGER: ${(cooldownLeft / 1000).toFixed(1)}s`;
+            } else {
+              triggerHud.classList.add("ready");
+              triggerHud.textContent = "TRIGGER: READY";
+            }
+
+            // Fire via green swipe strip OR fast aim flick burst
+            const flickSpeed = lastAimX !== null ? Math.hypot(state.aim.x - lastAimX, state.aim.y - lastAimY) : 0;
+            const zoneFired = zoneMotion > 26;
+            const burstFired = !state.zoneOnlyFire && totalMotion > 240 && flickSpeed > 42;
+
+            if (cooldownLeft === 0 && (zoneFired || burstFired)) {
+              fireAt(state.aim.x, state.aim.y);
+            }
+
+            lastAimX = state.aim.x;
+            lastAimY = state.aim.y;
           }
-          if (pr.life <= 0 || pr.y > H + 40) state.projectiles.splice(i, 1);
-        }
-      }
 
-      if (now - state.lastSend > 50) {
-        state.lastSend = now;
-        send({ type: "aim", x: state.me.x, y: state.me.y, ammo: state.me.ammo });
-        if (net.role === "host") {
-          send({
-            type: "sync", running: state.running, timeLeft: state.timeLeft, wind: state.wind,
-            targets: state.targets, hostScore: state.me.score, guestScore: state.peer.score, result: ui.result.textContent
-          });
-        }
+          prevFrame = new Uint8ClampedArray(img);
+        }, 55);
+      } catch {
+        statusText.textContent = "Camera blocked or unavailable · Click/Space still works";
       }
+    });
 
+    modeBtn.addEventListener("click", () => {
+      state.zoneOnlyFire = !state.zoneOnlyFire;
+      modeBtn.classList.toggle("active", !state.zoneOnlyFire);
+      modeBtn.textContent = state.zoneOnlyFire ? "Fire: Swipe Zone Only" : "Fire: Swipe Zone + Burst";
+    });
+
+    soundBtn.addEventListener("click", () => {
+      state.soundOn = !state.soundOn;
+      soundBtn.classList.toggle("active", state.soundOn);
+      soundBtn.textContent = `Sound: ${state.soundOn ? "On" : "Off"}`;
+    });
+
+    resetBtn.addEventListener("click", () => {
+      state.shots = 0;
+      state.hits = 0;
+      state.particles = [];
+      state.popups = [];
+      shotsHud.textContent = "SHOTS: 0";
+      hitsHud.textContent = "HITS: 0";
+      spawnTarget();
+    });
+
+    function drawBackground() {
       const sky = ctx.createLinearGradient(0, 0, 0, H);
-      sky.addColorStop(0, "#221633"); sky.addColorStop(0.45, "#7e2b27"); sky.addColorStop(0.78, "#e36d22"); sky.addColorStop(1, "#ffc25c");
-      ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = "#170f12";
-      ctx.beginPath(); ctx.moveTo(220, H); ctx.quadraticCurveTo(490, 310, 780, H); ctx.closePath(); ctx.fill();
-      ctx.fillRect(0, H - 64, W, 64);
+      sky.addColorStop(0, "#241936");
+      sky.addColorStop(0.42, "#7d2c28");
+      sky.addColorStop(0.75, "#e06d24");
+      sky.addColorStop(1, "#ffbe55");
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, W, H);
 
-      for (const t of state.targets) {
-        if (t.decoy) {
-          ctx.fillStyle = "#181217"; ctx.strokeStyle = "#ff5c5c"; ctx.lineWidth = 3;
-          ctx.beginPath(); ctx.arc(t.x, t.y, t.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        } else {
-          [[t.r, "#f7efe4"], [t.r * 0.72, "#cf2a2a"], [t.r * 0.44, "#f7efe4"], [t.r * 0.2, "#cf2a2a"]].forEach(([r, c]) => {
-            ctx.fillStyle = c; ctx.beginPath(); ctx.arc(t.x, t.y, r, 0, Math.PI * 2); ctx.fill();
-          });
-        }
-      }
+      const sunX = W * 0.52;
+      const sunY = H * 0.67;
+      const glow = ctx.createRadialGradient(sunX, sunY, 20, sunX, sunY, 260);
+      glow.addColorStop(0, "rgba(255, 240, 175, 0.98)");
+      glow.addColorStop(0.35, "rgba(255, 165, 55, 0.65)");
+      glow.addColorStop(1, "rgba(255, 120, 30, 0)");
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(sunX, sunY, 260, 0, Math.PI * 2);
+      ctx.fill();
 
-      for (const pr of state.projectiles) {
-        ctx.strokeStyle = pr.isLocal ? "#ffbe6b" : "#7ce0ff"; ctx.lineWidth = 3;
+      ctx.fillStyle = "#191112";
+      ctx.beginPath();
+      ctx.moveTo(220, H);
+      ctx.quadraticCurveTo(490, 305, 765, H);
+      ctx.closePath();
+      ctx.fill();
+
+      for (const b of state.buildings) ctx.fillRect(b.x, H - b.h, b.w, b.h);
+      ctx.fillRect(0, H - 56, W, 56);
+    }
+
+    function drawTarget() {
+      const t = state.target;
+      t.phase += 0.04;
+      t.x += t.vx;
+      t.y += t.vy + Math.sin(t.phase) * 0.35;
+      if (t.x < 90 || t.x > W - 90) t.vx *= -1;
+      if (t.y < 85 || t.y > H * 0.56) t.vy *= -1;
+
+      const rings = [
+        { r: t.r, color: "#f6efe4" },
+        { r: t.r * 0.72, color: "#c92a2a" },
+        { r: t.r * 0.44, color: "#f6efe4" },
+        { r: t.r * 0.2, color: "#c92a2a" }
+      ];
+      ctx.save();
+      ctx.shadowColor = "rgba(0,0,0,0.45)";
+      ctx.shadowBlur = 14;
+      for (const ring of rings) {
+        ctx.fillStyle = ring.color;
         ctx.beginPath();
-        pr.trail.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
-        ctx.lineTo(pr.x, pr.y); ctx.stroke();
+        ctx.arc(t.x, t.y, ring.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function drawCrosshair() {
+      const { x, y } = state.aim;
+      const spread = 14 + state.recoil * 16;
+      ctx.save();
+      ctx.strokeStyle = "#fff6e5";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(x - spread - 12, y); ctx.lineTo(x - spread, y);
+      ctx.moveTo(x + spread, y); ctx.lineTo(x + spread + 12, y);
+      ctx.moveTo(x, y - spread - 12); ctx.lineTo(x, y - spread);
+      ctx.moveTo(x, y + spread); ctx.lineTo(x, y + spread + 12);
+      ctx.stroke();
+
+      ctx.fillStyle = "#ffe89e";
+      ctx.beginPath();
+      ctx.arc(x, y, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawEffects() {
+      for (let i = state.particles.length - 1; i >= 0; i--) {
+        const p = state.particles[i];
+        p.life -= 0.035;
+        if (p.life <= 0) { state.particles.splice(i, 1); continue; }
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.life);
+        if (p.ring) {
+          ctx.strokeStyle = p.color;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, (1 - p.life) * 34 + 6, 0, Math.PI * 2);
+          ctx.stroke();
+        } else {
+          p.x += p.vx; p.y += p.vy; p.vy += 0.12;
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 5 * p.life + 1, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
       }
 
       for (let i = state.popups.length - 1; i >= 0; i--) {
-        const pop = state.popups[i]; pop.life -= 0.025; pop.y -= 1.2;
+        const pop = state.popups[i];
+        pop.life -= 0.025; pop.y -= 1.2;
         if (pop.life <= 0) { state.popups.splice(i, 1); continue; }
-        ctx.globalAlpha = pop.life; ctx.font = "800 22px system-ui, sans-serif"; ctx.textAlign = "center";
-        ctx.fillStyle = pop.color; ctx.fillText(pop.text, pop.x, pop.y);
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, pop.life);
+        ctx.font = "800 24px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#ffe49e";
+        ctx.fillText(pop.text, pop.x, pop.y);
+        ctx.restore();
       }
-      ctx.globalAlpha = 1;
 
-      const drawCross = (p, color, label) => {
-        ctx.strokeStyle = color; ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        ctx.moveTo(p.x - 24, p.y); ctx.lineTo(p.x - 8, p.y); ctx.moveTo(p.x + 8, p.y); ctx.lineTo(p.x + 24, p.y);
-        ctx.moveTo(p.x, p.y - 24); ctx.lineTo(p.x, p.y - 8); ctx.moveTo(p.x, p.y + 8); ctx.lineTo(p.x, p.y + 24);
-        ctx.stroke();
-        ctx.font = "800 12px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = color;
-        ctx.fillText(label, p.x, p.y + 34);
-      };
-      drawCross(state.peer, "#7ce0ff", "FRIEND");
-      drawCross(state.me, "#ffbe6b", "YOU");
+      if (state.flash > 0) {
+        ctx.fillStyle = `rgba(255, 225, 165, ${state.flash * 0.22})`;
+        ctx.fillRect(0, 0, W, H);
+        state.flash = Math.max(0, state.flash - 0.06);
+      }
+      state.recoil = Math.max(0, state.recoil - 0.12);
+    }
 
-      ui.myScore.textContent = `YOU: ${state.me.score}`;
-      ui.myAmmo.textContent = now < state.me.reloadUntil ? "RELOAD" : `AMMO: ${state.me.ammo}/${MAX_AMMO}`;
-      ui.peerScore.textContent = `FRIEND: ${state.peer.score}`;
-      ui.peerAmmo.textContent = `AMMO: ${state.peer.ammo}/${MAX_AMMO}`;
-      ui.timerHud.textContent = `${Math.max(0, state.timeLeft).toFixed(1)}s`;
-      const w = Math.round(state.wind);
-      ui.windHud.textContent = `WIND: ${w > 0 ? "→ " + w : w < 0 ? "← " + Math.abs(w) : "0"}`;
+    function loop() {
+      drawBackground();
+      drawTarget();
+      drawEffects();
+      drawCrosshair();
       requestAnimationFrame(loop);
     }
-    requestAnimationFrame(loop);
+
+    loop();
   </script>
 </body>
 </html>
