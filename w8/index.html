@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sunset Target Tracker — Custom Targets</title>
+  <title>Sunset Target Tracker — Easy Touch Hits</title>
   <style>
     :root {
       --hud-bg: rgba(34, 18, 12, 0.84);
@@ -115,7 +115,7 @@
   </div>
 
   <div class="controls">
-    <div id="statusText">Palm aim + gentle assist · Pinch, curl, flick, or hold on target · Click/Space always fires</div>
+    <div id="statusText">Touch-to-score: any arrow or bullet that hits the target scores · Pinch, curl, flick, hold, Click, or Space</div>
     <div class="btn-group">
       <button id="handBtn">Enable Hand Trace</button>
       <button id="targetBtn" class="active">Target: Bullseye</button>
@@ -151,18 +151,20 @@
 
     const W = canvas.width, H = canvas.height;
 
-    const FIRE_COOLDOWN_MS = 260;
+    const FIRE_COOLDOWN_MS = 240;
     const PINCH_FIRE_RATIO = 0.58;
     const PINCH_REARM_RATIO = 0.68;
     const CURL_FIRE_RATIO = 0.92;
     const FLICK_SPEED_TRIGGER = 0.085;
-    const DWELL_FIRE_MS = 550;
+    const DWELL_FIRE_MS = 520;
 
-    const AIM_DEADZONE_PX = 6;
-    const AIM_SMOOTHING = 0.22;
-    const ASSIST_RADIUS = 115;
-    const ASSIST_PULL = 0.16;
-    const HITBOX_PADDING = 22;
+    // Easy targeting + touch-based projectile scoring
+    const AIM_DEADZONE_PX = 5;
+    const AIM_SMOOTHING = 0.24;
+    const ASSIST_RADIUS = 165;
+    const ASSIST_PULL = 0.22;
+    const TOUCH_PADDING = 36;
+    const PROJECTILE_RADIUS = 14;
 
     const TARGET_TYPES = [
       { id: "bullseye", label: "Target: Bullseye" },
@@ -194,7 +196,7 @@
       rawAim: { x: W * 0.56, y: H * 0.53 },
       aim: { x: W * 0.56, y: H * 0.53 },
       assisted: false,
-      target: { x: W * 0.58, y: H * 0.34, vx: 0.9, vy: 0.45, r: 42, phase: 0, rotor: 0 },
+      target: { x: W * 0.58, y: H * 0.34, vx: 0.72, vy: 0.35, r: 46, phase: 0, rotor: 0 },
       projectiles: [], particles: [], popups: [],
       buildings: [
         { x: 0, w: 95, h: 170 }, { x: 95, w: 70, h: 120 },
@@ -218,8 +220,8 @@
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
       osc.type = state.weapon === "bow" ? (hit ? "triangle" : "sine") : (hit ? "triangle" : "sawtooth");
-      osc.frequency.setValueAtTime(hit ? 560 : 195, now);
-      osc.frequency.exponentialRampToValueAtTime(hit ? 1060 : 58, now + 0.12);
+      osc.frequency.setValueAtTime(hit ? 580 : 210, now);
+      osc.frequency.exponentialRampToValueAtTime(hit ? 1100 : 68, now + 0.12);
       gain.gain.setValueAtTime(0.16, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
       osc.connect(gain); gain.connect(audioCtx.destination);
@@ -227,25 +229,52 @@
     }
 
     function spawnTarget() {
-      const margin = 130;
+      const margin = 140;
       const angle = Math.random() * Math.PI * 2;
-      const speed = 0.75 + Math.random() * 1.1;
+      const speed = 0.6 + Math.random() * 0.9;
       state.target.x = margin + Math.random() * (W - margin * 2);
-      state.target.y = 115 + Math.random() * (H * 0.4);
+      state.target.y = 120 + Math.random() * (H * 0.38);
       state.target.vx = Math.cos(angle) * speed;
-      state.target.vy = Math.sin(angle) * speed * 0.6;
-      state.target.r = 38 + Math.random() * 12;
+      state.target.vy = Math.sin(angle) * speed * 0.55;
+      state.target.r = 42 + Math.random() * 12;
     }
 
     function spawnProjectile(x, y) {
       const originX = state.handAnchor.x, originY = state.handAnchor.y - 40;
       const angle = Math.atan2(y - originY, x - originX);
-      const speed = state.weapon === "bow" ? 34 : 52;
+      const speed = state.weapon === "bow" ? 36 : 54;
       state.projectiles.push({
-        kind: state.weapon, x: originX, y: originY,
-        vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
-        angle, life: 24
+        kind: state.weapon,
+        x: originX, y: originY,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        speed,
+        angle,
+        life: 44,
+        scored: false
       });
+    }
+
+    function scoreHit(hx, hy, dist) {
+      state.hits += 1;
+      const bullseye = dist <= state.target.r * 0.48;
+      playShot(true);
+      const count = bullseye ? 24 : 16;
+      for (let i = 0; i < count; i++) {
+        const a = (Math.PI * 2 * i) / count;
+        const spd = 2 + Math.random() * 5.2;
+        state.particles.push({
+          x: state.target.x, y: state.target.y,
+          vx: Math.cos(a) * spd, vy: Math.sin(a) * spd,
+          life: 1, color: i % 2 === 0 ? "#ffcf70" : "#e34234"
+        });
+      }
+      state.popups.push({
+        x: state.target.x, y: state.target.y - 12,
+        text: bullseye ? "BULLSEYE!" : "HIT!", life: 1
+      });
+      hitsHud.textContent = `HITS: ${state.hits}`;
+      spawnTarget();
     }
 
     function fireAt(x, y) {
@@ -257,34 +286,10 @@
       state.releaseSnap = state.weapon === "bow" ? 1 : 0;
       state.drawAmount = 0;
       state.shots += 1; state.recoil = 1;
-      state.flash = state.weapon === "gun" ? 0.55 : 0.18;
+      state.flash = state.weapon === "gun" ? 0.5 : 0.16;
 
       spawnProjectile(x, y);
-
-      const dist = Math.hypot(x - state.target.x, y - state.target.y);
-      const isHit = dist <= state.target.r + HITBOX_PADDING;
-      if (isHit) {
-        state.hits += 1;
-        const bullseye = dist <= state.target.r * 0.42;
-        playShot(true);
-        const count = bullseye ? 22 : 14;
-        for (let i = 0; i < count; i++) {
-          const a = (Math.PI * 2 * i) / count;
-          const spd = 2 + Math.random() * 5;
-          state.particles.push({
-            x: state.target.x, y: state.target.y,
-            vx: Math.cos(a) * spd, vy: Math.sin(a) * spd,
-            life: 1, color: i % 2 === 0 ? "#ffcf70" : "#e34234"
-          });
-        }
-        state.popups.push({ x: state.target.x, y: state.target.y - 10, text: bullseye ? "BULLSEYE!" : "HIT!", life: 1 });
-        spawnTarget();
-      } else {
-        playShot(false);
-        state.particles.push({ x, y, vx: 0, vy: 0, life: 0.55, ring: true, color: "#ffd8a8" });
-      }
       shotsHud.textContent = `SHOTS: ${state.shots}`;
-      hitsHud.textContent = `HITS: ${state.hits}`;
     }
 
     function applyDampingAndAssist() {
@@ -494,7 +499,7 @@
 
     function updateDwell(now) {
       if (FIRE_MODES[state.modeIdx].id !== "dwell") { state.dwellProgress = 0; return; }
-      const onTarget = Math.hypot(state.aim.x - state.target.x, state.aim.y - state.target.y) <= state.target.r + HITBOX_PADDING;
+      const onTarget = Math.hypot(state.aim.x - state.target.x, state.aim.y - state.target.y) <= state.target.r + TOUCH_PADDING;
       if (!onTarget) { state.dwellStartMs = 0; state.dwellProgress = 0; state.drawAmount *= 0.85; return; }
       if (!state.dwellStartMs) state.dwellStartMs = now;
       state.dwellProgress = Math.min(1, (now - state.dwellStartMs) / DWELL_FIRE_MS);
@@ -518,12 +523,12 @@
 
     function drawTarget() {
       const t = state.target;
-      t.phase += 0.03;
+      t.phase += 0.025;
       t.rotor += 0.22;
       t.x += t.vx;
-      t.y += t.vy + Math.sin(t.phase) * 0.25;
-      if (t.x < 100 || t.x > W - 100) t.vx *= -1;
-      if (t.y < 95 || t.y > H * 0.56) t.vy *= -1;
+      t.y += t.vy + Math.sin(t.phase) * 0.2;
+      if (t.x < 110 || t.x > W - 110) t.vx *= -1;
+      if (t.y < 100 || t.y > H * 0.54) t.vy *= -1;
 
       const kind = TARGET_TYPES[state.targetIdx].id;
       ctx.save();
@@ -534,38 +539,26 @@
           ctx.fillStyle = c; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
         });
       } else if (kind === "drone") {
-        ctx.save();
-        ctx.rotate(t.rotor);
-        ctx.strokeStyle = "#1b1214";
-        ctx.lineWidth = 6;
+        ctx.save(); ctx.rotate(t.rotor); ctx.strokeStyle = "#1b1214"; ctx.lineWidth = 6;
         for (let i = 0; i < 4; i++) {
           ctx.rotate(Math.PI / 2);
           ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(t.r * 1.15, 0); ctx.stroke();
-          ctx.fillStyle = "#ffbe6b";
-          ctx.beginPath(); ctx.arc(t.r * 1.15, 0, 7, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#ffbe6b"; ctx.beginPath(); ctx.arc(t.r * 1.15, 0, 7, 0, Math.PI * 2); ctx.fill();
         }
         ctx.restore();
-        ctx.fillStyle = "#241922";
-        ctx.strokeStyle = "#ffbe6b";
-        ctx.lineWidth = 3;
+        ctx.fillStyle = "#241922"; ctx.strokeStyle = "#ffbe6b"; ctx.lineWidth = 3;
         ctx.beginPath(); ctx.arc(0, 0, t.r * 0.72, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = "#ff5c5c";
-        ctx.beginPath(); ctx.arc(0, 0, t.r * 0.34, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#ff5c5c"; ctx.beginPath(); ctx.arc(0, 0, t.r * 0.34, 0, Math.PI * 2); ctx.fill();
       } else {
-        // Bobbing sunset balloon
-        ctx.strokeStyle = "rgba(255, 232, 195, 0.7)";
-        ctx.lineWidth = 2;
+        ctx.strokeStyle = "rgba(255, 232, 195, 0.7)"; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.moveTo(0, t.r * 1.05); ctx.quadraticCurveTo(10, t.r * 1.5, -4, t.r * 1.95); ctx.stroke();
         const grad = ctx.createRadialGradient(-t.r * 0.3, -t.r * 0.35, 4, 0, 0, t.r * 1.1);
-        grad.addColorStop(0, "#ffd8a8");
-        grad.addColorStop(0.5, "#ef4444");
-        grad.addColorStop(1, "#7f1d1d");
+        grad.addColorStop(0, "#ffd8a8"); grad.addColorStop(0.5, "#ef4444"); grad.addColorStop(1, "#7f1d1d");
         ctx.fillStyle = grad;
         ctx.beginPath(); ctx.ellipse(0, 0, t.r * 0.92, t.r * 1.08, 0, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = "#7f1d1d";
         ctx.beginPath(); ctx.moveTo(-6, t.r * 1.05); ctx.lineTo(6, t.r * 1.05); ctx.lineTo(0, t.r * 1.2); ctx.closePath(); ctx.fill();
       }
-
       ctx.restore();
     }
 
@@ -606,14 +599,47 @@
       state.releaseSnap = Math.max(0, state.releaseSnap - 0.14);
     }
 
-    function drawProjectiles() {
+    function updateAndDrawProjectiles() {
+      const t = state.target;
       for (let i = state.projectiles.length - 1; i >= 0; i--) {
         const p = state.projectiles[i];
-        p.x += p.vx; p.y += p.vy; p.life -= 1;
-        if (p.life <= 0) { state.projectiles.splice(i, 1); continue; }
+
+        // Gentle homing toward target when assist is on so near-misses curve into contact
+        if (state.aimAssist && !p.scored) {
+          const toTargetX = t.x - p.x;
+          const toTargetY = t.y - p.y;
+          const dist = Math.hypot(toTargetX, toTargetY);
+          if (dist < 260 && dist > 1) {
+            const desiredAngle = Math.atan2(toTargetY, toTargetX);
+            let diff = desiredAngle - p.angle;
+            while (diff > Math.PI) diff -= Math.PI * 2;
+            while (diff < -Math.PI) diff += Math.PI * 2;
+            p.angle += diff * 0.16;
+            p.vx = Math.cos(p.angle) * p.speed;
+            p.vy = Math.sin(p.angle) * p.speed;
+          }
+        }
+
+        p.x += p.vx;
+        p.y += p.vy;
+        p.life -= 1;
+
+        const distToTarget = Math.hypot(p.x - t.x, p.y - t.y);
+        if (!p.scored && distToTarget <= t.r + TOUCH_PADDING + PROJECTILE_RADIUS) {
+          p.scored = true;
+          scoreHit(p.x, p.y, distToTarget);
+          state.projectiles.splice(i, 1);
+          continue;
+        }
+
+        if (p.life <= 0 || p.x < -80 || p.x > W + 80 || p.y < -80 || p.y > H + 80) {
+          state.projectiles.splice(i, 1);
+          continue;
+        }
+
         ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.angle);
-        ctx.strokeStyle = "#ffe89e"; ctx.lineWidth = p.kind === "bow" ? 3.5 : 4;
-        ctx.beginPath(); ctx.moveTo(p.kind === "bow" ? -36 : -48, 0); ctx.lineTo(14, 0); ctx.stroke();
+        ctx.strokeStyle = "#ffe89e"; ctx.lineWidth = p.kind === "bow" ? 4 : 5;
+        ctx.beginPath(); ctx.moveTo(p.kind === "bow" ? -40 : -52, 0); ctx.lineTo(16, 0); ctx.stroke();
         ctx.restore();
       }
     }
@@ -665,7 +691,7 @@
       updateDwell(now);
       drawBackground();
       drawTarget();
-      drawProjectiles();
+      updateAndDrawProjectiles();
       drawWeaponRig();
       drawEffects();
       drawCrosshair();
