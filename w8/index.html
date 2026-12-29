@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sunset Target Tracker — Hand Weapon Animation</title>
+  <title>Sunset Target Tracker — Palm Aim &amp; Assist</title>
   <style>
     :root {
       --hud-bg: rgba(34, 18, 12, 0.84);
@@ -115,9 +115,10 @@
   </div>
 
   <div class="controls">
-    <div id="statusText">Point to aim · Pinch, curl, flick, or hold on target · Click/Space always fires</div>
+    <div id="statusText">Palm aim + gentle assist · Pinch, curl, flick, or hold on target · Click/Space always fires</div>
     <div class="btn-group">
       <button id="handBtn">Enable Hand Trace</button>
+      <button id="assistBtn" class="active">Aim Assist: On</button>
       <button id="weaponBtn" class="active">Weapon: Bow</button>
       <button id="fireModeBtn" class="active">Fire: Easy Any-Finger</button>
       <button id="soundBtn" class="active">Sound: On</button>
@@ -136,6 +137,7 @@
     const meterHud = document.getElementById("meterHud");
     const statusText = document.getElementById("statusText");
     const handBtn = document.getElementById("handBtn");
+    const assistBtn = document.getElementById("assistBtn");
     const weaponBtn = document.getElementById("weaponBtn");
     const fireModeBtn = document.getElementById("fireModeBtn");
     const soundBtn = document.getElementById("soundBtn");
@@ -154,6 +156,13 @@
     const FLICK_SPEED_TRIGGER = 0.085;
     const DWELL_FIRE_MS = 550;
 
+    // Aim stabilization & gentle assist tuning
+    const AIM_DEADZONE_PX = 6;
+    const AIM_SMOOTHING = 0.22;
+    const ASSIST_RADIUS = 115;
+    const ASSIST_PULL = 0.16;
+    const HITBOX_PADDING = 22;
+
     const FIRE_MODES = [
       { id: "any", label: "Fire: Easy Any-Finger" },
       { id: "pinch", label: "Fire: Wide Pinch" },
@@ -167,16 +176,18 @@
     ];
 
     const state = {
-      shots: 0, hits: 0, soundOn: true, modeIdx: 0,
-      weapon: "bow", // "bow" | "gun"
+      shots: 0, hits: 0, soundOn: true, aimAssist: true, modeIdx: 0,
+      weapon: "bow",
       recoil: 0, flash: 0, lastFireMs: 0,
       triggerArmed: true, triggerFlash: 0,
       drawAmount: 0, releaseSnap: 0,
       dwellStartMs: 0, dwellProgress: 0,
       prevIndex: null, prevTime: 0,
       handAnchor: { x: W * 0.5, y: H * 0.86 },
+      rawAim: { x: W * 0.56, y: H * 0.53 },
       aim: { x: W * 0.56, y: H * 0.53 },
-      target: { x: W * 0.58, y: H * 0.34, vx: 1.35, vy: 0.65, r: 36, phase: 0 },
+      assisted: false,
+      target: { x: W * 0.58, y: H * 0.34, vx: 0.9, vy: 0.45, r: 42, phase: 0 },
       projectiles: [], particles: [], popups: [],
       buildings: [
         { x: 0, w: 95, h: 170 }, { x: 95, w: 70, h: 120 },
@@ -199,15 +210,9 @@
       const now = audioCtx.currentTime;
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
-      if (state.weapon === "bow") {
-        osc.type = hit ? "triangle" : "sine";
-        osc.frequency.setValueAtTime(hit ? 520 : 280, now);
-        osc.frequency.exponentialRampToValueAtTime(hit ? 980 : 120, now + 0.12);
-      } else {
-        osc.type = hit ? "triangle" : "sawtooth";
-        osc.frequency.setValueAtTime(hit ? 620 : 185, now);
-        osc.frequency.exponentialRampToValueAtTime(hit ? 1140 : 52, now + 0.11);
-      }
+      osc.type = state.weapon === "bow" ? (hit ? "triangle" : "sine") : (hit ? "triangle" : "sawtooth");
+      osc.frequency.setValueAtTime(hit ? 560 : 195, now);
+      osc.frequency.exponentialRampToValueAtTime(hit ? 1060 : 58, now + 0.12);
       gain.gain.setValueAtTime(0.16, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
       osc.connect(gain); gain.connect(audioCtx.destination);
@@ -215,14 +220,14 @@
     }
 
     function spawnTarget() {
-      const margin = 120;
+      const margin = 130;
       const angle = Math.random() * Math.PI * 2;
-      const speed = 1.15 + Math.random() * 1.75;
+      const speed = 0.75 + Math.random() * 1.1;
       state.target.x = margin + Math.random() * (W - margin * 2);
-      state.target.y = 110 + Math.random() * (H * 0.42);
+      state.target.y = 115 + Math.random() * (H * 0.4);
       state.target.vx = Math.cos(angle) * speed;
-      state.target.vy = Math.sin(angle) * speed * 0.65;
-      state.target.r = 30 + Math.random() * 12;
+      state.target.vy = Math.sin(angle) * speed * 0.6;
+      state.target.r = 38 + Math.random() * 12;
     }
 
     function spawnProjectile(x, y) {
@@ -232,12 +237,9 @@
       const speed = state.weapon === "bow" ? 34 : 52;
       state.projectiles.push({
         kind: state.weapon,
-        x: originX,
-        y: originY,
-        vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed,
-        angle,
-        life: 24
+        x: originX, y: originY,
+        vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+        angle, life: 24
       });
     }
 
@@ -245,22 +247,20 @@
       const now = performance.now();
       if (now - state.lastFireMs < FIRE_COOLDOWN_MS) return;
       state.lastFireMs = now;
-      state.dwellStartMs = 0;
-      state.dwellProgress = 0;
+      state.dwellStartMs = 0; state.dwellProgress = 0;
       state.triggerFlash = 1;
       state.releaseSnap = state.weapon === "bow" ? 1 : 0;
       state.drawAmount = 0;
-      state.shots += 1;
-      state.recoil = 1;
+      state.shots += 1; state.recoil = 1;
       state.flash = state.weapon === "gun" ? 0.55 : 0.18;
 
       spawnProjectile(x, y);
 
       const dist = Math.hypot(x - state.target.x, y - state.target.y);
-      const isHit = dist <= state.target.r + 14;
+      const isHit = dist <= state.target.r + HITBOX_PADDING;
       if (isHit) {
         state.hits += 1;
-        const bullseye = dist <= state.target.r * 0.38;
+        const bullseye = dist <= state.target.r * 0.42;
         playShot(true);
         const count = bullseye ? 22 : 14;
         for (let i = 0; i < count; i++) {
@@ -282,6 +282,30 @@
       hitsHud.textContent = `HITS: ${state.hits}`;
     }
 
+    function applyDampingAndAssist() {
+      const dx = state.rawAim.x - state.aim.x;
+      const dy = state.rawAim.y - state.aim.y;
+      const moveDist = Math.hypot(dx, dy);
+
+      if (moveDist > AIM_DEADZONE_PX) {
+        state.aim.x += dx * AIM_SMOOTHING;
+        state.aim.y += dy * AIM_SMOOTHING;
+      }
+
+      state.assisted = false;
+      if (state.aimAssist) {
+        const tdx = state.target.x - state.aim.x;
+        const tdy = state.target.y - state.aim.y;
+        const tDist = Math.hypot(tdx, tdy);
+        if (tDist < ASSIST_RADIUS && tDist > 1) {
+          const strength = (1 - tDist / ASSIST_RADIUS) * ASSIST_PULL;
+          state.aim.x += tdx * strength;
+          state.aim.y += tdy * strength;
+          state.assisted = true;
+        }
+      }
+    }
+
     let handLandmarker = null, camStream = null, rafId = null, lastVideoTime = -1, lastDetectMs = 0;
 
     function drawHandSkeleton(landmarks, triggered, drawRatio) {
@@ -295,26 +319,20 @@
       }
       for (let i = 0; i < landmarks.length; i++) {
         const p = landmarks[i];
-        oCtx.fillStyle = (i === 8 || i === 4) ? (triggered ? "#86efac" : "#ffffff") : "#ffbe6b";
-        oCtx.beginPath(); oCtx.arc(p.x * cw, p.y * ch, (i === 8 || i === 4) ? 6.5 : 3, 0, Math.PI * 2); oCtx.fill();
+        oCtx.fillStyle = i === 9 ? "#38bdf8" : (i === 8 || i === 4) ? (triggered ? "#86efac" : "#ffffff") : "#ffbe6b";
+        oCtx.beginPath(); oCtx.arc(p.x * cw, p.y * ch, i === 9 ? 6.5 : 3, 0, Math.PI * 2); oCtx.fill();
       }
 
-      // Mini weapon overlay attached to wrist/index on camera preview
-      const wrist = landmarks[0], indexTip = landmarks[8];
-      const wx = wrist.x * cw, wy = wrist.y * ch;
-      const angle = Math.atan2(indexTip.y - wrist.y, indexTip.x - wrist.x);
+      const wrist = landmarks[0], midMcp = landmarks[9];
+      const angle = Math.atan2(midMcp.y - wrist.y, midMcp.x - wrist.x);
       oCtx.save();
-      oCtx.translate(wx, wy);
+      oCtx.translate(wrist.x * cw, wrist.y * ch);
       oCtx.rotate(angle);
-      oCtx.strokeStyle = "#86efac";
-      oCtx.lineWidth = 2;
+      oCtx.strokeStyle = "#86efac"; oCtx.lineWidth = 2;
       if (state.weapon === "bow") {
-        oCtx.beginPath();
-        oCtx.arc(14, 0, 14, -1.1, 1.1);
-        oCtx.stroke();
+        oCtx.beginPath(); oCtx.arc(14, 0, 14, -1.1, 1.1); oCtx.stroke();
       } else {
-        oCtx.fillStyle = "#ffe89e";
-        oCtx.fillRect(0, -3, 22, 6);
+        oCtx.fillStyle = "#ffe89e"; oCtx.fillRect(0, -3, 22, 6);
       }
       if (drawRatio > 0.05) {
         oCtx.fillStyle = "rgba(134, 239, 172, 0.7)";
@@ -368,10 +386,14 @@
           const lm = res.landmarks?.[0];
           if (lm && lm.length >= 21) {
             const wrist = lm[0], thumbTip = lm[4], indexMcp = lm[5], indexPip = lm[6], indexTip = lm[8], midMcp = lm[9];
-            state.aim.x += ((1 - indexTip.x) * W - state.aim.x) * 0.45;
-            state.aim.y += (indexTip.y * H - state.aim.y) * 0.45;
-            state.handAnchor.x += ((1 - wrist.x) * W - state.handAnchor.x) * 0.25;
-            state.handAnchor.y += (Math.max(H * 0.58, wrist.y * H) - state.handAnchor.y) * 0.25;
+
+            // Map inner active hand box (0.18..0.82) to full canvas so full-screen aiming doesn't require extreme wrist angles
+            const mapRange = (v, min = 0.18, max = 0.82) => Math.max(0, Math.min(1, (v - min) / (max - min)));
+            state.rawAim.x = (1 - mapRange(midMcp.x)) * W;
+            state.rawAim.y = mapRange(midMcp.y, 0.15, 0.85) * H;
+
+            state.handAnchor.x += ((1 - wrist.x) * W - state.handAnchor.x) * 0.22;
+            state.handAnchor.y += (Math.max(H * 0.62, wrist.y * H) - state.handAnchor.y) * 0.22;
 
             const palmSize = Math.hypot(wrist.x - midMcp.x, wrist.y - midMcp.y) || 0.14;
             const pinchRatio = Math.hypot(indexTip.x - thumbTip.x, indexTip.y - thumbTip.y) / palmSize;
@@ -396,7 +418,6 @@
             else if (mode === "curl") triggered = isCurl;
             else if (mode === "any") triggered = isPinch || isCurl || isFlick;
 
-            // Animate bow draw while preparing to fire
             const rawDraw = Math.max(0, Math.min(1, (PINCH_REARM_RATIO - pinchRatio) / 0.35));
             state.drawAmount += ((triggered ? 1 : rawDraw) - state.drawAmount) * 0.35;
 
@@ -445,6 +466,12 @@
       }
     });
 
+    assistBtn.addEventListener("click", () => {
+      state.aimAssist = !state.aimAssist;
+      assistBtn.classList.toggle("active", state.aimAssist);
+      assistBtn.textContent = `Aim Assist: ${state.aimAssist ? "On" : "Off"}`;
+    });
+
     weaponBtn.addEventListener("click", () => {
       state.weapon = state.weapon === "bow" ? "gun" : "bow";
       weaponBtn.textContent = state.weapon === "bow" ? "Weapon: Bow" : "Weapon: Gun";
@@ -458,8 +485,8 @@
 
     function updateAimFromEvent(e) {
       const r = canvas.getBoundingClientRect();
-      state.aim.x = ((e.clientX - r.left) / r.width) * W;
-      state.aim.y = ((e.clientY - r.top) / r.height) * H;
+      state.rawAim.x = ((e.clientX - r.left) / r.width) * W;
+      state.rawAim.y = ((e.clientY - r.top) / r.height) * H;
       state.handAnchor.x += (W * 0.5 + (state.aim.x - W * 0.5) * 0.35 - state.handAnchor.x) * 0.2;
     }
     frame.addEventListener("pointermove", (e) => { if (!camStream) updateAimFromEvent(e); });
@@ -479,7 +506,7 @@
 
     function updateDwell(now) {
       if (FIRE_MODES[state.modeIdx].id !== "dwell") { state.dwellProgress = 0; return; }
-      const onTarget = Math.hypot(state.aim.x - state.target.x, state.aim.y - state.target.y) <= state.target.r + 22;
+      const onTarget = Math.hypot(state.aim.x - state.target.x, state.aim.y - state.target.y) <= state.target.r + HITBOX_PADDING;
       if (!onTarget) { state.dwellStartMs = 0; state.dwellProgress = 0; state.drawAmount *= 0.85; return; }
       if (!state.dwellStartMs) state.dwellStartMs = now;
       state.dwellProgress = Math.min(1, (now - state.dwellStartMs) / DWELL_FIRE_MS);
@@ -503,96 +530,47 @@
 
     function drawTarget() {
       const t = state.target;
-      t.phase += 0.04; t.x += t.vx; t.y += t.vy + Math.sin(t.phase) * 0.35;
-      if (t.x < 90 || t.x > W - 90) t.vx *= -1;
-      if (t.y < 85 || t.y > H * 0.56) t.vy *= -1;
+      t.phase += 0.03; t.x += t.vx; t.y += t.vy + Math.sin(t.phase) * 0.25;
+      if (t.x < 100 || t.x > W - 100) t.vx *= -1;
+      if (t.y < 95 || t.y > H * 0.56) t.vy *= -1;
       [[t.r, "#f6efe4"], [t.r * 0.72, "#c92a2a"], [t.r * 0.44, "#f6efe4"], [t.r * 0.2, "#c92a2a"]].forEach(([r, c]) => {
         ctx.fillStyle = c; ctx.beginPath(); ctx.arc(t.x, t.y, r, 0, Math.PI * 2); ctx.fill();
       });
     }
 
     function drawWeaponRig() {
-      const ax = state.handAnchor.x;
-      const ay = state.handAnchor.y;
+      const ax = state.handAnchor.x, ay = state.handAnchor.y;
       const angle = Math.atan2(state.aim.y - ay, state.aim.x - ax);
       const kick = state.recoil * (state.weapon === "gun" ? 28 : 14) - state.releaseSnap * 18;
       const pull = state.drawAmount * 36;
 
-      ctx.save();
-      ctx.translate(ax, ay);
-      ctx.rotate(angle);
-      ctx.translate(-kick, 0);
-
-      // Silhouette forearm / hand base
+      ctx.save(); ctx.translate(ax, ay); ctx.rotate(angle); ctx.translate(-kick, 0);
       ctx.fillStyle = "#1b1214";
-      ctx.beginPath();
-      ctx.roundRect(-95, -18, 108, 36, 16);
-      ctx.fill();
+      ctx.beginPath(); ctx.roundRect(-95, -18, 108, 36, 16); ctx.fill();
 
       if (state.weapon === "bow") {
         const bend = state.drawAmount * 14;
-        // Bow limbs
-        ctx.strokeStyle = "#d99b52";
-        ctx.lineWidth = 8;
-        ctx.lineCap = "round";
-        ctx.beginPath();
-        ctx.moveTo(14, -76);
-        ctx.quadraticCurveTo(56 + bend, 0, 14, 76);
-        ctx.stroke();
-
-        // Bowstring
-        ctx.strokeStyle = "#f7efe6";
-        ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        ctx.moveTo(14, -76);
-        ctx.lineTo(14 - pull, 0);
-        ctx.lineTo(14, 76);
-        ctx.stroke();
-
-        // Nocked arrow when drawing or idle
+        ctx.strokeStyle = "#d99b52"; ctx.lineWidth = 8; ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(14, -76); ctx.quadraticCurveTo(56 + bend, 0, 14, 76); ctx.stroke();
+        ctx.strokeStyle = "#f7efe6"; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(14, -76); ctx.lineTo(14 - pull, 0); ctx.lineTo(14, 76); ctx.stroke();
         if (state.releaseSnap < 0.35) {
           const tailX = 14 - pull;
-          ctx.strokeStyle = "#ffe89e";
-          ctx.lineWidth = 4;
-          ctx.beginPath();
-          ctx.moveTo(tailX, 0);
-          ctx.lineTo(tailX + 98, 0);
-          ctx.stroke();
-
+          ctx.strokeStyle = "#ffe89e"; ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.moveTo(tailX, 0); ctx.lineTo(tailX + 98, 0); ctx.stroke();
           ctx.fillStyle = "#ffbe6b";
-          ctx.beginPath();
-          ctx.moveTo(tailX + 114, 0);
-          ctx.lineTo(tailX + 94, -8);
-          ctx.lineTo(tailX + 94, 8);
-          ctx.closePath();
-          ctx.fill();
+          ctx.beginPath(); ctx.moveTo(tailX + 114, 0); ctx.lineTo(tailX + 94, -8); ctx.lineTo(tailX + 94, 8); ctx.closePath(); ctx.fill();
         }
       } else {
-        // Gun receiver & barrel
-        ctx.fillStyle = "#2b2329";
-        ctx.strokeStyle = "#ffbe6b";
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.roundRect(6, -15, 92, 24, 5);
-        ctx.fill(); ctx.stroke();
-
-        // Grip
+        ctx.fillStyle = "#2b2329"; ctx.strokeStyle = "#ffbe6b"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.roundRect(6, -15, 92, 24, 5); ctx.fill(); ctx.stroke();
         ctx.fillStyle = "#191112";
-        ctx.beginPath();
-        ctx.moveTo(8, 8); ctx.lineTo(34, 8); ctx.lineTo(22, 46); ctx.lineTo(-4, 42);
-        ctx.closePath();
-        ctx.fill();
-
-        // Muzzle flash
+        ctx.beginPath(); ctx.moveTo(8, 8); ctx.lineTo(34, 8); ctx.lineTo(22, 46); ctx.lineTo(-4, 42); ctx.closePath(); ctx.fill();
         if (state.recoil > 0.35) {
-          const r = 18 + state.recoil * 24;
           ctx.fillStyle = "rgba(255, 214, 110, 0.9)";
-          ctx.beginPath();
-          ctx.arc(106, -3, r, 0, Math.PI * 2);
-          ctx.fill();
+          ctx.beginPath(); ctx.arc(106, -3, 18 + state.recoil * 24, 0, Math.PI * 2); ctx.fill();
         }
       }
-
       ctx.restore();
       state.releaseSnap = Math.max(0, state.releaseSnap - 0.14);
     }
@@ -602,21 +580,9 @@
         const p = state.projectiles[i];
         p.x += p.vx; p.y += p.vy; p.life -= 1;
         if (p.life <= 0) { state.projectiles.splice(i, 1); continue; }
-
-        ctx.save();
-        ctx.translate(p.x, p.y);
-        ctx.rotate(p.angle);
-        if (p.kind === "bow") {
-          ctx.strokeStyle = "#ffe89e";
-          ctx.lineWidth = 3.5;
-          ctx.beginPath(); ctx.moveTo(-36, 0); ctx.lineTo(14, 0); ctx.stroke();
-          ctx.fillStyle = "#ffbe6b";
-          ctx.beginPath(); ctx.moveTo(26, 0); ctx.lineTo(10, -7); ctx.lineTo(10, 7); ctx.closePath(); ctx.fill();
-        } else {
-          ctx.strokeStyle = "rgba(255, 232, 158, 0.85)";
-          ctx.lineWidth = 4;
-          ctx.beginPath(); ctx.moveTo(-48, 0); ctx.lineTo(8, 0); ctx.stroke();
-        }
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.angle);
+        ctx.strokeStyle = "#ffe89e"; ctx.lineWidth = p.kind === "bow" ? 3.5 : 4;
+        ctx.beginPath(); ctx.moveTo(p.kind === "bow" ? -36 : -48, 0); ctx.lineTo(14, 0); ctx.stroke();
         ctx.restore();
       }
     }
@@ -624,11 +590,17 @@
     function drawCrosshair() {
       const { x, y } = state.aim, spread = 14 + state.recoil * 16;
       const active = state.triggerFlash > 0.1;
-      ctx.strokeStyle = active ? "#86efac" : "#fff6e5"; ctx.lineWidth = 2.5;
+      ctx.strokeStyle = active ? "#86efac" : state.assisted ? "#38bdf8" : "#fff6e5";
+      ctx.lineWidth = 2.5;
       ctx.beginPath();
       ctx.moveTo(x - spread - 12, y); ctx.lineTo(x - spread, y); ctx.moveTo(x + spread, y); ctx.lineTo(x + spread + 12, y);
       ctx.moveTo(x, y - spread - 12); ctx.lineTo(x, y - spread); ctx.moveTo(x, y + spread); ctx.lineTo(x, y + spread + 12);
       ctx.stroke();
+      if (state.assisted) {
+        ctx.strokeStyle = "rgba(56, 189, 248, 0.5)";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(x, y, 22, 0, Math.PI * 2); ctx.stroke();
+      }
       if (state.dwellProgress > 0) {
         ctx.strokeStyle = "#86efac"; ctx.lineWidth = 4;
         ctx.beginPath(); ctx.arc(x, y, 26, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * state.dwellProgress); ctx.stroke();
@@ -658,6 +630,7 @@
     }
 
     function loop(now) {
+      applyDampingAndAssist();
       updateDwell(now);
       drawBackground();
       drawTarget();
